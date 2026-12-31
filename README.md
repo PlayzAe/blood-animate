@@ -48,6 +48,7 @@ Every component preview on the site is real **Blood `v0.0.28`** compiled to WebA
 - [Using a component in Blood](#using-a-component-in-blood)
 - [AI agents (`llms.txt` & `SKILL.md`)](#ai-agents-llmstxt--skillmd)
 - [Working on the library](#working-on-the-library)
+- [What's next (Road to 2,000)](#whats-next-road-to-2000)
 - [Troubleshooting](#troubleshooting)
 - [License](#license)
 
@@ -175,6 +176,12 @@ Blood Animate is indexed for coding agents out of the box:
 | `node scripts/format.mjs` | Formats component source whitespace |
 
 Compiling `site/surface.wasm` requires LLVM (`clang` + `wasm-ld`). Set `BLOOD_CC` and `BLOOD_WASM_LD` if LLVM is not in `C:\Program Files\LLVM`.
+
+## What's next (Road to 2,000)
+
+The **451 components and shaders** here today are just the base.
+
+My goal is to grow Blood Animate to **2,000 unique animated UI components, 3D scenes, and WGSL shaders** — no filler, no duplicates, every single one compiled in real Blood and verified in the browser. Lots more categories, interactive patterns, and shaders are on the way, so stay patient, star the repo to follow along, or drop requests in [Issues](https://github.com/PlayzAe/blood-animate/issues) / Discord (`@playzae`).
 
 ## Troubleshooting
 
