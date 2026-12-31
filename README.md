@@ -25,7 +25,7 @@
 
 <p align="center">
   <a href="https://playzae.github.io/blood-animate/">
-    <b>Open the Live Interactive Showcase → https://playzae.github.io/blood-animate/</b>
+    <b>Open the Live Interactive Showcase</b>
   </a>
 </p>
 
