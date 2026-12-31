@@ -52,6 +52,9 @@ Every component preview on the site is real **Blood `v0.0.28`** compiled to WebA
 
 ## Quick start (`npx`)
 
+> [!NOTE]
+> **`npx blood-animate` on the npm registry is going live in ~3 hours.** Until then, use the GitHub `npx` command below — it works right now with zero setup.
+
 Run directly from GitHub right now—no global install required:
 
 ```sh
@@ -60,7 +63,7 @@ npx github:PlayzAe/blood-animate add dock tabs     # copy any components + their
 npx github:PlayzAe/blood-animate list chart        # search all 451 names
 ```
 
-Or if published to npm:
+Once the npm publish goes live (~3 hours):
 
 ```sh
 npx blood-animate init
