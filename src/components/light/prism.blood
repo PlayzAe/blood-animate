@@ -1,0 +1,46 @@
+// @title Prism
+// @about White light goes in, seven colours come out. Move to swing the beam.
+// @live
+// @wide
+// @demo blood_animate.ui.prism(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn prism<Msg>(mut v: ui.View<Msg>, id: str, px: f32, py: f32, t: blood_animate.theme.Tokens, point: |f32, f32| -> Msg) {
+    let a = v.spring("${id}.a", py, motion.TRAIL)
+    let s = v.spring("${id}.s", px, motion.TRAIL)
+    v.stack(id, ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 360.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.from_rgb(0x050507u32, 1.0)), radius: 28.0 }) }) { mut v =>
+        v.canvas("rays", ui.Size { w: 640.0, h: 360.0 }) { mut c, _ =>
+            let time = blood_animate.base.secs(c.t_ns)
+            let iy = 160.0 + 60.0 * a
+            // Where the beam meets the left face, then the spread leaving the right face.
+            let ix = 320.0 - (iy - 80.0) * 0.577
+            let oy = iy - 14.0 + 18.0 * a
+            let ox = 320.0 + (oy - 80.0) * 0.577
+            let fan = 0.05 + 0.1 * s
+            for i in 0u64..7u64 {
+                let k = i.to_f32() - 3.0
+                let slope = 0.24 + k * fan - 0.4 * (a - 0.5)
+                let ink = blood_animate.base.hue(i.to_f32() * 0.115, 1.0, 0.56)
+                let far = 660.0
+                let y0 = oy + (far - ox) * (slope - fan * 0.5)
+                let y1 = oy + (far - ox) * (slope + fan * 0.55)
+                c.tri(blood_animate.base.pt(ox, oy), blood_animate.base.pt(far, y0), blood_animate.base.pt(far, y1), ink.with_alpha(0.95), ink.with_alpha(0.55), ink.with_alpha(0.55), 0u32)
+                c.tri(blood_animate.base.pt(ix, iy), blood_animate.base.pt(ox, oy - 5.0 + k), blood_animate.base.pt(ox, oy + 5.0 + k), ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.12), ink.with_alpha(0.12), ink.with_alpha(0.12), 0u32)
+            }
+            for i in 0u64..5u64 { blood_animate.base.line(mut c, -10.0, 330.0 - 90.0 * a, ix, iy, 15.0 - i.to_f32() * 3.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.08 + i.to_f32() * 0.12)) }
+            blood_animate.base.line(mut c, -10.0, 330.0 - 90.0 * a, ix, iy, 2.6, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+            let edge = blood_animate.base.pen(2.2, ui.Color.from_rgb(0xDDE8FFu32, 1.0).with_alpha(0.85))
+            c.line(blood_animate.base.pt(320.0, 70.0), blood_animate.base.pt(192.0, 292.0), edge)
+            c.line(blood_animate.base.pt(192.0, 292.0), blood_animate.base.pt(448.0, 292.0), edge)
+            c.line(blood_animate.base.pt(448.0, 292.0), blood_animate.base.pt(320.0, 70.0), edge)
+            for i in 0u64..14u64 { let u = i.to_f32() / 14.0
+            blood_animate.base.line(mut c, 320.0 - 116.0 * (1.0 - u), 82.0 + 200.0 * (1.0 - u), 320.0 + 116.0 * (1.0 - u), 82.0 + 200.0 * (1.0 - u), 13.0, ui.Color.from_rgb(0xA9C4FFu32, 1.0).with_alpha(0.02 + 0.03 * u)) }
+            for i in 0u64..40u64 { let u = blood_animate.base.hash(i.to_f32()) + time * 0.02 * (0.5 + blood_animate.base.hash(i.to_f32() * 2.0))
+            let w = u - std.f32.floor(u)
+            let dx = w * ix
+            blood_animate.base.disc(mut c, dx, 330.0 - 90.0 * a + (iy - 330.0 + 90.0 * a) * w + (blood_animate.base.hash(i.to_f32() * 5.0) - 0.5) * 24.0, 0.9, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.5)) }
+        }
+        v.describe_image("A beam of light splitting in a prism")
+    }
+    blood_animate.base.follow(mut v, 640.0, 360.0, point)
+}

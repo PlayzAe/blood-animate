@@ -1,0 +1,38 @@
+// @title Org chart
+// @about Branches grow down to each person.
+// @init on=true
+// @init on=true
+// @demo blood_animate.ui.org_chart(mut v, "c", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+/// Draws itself in when `shown` turns true. `replay` is sent when it is pressed.
+pub fn org_chart<Msg>(mut v: ui.View<Msg>, id: str, shown: bool, t: blood_animate.theme.Tokens, move replay: Msg) {
+    let grow = v.spring("${id}.grow", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.stack(id, ui.Box { w: .Fixed { pt: 380.0 }, h: .Fixed { pt: 230.0 } }) { mut v =>
+        v.on_click(move replay)
+        v.describe_click_label("Replay")
+        v.canvas("art", ui.Size { w: 380.0, h: 230.0 }) { mut c, _ =>
+            let lvl: [(f32, f32, u64); 7] = [(190.0, 34.0, 0u64), (80.0, 116.0, 0u64), (190.0, 116.0, 0u64), (300.0, 116.0, 0u64), (46.0, 196.0, 1u64), (114.0, 196.0, 1u64), (300.0, 196.0, 3u64)]
+            for i in 0u64..6u64 {
+                let (x, y, up) = lvl[i + 1u64]
+                let (ux, uy, _) = lvl[up]
+                let u = blood_animate.base.stagger(grow, i + 1u64, 7u64)
+                let m = (y + uy) * 0.5
+                blood_animate.base.line(mut c, ux, uy, ux, uy + (m - uy) * ui.clamp01(u * 3.0), 3.0, t.paper_3)
+                if u > 0.33 { blood_animate.base.line(mut c, ux, m, ux + (x - ux) * ui.clamp01(u * 3.0 - 1.0), m, 3.0, t.paper_3) }
+                if u > 0.66 { blood_animate.base.line(mut c, x, m, x, m + (y - m) * ui.clamp01(u * 3.0 - 2.0), 3.0, t.paper_3) }
+            }
+            for i in 0u64..7u64 {
+                let (x, y, _) = lvl[i]
+                let u = blood_animate.base.stagger(grow, i, 7u64)
+                let r = (if i == 0u64 { 28.0 } else { 23.0 }) * u
+                if r > 0.5 {
+                    blood_animate.base.disc(mut c, x, y, r, [t.accent, t.warn, t.warn, t.warn, ui.Color.from_rgb(0x6F8FE6u32, 1.0), ui.Color.from_rgb(0x6F8FE6u32, 1.0), ui.Color.from_rgb(0x6F8FE6u32, 1.0)][i])
+                    blood_animate.base.disc(mut c, x, y - r * 0.22, r * 0.32, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                    c.arc(blood_animate.base.pt(x, y + r * 0.62), r * 0.46, -blood_animate.base.PI, 0.0, blood_animate.base.pen(r * 0.2, ui.Color.from_rgb(0xFFFFFFu32, 1.0)))
+                }
+            }
+        }
+        v.describe_image("Org chart")
+    }
+}

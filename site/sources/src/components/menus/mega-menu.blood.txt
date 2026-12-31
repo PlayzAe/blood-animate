@@ -1,0 +1,33 @@
+// @title Mega menu
+// @about A wide panel of links with a feature beside them.
+// @wide
+// @init on=true
+// @demo blood_animate.ui.mega_menu(mut v, "c", [("chart", "Analytics", "See what people do"), ("bolt", "Automation", "Hand off the dull parts"), ("lock", "Security", "Keys, roles and logs"), ("globe", "Regions", "Run it close by")], s.i, s.on, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn mega_menu<Msg>(mut v: ui.View<Msg>, id: str, rows: [(str, str, str)], active: u32, shown: bool, t: blood_animate.theme.Tokens, pick: |u32| -> Msg) {
+    let grow = v.spring("${id}.enter", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.row(id, ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 250.0 }, gap: 14.0, style: v.style(blood_animate.base.card(t, 22.0, 14.0)) }) { mut v =>
+        v.col("l", ui.Box { w: .Fixed { pt: 360.0 }, h: .Fill, gap: 3.0 }) { mut v =>
+            for i in 0u64..rows.len() {
+                let (ic, name, about) = rows[i]
+                let on = i.to_u32() == active
+                v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 52.0 }, gap: 13.0, align: .Center, style: v.style(blood_animate.base.arrive(grow, i, rows.len(), ui.Style { bg: .Some(if on { t.ink_3 } else { ui.Color.clear() }), hover_bg: .Some(t.ink_2), radius: 12.0, pad: ui.Insets.xy(9.0, 0.0) })) }) { mut v =>
+                    v.on_click(pick(i.to_u32()))
+                    v.describe_click_label(name)
+                    v.row("b", ui.Box { w: .Fixed { pt: 36.0 }, h: .Fixed { pt: 36.0 }, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(if on { t.accent } else { t.ink_3 }, 10.0)) }) { mut v =>
+                        blood_animate.base.icon(mut v, "i", ic, 18.0, if on { t.accent_ink } else { t.paper })
+                    }
+                    v.col("t", ui.Box { w: .Hug }) { mut v =>
+                        blood_animate.base.text(mut v, "a", name, 14.5, ui.FACE_SEMIBOLD, t.paper)
+                        blood_animate.base.text(mut v, "b", about, 13.0, ui.FACE_REGULAR, t.paper_2)
+                    }
+                }
+            }
+        }
+        v.col("f", ui.Box { w: .Fill, h: .Fill, gap: 5.0, justify: .End, style: v.style(ui.Style { bg: .Some(t.accent), radius: 14.0, pad: ui.Insets.all(18.0) }) }) { mut v =>
+            blood_animate.base.text(mut v, "a", rows[active.to_u64()].1, 26.0, ui.FACE_BOLD, t.accent_ink)
+            blood_animate.base.text(mut v, "b", rows[active.to_u64()].2, 14.5, ui.FACE_MEDIUM, t.accent_ink)
+        }
+    }
+}

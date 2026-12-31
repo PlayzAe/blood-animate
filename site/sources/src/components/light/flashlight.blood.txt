@@ -1,0 +1,38 @@
+// @title Torch in the dark
+// @about The words are there, but only where your beam lands.
+// @live
+// @wide
+// @demo blood_animate.ui.flashlight(mut v, "c", ["The key is under", "the third stone", "by the old gate"], s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn flashlight<Msg>(mut v: ui.View<Msg>, id: str, lines: [str], px: f32, py: f32, t: blood_animate.theme.Tokens, point: |f32, f32| -> Msg) {
+    let x = v.spring("${id}.x", px * 620.0, motion.LEAD)
+    let y = v.spring("${id}.y", py * 340.0, motion.LEAD)
+    v.stack(id, ui.Box { w: .Fixed { pt: 620.0 }, h: .Fixed { pt: 340.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.from_rgb(0x060507u32, 1.0)), radius: 28.0 }) }) { mut v =>
+        v.canvas("beam", ui.Size { w: 620.0, h: 340.0 }) { mut c, _ =>
+            let f = 1.0 + 0.012 * std.f32.sin(blood_animate.base.secs(c.t_ns) * 23.0)
+            for i in 0u64..40u64 { let u = 1.0 - i.to_f32() / 40.0
+            blood_animate.base.disc(mut c, x, y, (18.0 + u * 150.0) * f, ui.Color.mix_srgb(ui.Color.from_rgb(0xFFF1CCu32, 1.0), ui.Color.from_rgb(0xC98A3Au32, 1.0), u).with_alpha(0.024)) }
+        }
+        v.stack("words", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+        let font = ui.Font.sized(52.0, ui.FACE_BOLD)
+        for l in 0u64..lines.len {
+            let ly = 62.0 + l.to_f32() * 72.0
+            let upto = 0u64
+            for ch in blood_animate.base.letters(lines[l]) {
+                let at = 40.0 + blood_animate.base.text_width(mut v, lines[l][0u64..upto], font)
+                let w = blood_animate.base.text_width(mut v, ch, font)
+                upto += ch.len()
+                let dx = at + w * 0.5 - x
+                let dy = ly + 32.0 - y
+                let near = ui.clamp01(1.25 - std.f32.sqrt(dx * dx + dy * dy) / 140.0)
+                // The letters throw a shadow away from the torch.
+                let _ = v.paint_text(ch, ui.PaintText { at: ui.Rect { x: at + dx * 0.09, y: ly + dy * 0.09, w: w + 9.0, h: 70.0 }, color: ui.Color.from_rgb(0x000000u32, 1.0).with_alpha(near * 0.7), font })
+                let _ = v.paint_text(ch, ui.PaintText { at: ui.Rect { x: at, y: ly, w: w + 9.0, h: 70.0 }, color: ui.Color.mix_srgb(ui.Color.from_rgb(0x120E0Bu32, 1.0), ui.Color.from_rgb(0xFFF6E0u32, 1.0), near), font })
+            }
+        }
+        }
+        v.describe_label("${lines[0u64]} ${lines[1u64]} ${lines[2u64]}")
+    }
+    blood_animate.base.follow(mut v, 620.0, 340.0, point)
+}

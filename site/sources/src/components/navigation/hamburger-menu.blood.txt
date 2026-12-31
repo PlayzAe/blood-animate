@@ -1,0 +1,36 @@
+// @title Hamburger menu
+// @about Three lines fold to a cross as the links drop in.
+// @init open=true
+// @demo blood_animate.ui.hamburger_menu(mut v, "c", ["Work", "Studio", "Journal", "Contact"], s.open, t, if s.open { Msg.Close } else { Msg.Open })
+namespace blood_animate.ui
+
+pub fn hamburger_menu<Msg>(mut v: ui.View<Msg>, id: str, links: [str], open: bool, t: blood_animate.theme.Tokens, move toggle: Msg) {
+    let k = v.spring("${id}.k", if open { 1.0 } else { 0.0 }, motion.REFLOW)
+    v.col(id, ui.Box { w: .Fixed { pt: 270.0 }, h: .Fixed { pt: 290.0 }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.fill(ui.Color.mix_srgb(t.ink_2, t.accent, k), 26.0) }) }) { mut v =>
+        v.row("h", ui.Box { w: .Fill, h: .Fixed { pt: 68.0 }, align: .Center, justify: .SpaceBetween, pad: ui.Insets.xy(22.0, 0.0) }) { mut v =>
+            blood_animate.base.text(mut v, "b", "Fieldnote", 19.0, ui.FACE_BOLD, ui.Color.mix_srgb(t.paper, t.accent_ink, k))
+            v.row("x", ui.Box { w: .Fixed { pt: 44.0 }, h: .Fixed { pt: 44.0 }, align: .Center, justify: .Center }) { mut v =>
+                v.on_click(move toggle)
+                v.describe_click_label("Menu")
+                v.canvas("i", ui.Size { w: 30.0, h: 30.0 }) { mut c, _ =>
+                    let ink = ui.Color.mix_srgb(t.paper, t.accent_ink, k)
+                    let m = blood_animate.base.pt(15.0, 15.0)
+                    let a = k * blood_animate.base.PI * 0.25
+                    c.line(blood_animate.base.pt(3.0, 7.0 + 8.0 * k).rotate(m, a), blood_animate.base.pt(27.0, 7.0 + 8.0 * k).rotate(m, a), blood_animate.base.pen(3.4, ink))
+                    blood_animate.base.line(mut c, 3.0, 15.0, 27.0, 15.0, 3.4, ink.with_alpha(1.0 - k))
+                    c.line(blood_animate.base.pt(3.0, 23.0 - 8.0 * k).rotate(m, -a), blood_animate.base.pt(27.0, 23.0 - 8.0 * k).rotate(m, -a), blood_animate.base.pen(3.4, ink))
+                }
+            }
+        }
+        v.col("l", ui.Box { w: .Fill, gap: 3.0, pad: ui.Insets.xy(22.0, 6.0) }) { mut v =>
+            for i in 0u64..links.len() {
+                let u = blood_animate.base.stagger(k, i, links.len())
+                if u > 0.01 {
+                    v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 46.0 }, align: .Center, style: v.style(ui.Style { opacity: u, pad: ui.Insets { left: 40.0 * (1.0 - u), top: 0.0, right: 0.0, bottom: 0.0 } }) }) { mut v =>
+                        blood_animate.base.text(mut v, "t", links[i], 28.0, ui.FACE_BOLD, t.accent_ink)
+                    }
+                }
+            }
+        }
+    }
+}

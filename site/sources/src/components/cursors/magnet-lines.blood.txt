@@ -1,0 +1,27 @@
+// @title Magnet lines
+// @about A field of needles that all turn to face the pointer.
+// @init px=0.7
+// @init py=0.3
+// @demo blood_animate.ui.magnet_lines(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn magnet_lines<Msg>(mut v: ui.View<Msg>, id: str, x: f32, y: f32, t: blood_animate.theme.Tokens, track: |f32, f32| -> Msg) {
+    let a = v.spring("${id}.a", x, motion.SETTLE)
+    let b = v.spring("${id}.b", y, motion.SETTLE)
+    v.stack(id, ui.Box { w: .Fixed { pt: 370.0 }, h: .Fixed { pt: 250.0 } }) { mut v =>
+        v.canvas("n", ui.Size { w: 370.0, h: 250.0 }) { mut c, _ =>
+            for r in 0u64..10u64 {
+                for q in 0u64..15u64 {
+                    let cx = 12.0 + q.to_f32() * 24.7
+                    let cy = 12.0 + r.to_f32() * 25.0
+                    let g = std.f32.atan2(b * 250.0 - cy, a * 370.0 - cx)
+                    let d = std.f32.sqrt(std.f32.pow(a * 370.0 - cx, 2.0) + std.f32.pow(b * 250.0 - cy, 2.0))
+                    let k = std.f32.exp(-d / 95.0)
+                    let l = 7.0 + 4.0 * k
+                    blood_animate.base.line(mut c, cx - std.f32.cos(g) * l, cy - std.f32.sin(g) * l, cx + std.f32.cos(g) * l, cy + std.f32.sin(g) * l, 2.4 + 2.0 * k, ui.Color.mix_srgb(t.paper_3, t.accent, ui.clamp01(k * 1.7)))
+                }
+            }
+        }
+    }
+    blood_animate.base.follow(mut v, 370.0, 250.0, track)
+}

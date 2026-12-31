@@ -1,0 +1,51 @@
+// @title Music player
+// @about A turning record with a working progress bar.
+// @live
+// @init on=true
+// @init x=0.3
+// @demo blood_animate.ui.music_player(mut v, "c", "Low Tide", "Harbour Lights", s.x, s.on, t, .Toggle, { x => Msg.Slide { x } })
+namespace blood_animate.ui
+
+pub fn music_player<Msg>(mut v: ui.View<Msg>, id: str, title: str, artist: str, at: f32, playing: bool, t: blood_animate.theme.Tokens, move play: Msg, seek: |f32| -> Msg) {
+    let k = v.spring("${id}.k", if playing { 1.0 } else { 0.0 }, motion.DRIFT)
+    let p = v.spring("${id}.p", at, motion.SWIFT)
+    v.col(id, ui.Box { w: .Fixed { pt: 270.0 }, gap: 7.0, align: .Center, style: v.style(blood_animate.base.card(t, 28.0, 13.0)) }) { mut v =>
+        v.canvas("rec", ui.Size { w: 180.0, h: 148.0 }) { mut c, _ =>
+            let a = blood_animate.base.secs(c.t_ns) * 1.8 * k
+            blood_animate.base.disc(mut c, 82.0, 76.0, 72.0, ui.Color.from_rgb(0x131115u32, 1.0))
+            for i in 0u64..5u64 { blood_animate.base.ring(mut c, 82.0, 76.0, 36.0 + i.to_f32() * 7.5, 0.0, 1.0, 1.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.1)) }
+            for i in 0u64..2u64 {
+                let g = a + i.to_f32() * blood_animate.base.PI
+                c.arc(blood_animate.base.pt(82.0, 76.0), 54.0, g, g + 0.5, blood_animate.base.pen(26.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.05)))
+            }
+            blood_animate.base.disc(mut c, 82.0, 76.0, 27.0, t.accent)
+            blood_animate.base.disc(mut c, 82.0 + std.f32.cos(a) * 15.0, 76.0 + std.f32.sin(a) * 15.0, 3.5, t.accent_ink)
+            blood_animate.base.disc(mut c, 82.0, 76.0, 4.0, ui.Color.from_rgb(0x131115u32, 1.0))
+            let g = 1.95 - 0.35 * k
+            blood_animate.base.disc(mut c, 166.0, 14.0, 8.0, t.paper_2)
+            blood_animate.base.line(mut c, 166.0, 14.0, 166.0 + std.f32.cos(g + 0.35) * 84.0, 14.0 + std.f32.sin(g + 0.35) * 84.0, 5.0, t.paper_2)
+        }
+        v.col("t", ui.Box { w: .Fill, align: .Center }) { mut v =>
+            blood_animate.base.text_mid(mut v, "a", title, 18.0, ui.FACE_SEMIBOLD, t.paper)
+            blood_animate.base.text_mid(mut v, "b", artist, 14.0, ui.FACE_REGULAR, t.paper_2)
+        }
+        v.stack("s", ui.Box { w: .Fixed { pt: 232.0 }, h: .Fixed { pt: 24.0 } }) { mut v =>
+            blood_animate.base.slide(mut v, 6.0, seek)
+            v.describe_label("Seek")
+            v.canvas("b", ui.Size { w: 232.0, h: 24.0 }) { mut c, _ =>
+                blood_animate.base.bar(mut c, 0.0, 9.0, 232.0, 6.0, t.ink_3)
+                blood_animate.base.bar(mut c, 0.0, 9.0, 6.0 + 220.0 * p, 6.0, t.accent)
+                blood_animate.base.disc(mut c, 6.0 + 220.0 * p, 12.0, 7.5, t.paper)
+            }
+        }
+        v.row("c", ui.Box { w: .Hug, gap: 20.0, align: .Center }) { mut v =>
+            blood_animate.base.icon(mut v, "a", "arrow-left", 22.0, t.paper_2)
+            v.row("p", ui.Box { w: .Fixed { pt: 56.0 }, h: .Fixed { pt: 56.0 }, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(t.accent, 999.0)) }) { mut v =>
+                v.on_click(move play)
+                v.describe_click_label(if playing { "Pause" } else { "Play" })
+                blood_animate.base.icon(mut v, if playing { "u" } else { "p" }, if playing { "pause" } else { "play" }, 24.0, t.accent_ink)
+            }
+            blood_animate.base.icon(mut v, "b", "arrow-right", 22.0, t.paper_2)
+        }
+    }
+}

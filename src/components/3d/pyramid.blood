@@ -1,0 +1,23 @@
+// @title Pyramid
+// @about Four shaded faces and a base. Look at it from underneath.
+// @live
+// @demo blood_animate.ui.pyramid(mut v, "c", s.view, t) { view => Msg.View { view } }
+namespace blood_animate.ui
+
+pub fn pyramid<Msg>(mut v: ui.View<Msg>, id: str, view: blood_animate.base.View3, t: blood_animate.theme.Tokens, turn: |blood_animate.base.View3| -> Msg) {
+    let w: f32 = 260.0
+    v.stack(id, ui.Box { w: .Fixed { pt: 260.0 }, h: .Fixed { pt: 250.0 } }) { mut v =>
+        v.canvas("scene", ui.Size { w: 260.0, h: 250.0 }) { mut c, _ =>
+            let time: f32 = blood_animate.base.secs(c.t_ns) * view.speed
+            let top = blood_animate.base.p3(0.0, -0.85, 0.0).turn(time * 0.7 + view.yaw, 0.35 + view.pitch).grow(view.zoom)
+            let base = [blood_animate.base.p3(-0.85, 0.6, -0.85).turn(time * 0.7 + view.yaw, 0.35 + view.pitch).grow(view.zoom), blood_animate.base.p3(0.85, 0.6, -0.85).turn(time * 0.7 + view.yaw, 0.35 + view.pitch).grow(view.zoom), blood_animate.base.p3(0.85, 0.6, 0.85).turn(time * 0.7 + view.yaw, 0.35 + view.pitch).grow(view.zoom), blood_animate.base.p3(-0.85, 0.6, 0.85).turn(time * 0.7 + view.yaw, 0.35 + view.pitch).grow(view.zoom)]
+            let dark = ui.Color.mix_srgb(t.warn, t.ink_0, 0.72)
+            let lit = ui.Color.mix_srgb(t.warn, t.paper, 0.4)
+            for i in 0u64..4u64 { blood_animate.base.facet(mut c, top, base[i], base[(i + 1u64) % 4u64], w, dark, lit) }
+            blood_animate.base.facet(mut c, base[0], base[1], base[2], w, dark, lit)
+            blood_animate.base.facet(mut c, base[0], base[2], base[3], w, dark, lit)
+        }
+        v.describe_image("Pyramid")
+    }
+    blood_animate.base.orbit(mut v, view, turn)
+}

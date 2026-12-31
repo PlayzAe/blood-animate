@@ -1,0 +1,43 @@
+// @title Dice roller
+// @about Two dice tumble and settle on new faces.
+// @init n=3
+// @demo blood_animate.ui.dice_roller(mut v, "c", s.n, t, Msg.Step { by: 1i64 })
+namespace blood_animate.ui
+
+pub fn dice_roller<Msg>(mut v: ui.View<Msg>, id: str, roll: i64, t: blood_animate.theme.Tokens, move throw: Msg) {
+    let k = v.spring("${id}.k", roll.to_f32(), motion.CAMERA)
+    let u = k - std.f32.floor(k)
+    let busy = u > 0.02 && u < 0.98
+    v.col(id, ui.Box { w: .Hug, gap: 20.0, align: .Center }) { mut v =>
+        v.row("d", ui.Box { w: .Hug, gap: 26.0 }) { mut v =>
+            for i in 0u64..2u64 {
+                let shown = if busy { std.f32.floor(u * 13.0) + roll.to_f32() * 7.0 } else { roll.to_f32() * 7.0 + 50.0 }
+                let face = (blood_animate.base.hash(shown + i.to_f32() * 17.0) * 5.99).to_u64() + 1u64
+                v.col_ix(i, ui.Box { w: .Fixed { pt: 104.0 }, h: .Fixed { pt: 130.0 }, pad: ui.Insets { left: 0.0, top: 24.0 - (if busy { std.f32.sin(u * blood_animate.base.PI) * 22.0 } else { 0.0 }), right: 0.0, bottom: 0.0 } }) { mut v =>
+                    v.stack("f", ui.Box { w: .Fixed { pt: 104.0 }, h: .Fixed { pt: 104.0 }, style: v.style(ui.Style { rotation: if busy { (1.0 - u) * 540.0 * (if i == 0u64 { 1.0 } else { -1.0 }) } else { 0.0 }, ..blood_animate.base.fill(if i == 0u64 { t.accent } else { ui.Color.from_rgb(0xF6F2EAu32, 1.0) }, 24.0) }) }) { mut v =>
+                        v.canvas("p", ui.Size { w: 104.0, h: 104.0 }) { mut c, _ =>
+                            let ink = if i == 0u64 { t.accent_ink } else { ui.Color.from_rgb(0x1D1A18u32, 1.0) }
+                            let a = 27.0
+                            let b = 52.0
+                            let d = 77.0
+                            if face % 2u64 == 1u64 { blood_animate.base.disc(mut c, b, b, 9.0, ink) }
+                            if face > 1u64 {
+                                blood_animate.base.disc(mut c, a, a, 9.0, ink)
+                                blood_animate.base.disc(mut c, d, d, 9.0, ink)
+                            }
+                            if face > 3u64 {
+                                blood_animate.base.disc(mut c, d, a, 9.0, ink)
+                                blood_animate.base.disc(mut c, a, d, 9.0, ink)
+                            }
+                            if face == 6u64 {
+                                blood_animate.base.disc(mut c, a, b, 9.0, ink)
+                                blood_animate.base.disc(mut c, d, b, 9.0, ink)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        blood_animate.base.action(mut v, "r", "Roll", true, t, move throw)
+    }
+}

@@ -1,0 +1,47 @@
+// @title Layered hills
+// @about Seven ridges, a moon and birds, each sliding at its own speed.
+// @live
+// @wide
+// @demo blood_animate.ui.layered_hills(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn layered_hills<Msg>(mut v: ui.View<Msg>, id: str, px: f32, py: f32, t: blood_animate.theme.Tokens, point: |f32, f32| -> Msg) {
+    let ex = v.spring("${id}.x", px - 0.5, motion.DRIFT)
+    let ey = v.spring("${id}.y", py - 0.5, motion.DRIFT)
+    v.stack(id, ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 400.0 }, style: v.style(ui.Style { clip_children: true, radius: 28.0, gradient: .Some(ui.Gradient { from: ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x1B1036u32, 1.0), 0.72), to: ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0xFFD9A8u32, 1.0), 0.6), vertical: true }) }) }) { mut v =>
+        v.canvas("sky", ui.Size { w: 640.0, h: 400.0 }) { mut c, _ =>
+            for i in 0u64..60u64 { blood_animate.base.disc(mut c, blood_animate.base.hash(i.to_f32()) * 680.0 - 20.0 - ex * 10.0, blood_animate.base.hash(i.to_f32() * 3.0) * 180.0 - ey * 6.0, 0.8 + blood_animate.base.hash(i.to_f32() * 7.0), ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.3 + 0.5 * std.f32.sin(blood_animate.base.secs(c.t_ns) + i.to_f32()).abs())) }
+            for i in 0u64..20u64 { blood_animate.base.disc(mut c, 450.0 - ex * 26.0, 120.0 - ey * 16.0, 44.0 + i.to_f32() * 5.0, ui.Color.from_rgb(0xFFF1D8u32, 1.0).with_alpha(0.03)) }
+            blood_animate.base.disc(mut c, 450.0 - ex * 26.0, 120.0 - ey * 16.0, 42.0, ui.Color.from_rgb(0xFFF4E2u32, 1.0))
+            blood_animate.base.disc(mut c, 462.0 - ex * 26.0, 110.0 - ey * 16.0, 7.0, ui.Color.from_rgb(0xEFDDC6u32, 1.0))
+        }
+        for layer in 0u64..7u64 {
+            let d = (layer + 1u64).to_f32() / 7.0
+            v.canvas("h${layer}", ui.Size { w: 640.0, h: 400.0 }) { mut c, _ =>
+                let ink = ui.Color.mix_srgb(ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0xFFD9A8u32, 1.0), 0.45), ui.Color.from_rgb(0x120A1Eu32, 1.0), std.f32.pow(d, 0.75))
+                let shift = ex * 170.0 * d * d + layer.to_f32() * 97.0
+                let rise = ey * 60.0 * d
+                for i in 0u64..41u64 {
+                    let x = i.to_f32() * 16.0
+                    let u = (x + shift) * (0.012 - 0.006 * d)
+                    let u2 = (x + 16.0 + shift) * (0.012 - 0.006 * d)
+                    let y = 165.0 + d * 190.0 - rise - (std.f32.sin(u) + 0.5 * std.f32.sin(u * 2.3 + layer.to_f32()) + 0.22 * std.f32.sin(u * 5.7)) * (34.0 - 10.0 * d)
+                    let y2 = 165.0 + d * 190.0 - rise - (std.f32.sin(u2) + 0.5 * std.f32.sin(u2 * 2.3 + layer.to_f32()) + 0.22 * std.f32.sin(u2 * 5.7)) * (34.0 - 10.0 * d)
+                    blood_animate.base.quad(mut c, blood_animate.base.pt(x, y), blood_animate.base.pt(x + 16.6, y2), blood_animate.base.pt(x + 16.6, 410.0), blood_animate.base.pt(x, 410.0), ink)
+                    if layer > 4u64 && i % 3u64 == 0u64 { c.tri_solid(blood_animate.base.pt(x - 5.0, y + 4.0), blood_animate.base.pt(x + 4.0, y - 22.0 - 16.0 * blood_animate.base.hash(i.to_f32())), blood_animate.base.pt(x + 13.0, y + 6.0), ink, 0u32) }
+                }
+            }
+        }
+        v.canvas("birds", ui.Size { w: 640.0, h: 400.0 }) { mut c, _ =>
+            let time = blood_animate.base.secs(c.t_ns)
+            for i in 0u64..7u64 { let u = blood_animate.base.phase(c.t_ns, 26.0) * 760.0 - 60.0
+            let x = u - (i * i % 5u64).to_f32() * 26.0 - ex * 90.0
+            let y = 130.0 + i.to_f32() * 11.0 - ey * 40.0
+            let f = std.f32.sin(time * 6.0 + i.to_f32()) * 6.0
+            c.quad_bezier(blood_animate.base.pt(x - 11.0, y - f), blood_animate.base.pt(x - 4.0, y - 4.0), blood_animate.base.pt(x, y), blood_animate.base.pen(2.0, ui.Color.from_rgb(0x1B1020u32, 1.0)))
+            c.quad_bezier(blood_animate.base.pt(x, y), blood_animate.base.pt(x + 4.0, y - 4.0), blood_animate.base.pt(x + 11.0, y - f), blood_animate.base.pen(2.0, ui.Color.from_rgb(0x1B1020u32, 1.0))) }
+        }
+        v.describe_image("Hills at dusk")
+    }
+    blood_animate.base.follow(mut v, 640.0, 400.0, point)
+}

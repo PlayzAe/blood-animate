@@ -1,0 +1,27 @@
+// @title Notification bell
+// @about It swings and the badge bounces when something arrives.
+// @init n=3
+// @demo blood_animate.ui.notification_bell(mut v, "c", s.n, t, Msg.Step { by: 1i64 })
+namespace blood_animate.ui
+
+pub fn notification_bell<Msg>(mut v: ui.View<Msg>, id: str, count: i64, t: blood_animate.theme.Tokens, move ring: Msg) {
+    let k = v.spring("${id}.k", count.to_f32(), motion.CAMERA)
+    let u = k - std.f32.floor(k)
+    let a = if u > 0.01 && u < 0.99 { std.f32.sin(u * 26.0) * (1.0 - u) * 24.0 } else { 0.0 }
+    v.stack(id, ui.Box { w: .Fixed { pt: 130.0 }, h: .Fixed { pt: 130.0 } }) { mut v =>
+        v.on_click(move ring)
+        v.describe_click_label("${count} notifications")
+        blood_animate.base.place(mut v, "c", 13.0, 13.0) { mut v =>
+            v.row("b", ui.Box { w: .Fixed { pt: 104.0 }, h: .Fixed { pt: 104.0 }, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(t.ink_3, 32.0)) }) { mut v =>
+                v.row("i", ui.Box { w: .Hug, style: v.style(ui.Style { rotation: a, anchor_y: 0.05 }) }) { mut v =>
+                    blood_animate.base.icon(mut v, "i", "bell", 58.0, t.paper)
+                }
+            }
+        }
+        blood_animate.base.place(mut v, "n", 84.0, 4.0) { mut v =>
+            v.row("b", ui.Box { w: .Fixed { pt: 40.0 }, h: .Fixed { pt: 40.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(t.accent), radius: 999.0, scale: 1.0 + 0.4 * std.f32.sin(ui.clamp01(u * 3.0) * blood_animate.base.PI) }) }) { mut v =>
+                blood_animate.base.text(mut v, "n", "${count}", 17.0, ui.FACE_BOLD, t.accent_ink)
+            }
+        }
+    }
+}

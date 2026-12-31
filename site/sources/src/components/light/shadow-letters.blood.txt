@@ -1,0 +1,43 @@
+// @title Shadow letters
+// @about Standing letters lit from where you point. Their shadows stretch across the floor.
+// @live
+// @wide
+// @demo blood_animate.ui.shadow_letters(mut v, "c", "SUNDIAL", s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+/// Capitals and digits only.
+pub fn shadow_letters<Msg>(mut v: ui.View<Msg>, id: str, word: str, px: f32, py: f32, t: blood_animate.theme.Tokens, point: |f32, f32| -> Msg) {
+    let x = v.spring("${id}.x", px * 620.0, motion.TRAIL)
+    let y = v.spring("${id}.y", py * 340.0, motion.TRAIL)
+    let n = (word.len()).to_f32()
+    let gap = 540.0 / n
+    v.stack(id, ui.Box { w: .Fixed { pt: 620.0 }, h: .Fixed { pt: 340.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0xF3E4D2u32, 1.0), 0.86)), radius: 28.0 }) }) { mut v =>
+        v.canvas("sun", ui.Size { w: 620.0, h: 340.0 }) { mut c, _ => for i in 0u64..34u64 { blood_animate.base.disc(mut c, x, y, 12.0 + i.to_f32() * 9.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.03)) } }
+        for layer in 0u64..3u64 {
+            v.canvas("s${layer}", ui.Size { w: 620.0, h: 340.0 }) { mut c, _ =>
+                for s in 0u64..5u64 {
+                    let u = (layer.to_f32() + s.to_f32() * 3.0 + 1.0) / 15.0
+                    let i = 0u64
+                    for ch in blood_animate.base.letters(word) {
+                        let lx = 50.0 + i.to_f32() * gap
+                        let dx = (lx + gap * 0.4 - x) * 0.55 * u
+                        let dy = (160.0 - y) * 0.6 * u
+                        blood_animate.base.engrave(mut c, ch, blood_animate.base.Plane { flat: true }, lx + dx, 130.0 + dy, 62.0, blood_animate.base.pen(11.0 + 5.0 * u, ui.Color.from_rgb(0x3A1712u32, 1.0).with_alpha(0.085 * (1.0 - u * 0.75))))
+                        i += 1u64
+                    }
+                }
+            }
+        }
+        v.canvas("top", ui.Size { w: 620.0, h: 340.0 }) { mut c, _ =>
+            let i = 0u64
+            for ch in blood_animate.base.letters(word) {
+                blood_animate.base.engrave(mut c, ch, blood_animate.base.Plane { flat: true }, 50.0 + i.to_f32() * gap, 130.0, 62.0, blood_animate.base.pen(12.0, ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x000000u32, 1.0), 0.12)))
+                blood_animate.base.engrave(mut c, ch, blood_animate.base.Plane { flat: true }, 50.0 + i.to_f32() * gap + std.f32.clamp((x - 50.0 - i.to_f32() * gap) * 0.012, -2.0, 2.0), 130.0 + std.f32.clamp((y - 160.0) * 0.014, -2.0, 2.0), 62.0, blood_animate.base.pen(7.0, ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0.26)))
+                i += 1u64
+            }
+            blood_animate.base.disc(mut c, x, y, 9.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+        }
+        v.describe_label(word)
+    }
+    blood_animate.base.follow(mut v, 620.0, 340.0, point)
+}

@@ -1,0 +1,27 @@
+// @title Voice waveform
+// @about A recording with played and unplayed parts. Drag to seek.
+// @init x=0.4
+// @demo blood_animate.ui.voice_wave(mut v, "c", s.x, s.on, t, .Toggle, { x => Msg.Slide { x } })
+namespace blood_animate.ui
+
+pub fn voice_wave<Msg>(mut v: ui.View<Msg>, id: str, at: f32, playing: bool, t: blood_animate.theme.Tokens, move play: Msg, seek: |f32| -> Msg) {
+    let k = v.spring("${id}.k", at, motion.SWIFT)
+    v.row(id, ui.Box { w: .Fixed { pt: 370.0 }, h: .Fixed { pt: 74.0 }, gap: 14.0, align: .Center, style: v.style(ui.Style { pad: ui.Insets { left: 13.0, top: 0.0, right: 20.0, bottom: 0.0 }, ..blood_animate.base.card(t, 999.0, 0.0) }) }) { mut v =>
+        v.row("p", ui.Box { w: .Fixed { pt: 48.0 }, h: .Fixed { pt: 48.0 }, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(t.accent, 999.0)) }) { mut v =>
+            v.on_click(move play)
+            v.describe_click_label(if playing { "Pause" } else { "Play" })
+            blood_animate.base.icon(mut v, if playing { "a" } else { "b" }, if playing { "pause" } else { "play" }, 20.0, t.accent_ink)
+        }
+        v.stack("w", ui.Box { w: .Fixed { pt: 210.0 }, h: .Fixed { pt: 48.0 } }) { mut v =>
+            blood_animate.base.slide(mut v, 0.0, seek)
+            v.describe_label("Seek")
+            v.canvas("b", ui.Size { w: 210.0, h: 48.0 }) { mut c, _ =>
+                for i in 0u64..42u64 {
+                    let hh = 6.0 + 34.0 * std.f32.pow(blood_animate.base.hash(i.to_f32() + 3.0), 1.4) * (0.35 + 0.65 * std.f32.sin(i.to_f32() * 0.31).abs())
+                    blood_animate.base.bar(mut c, i.to_f32() * 5.0, 24.0 - hh * 0.5, 3.0, hh, if i.to_f32() / 42.0 < k { t.accent } else { t.paper_3 })
+                }
+            }
+        }
+        blood_animate.base.text(mut v, "t", "0:${if k * 48.0 < 10.0 { "0" } else { "" }}${(k * 48.0).to_u32()}", 13.5, ui.FACE_SEMIBOLD, t.paper_2)
+    }
+}

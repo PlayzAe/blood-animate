@@ -1,0 +1,26 @@
+// @title Dock
+// @about Icons swell on springs as the pointer passes, and their neighbours lean in.
+// @init i=2
+// @demo blood_animate.ui.dock(mut v, "dock", ["home", "search", "calendar", "mail", "image", "settings"], s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn dock<Msg>(mut v: ui.View<Msg>, id: str, icons: [str], active: u32, t: blood_animate.theme.Tokens, pick: |u32| -> Msg) {
+    let near: f32 = -9.0
+    v.row(id, ui.Box { w: .Hug, h: .Fixed { pt: 76.0 }, gap: 8.0, align: .End, style: v.style(ui.Style { pad: ui.Insets.all(10.0), ..blood_animate.base.card(t, 22.0, 0.0) }) }) { mut v =>
+        for i in 0u64..icons.len() { if blood_animate.base.hovering(mut v, "d${i}") { near = i.to_f32() } }
+        // With no pointer over the dock, the active icon keeps the lift.
+        let focus = if near < 0.0 { active.to_f32() } else { near }
+        for i in 0u64..icons.len() {
+            let gap = (i.to_f32() - focus).abs()
+            let lift = if gap < 0.5 { 1.0 } else if gap < 1.5 { 0.4 } else { 0.0 }
+            let k = v.spring("k${i}", if near < 0.0 { lift * 0.5 } else { lift }, motion.MORPH)
+            let size = 50.0 + 20.0 * k
+            let on = i.to_u32() == active
+            v.row("d${i}", ui.Box { w: .Fixed { pt: size }, h: .Fixed { pt: size }, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(if on { t.accent } else { t.ink_3 }, 15.0 + 4.0 * k)) }) { mut v =>
+                v.on_click(pick(i.to_u32()))
+                v.describe_click_label(icons[i])
+                blood_animate.base.icon(mut v, "i", icons[i], size * 0.44, if on { t.accent_ink } else { t.paper })
+            }
+        }
+    }
+}

@@ -1,0 +1,53 @@
+// @title Mirror ball
+// @about Hundreds of little mirrors and the spots they throw round the room. Drag it to spin.
+// @live
+// @wide
+// @demo blood_animate.ui.mirror_ball(mut v, "c", s.view, t) { view => Msg.View { view } }
+namespace blood_animate.ui
+
+pub fn mirror_ball<Msg>(mut v: ui.View<Msg>, id: str, view: blood_animate.base.View3, t: blood_animate.theme.Tokens, turn: |blood_animate.base.View3| -> Msg) {
+    v.stack(id, ui.Box { w: .Fixed { pt: 620.0 }, h: .Fixed { pt: 380.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.from_rgb(0x0B090Du32, 1.0)), radius: 28.0 }) }) { mut v =>
+        v.canvas("spots", ui.Size { w: 620.0, h: 380.0 }) { mut c, _ =>
+            let time = blood_animate.base.secs(c.t_ns) * view.speed * 0.4 + view.yaw
+            for i in 0u64..110u64 {
+                let p = blood_animate.base.on_sphere(i, 110u64).turn(time, 0.2 + view.pitch)
+                if p.z > 0.1 {
+                    let x = 310.0 + p.x / p.z * 190.0
+                    let y = 170.0 + p.y / p.z * 190.0
+                    let ink = [t.accent, ui.Color.from_rgb(0xFFFFFFu32, 1.0), blood_animate.base.hue(0.55, 0.9, 0.65), t.warn][i % 4u64]
+                    blood_animate.base.quad(mut c, blood_animate.base.pt(x - 9.0, y - 7.0), blood_animate.base.pt(x + 7.0, y - 7.0), blood_animate.base.pt(x + 9.0, y + 7.0), blood_animate.base.pt(x - 7.0, y + 7.0), ink.with_alpha(0.34 * p.z))
+                }
+            }
+        }
+        for part in 0u64..4u64 {
+            v.canvas("ball${part}", ui.Size { w: 620.0, h: 380.0 }) { mut c, _ =>
+                let time = blood_animate.base.secs(c.t_ns) * view.speed * 0.4 + view.yaw
+                if part == 0u64 { blood_animate.base.line(mut c, 310.0, 0.0, 310.0, 70.0, 2.0, ui.Color.from_rgb(0x6C6672u32, 1.0))
+                blood_animate.base.disc(mut c, 310.0, 176.0, 107.0 * view.zoom, ui.Color.from_rgb(0x15131Au32, 1.0)) }
+                // Three rows to a canvas: one holds 64 filled squares at most.
+                for r in 0u64..3u64 {
+                    let row = r + part * 3u64
+                    let lat = (row.to_f32() + 0.5) / 12.0 * blood_animate.base.PI
+                    let count = (std.f32.sin(lat) * 26.0).to_u64() + 4u64
+                    for i in 0u64..count {
+                        let a = i.to_f32() / count.to_f32() * blood_animate.base.TAU
+                        let p = blood_animate.base.p3(std.f32.sin(lat) * std.f32.cos(a), 0.0 - std.f32.cos(lat), std.f32.sin(lat) * std.f32.sin(a)).turn(time, view.pitch)
+                        if p.z > 0.02 {
+                            let glint = std.f32.pow(ui.clamp01(std.f32.sin(a * 3.0 + row.to_f32() * 1.7 + time * 5.0)), 6.0)
+                            let lit = ui.clamp01(0.25 + 0.5 * p.z - 0.4 * p.y + 0.3 * p.x)
+                            let ink = ui.Color.mix_srgb(ui.Color.mix_srgb(ui.Color.from_rgb(0x2A2733u32, 1.0), ui.Color.from_rgb(0xC9CEDDu32, 1.0), lit), [t.accent, ui.Color.from_rgb(0xFFFFFFu32, 1.0), ui.Color.from_rgb(0x7FD6FFu32, 1.0)][(i + row) % 3u64], glint)
+                            let w = 11.0 * view.zoom
+                            let x = 310.0 + p.x * 104.0 * view.zoom
+                            let y = 176.0 + p.y * 104.0 * view.zoom
+                            let half = w * 0.98 * p.z * (0.4 + 0.6 * std.f32.sqrt(1.0 - p.y * p.y))
+                            let tall = w * 1.12 * std.f32.sqrt(1.0 - p.y * p.y) + 0.8
+                            blood_animate.base.quad(mut c, blood_animate.base.pt(x - half, y - tall), blood_animate.base.pt(x + half, y - tall), blood_animate.base.pt(x + half, y + tall), blood_animate.base.pt(x - half, y + tall), ink)
+                        }
+                    }
+                }
+            }
+        }
+        v.describe_image("A mirror ball")
+    }
+    blood_animate.base.orbit(mut v, view, turn)
+}

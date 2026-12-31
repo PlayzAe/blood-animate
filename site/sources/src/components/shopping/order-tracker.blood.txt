@@ -1,0 +1,39 @@
+// @title Order tracker
+// @about A van drives along to the current stop.
+// @init i=2
+// @live
+// @demo blood_animate.ui.order_tracker(mut v, "c", ["Packed", "Shipped", "Nearby", "Delivered"], s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn order_tracker<Msg>(mut v: ui.View<Msg>, id: str, stops: [str], at: u32, t: blood_animate.theme.Tokens, go: |u32| -> Msg) {
+    let k = v.spring("${id}.k", at.to_f32() / (stops.len() - 1u64).to_f32(), motion.CAMERA)
+    v.col(id, ui.Box { w: .Fixed { pt: 380.0 }, gap: 6.0, style: v.style(blood_animate.base.card(t, 20.0, 18.0)) }) { mut v =>
+        v.canvas("r", ui.Size { w: 344.0, h: 74.0 }) { mut c, _ =>
+            let x = 26.0 + 292.0 * k
+            blood_animate.base.line(mut c, 26.0, 60.0, 318.0, 60.0, 6.0, t.ink_3)
+            blood_animate.base.line(mut c, 26.0, 60.0, x, 60.0, 6.0, t.accent)
+            for i in 0u64..4u64 {
+                let sx = 26.0 + i.to_f32() * 97.3
+                blood_animate.base.disc(mut c, sx, 60.0, 8.0, if sx <= x + 2.0 { t.accent } else { t.ink_3 })
+                blood_animate.base.disc(mut c, sx, 60.0, 3.5, t.ink_1)
+            }
+            let b = std.f32.sin(blood_animate.base.secs(c.t_ns) * 16.0) * 0.8
+            blood_animate.base.rect(mut c, x - 21.0, 18.0 + b, 28.0, 24.0, t.paper, t.paper)
+            blood_animate.base.quad(mut c, blood_animate.base.pt(x + 9.0, 25.0 + b), blood_animate.base.pt(x + 18.0, 25.0 + b), blood_animate.base.pt(x + 24.0, 34.0 + b), blood_animate.base.pt(x + 9.0, 34.0 + b), t.accent)
+            blood_animate.base.rect(mut c, x + 9.0, 33.0 + b, 15.0, 9.0, t.accent, t.accent)
+            blood_animate.base.disc(mut c, x - 12.0, 44.0, 5.5, t.ink_0)
+            blood_animate.base.disc(mut c, x + 14.0, 44.0, 5.5, t.ink_0)
+            blood_animate.base.disc(mut c, x - 12.0, 44.0, 2.4, t.paper_2)
+            blood_animate.base.disc(mut c, x + 14.0, 44.0, 2.4, t.paper_2)
+        }
+        v.row("l", ui.Box { w: .Fill, align: .Center, justify: .SpaceBetween }) { mut v =>
+            for i in 0u64..stops.len() {
+                v.row_ix(i, ui.Box { w: .Hug, h: .Fixed { pt: 30.0 }, align: .Center }) { mut v =>
+                    v.on_click(go(i.to_u32()))
+                    v.describe_click_label(stops[i])
+                    blood_animate.base.text(mut v, "l", stops[i], 13.0, if i.to_u32() == at { ui.FACE_SEMIBOLD } else { ui.FACE_MEDIUM }, if i.to_u32() <= at { t.paper } else { t.paper_3 })
+                }
+            }
+        }
+    }
+}

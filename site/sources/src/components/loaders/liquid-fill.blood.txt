@@ -1,0 +1,27 @@
+// @title Liquid fill
+// @about A round vessel filling with rolling liquid.
+// @live
+// @demo blood_animate.ui.liquid_fill(mut v, "c", 0.58, t)
+namespace blood_animate.ui
+
+pub fn liquid_fill<Msg>(mut v: ui.View<Msg>, id: str, value: f32, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 150.0, h: 150.0 }) { mut c, _ =>
+        let time: f32 = blood_animate.base.secs(c.t_ns)
+        let r: f32 = 64.0
+        let level = 75.0 + r - 2.0 * r * ui.clamp01(value)
+        for i in 0u64..64u64 {
+            let x = 75.0 - r + i.to_f32() * 2.0 + 1.0
+            let half = std.f32.sqrt(ui.nonneg_f32(r * r - (x - 75.0) * (x - 75.0)))
+            let back = level + std.f32.sin(x * 0.055 - time * 2.0) * 5.0
+            let front = level + std.f32.sin(x * 0.05 + time * 2.6) * 5.0
+            let low = 75.0 + half
+            let high = 75.0 - half
+            let y0 = std.num.max<f32>(back, high)
+            let y1 = std.num.max<f32>(front, high)
+            if y0 < low { blood_animate.base.line(mut c, x, y0, x, low, 2.2, t.accent.with_alpha(0.4)) }
+            if y1 < low { blood_animate.base.line(mut c, x, y1, x, low, 2.2, t.accent) }
+        }
+        blood_animate.base.ring(mut c, 75.0, 75.0, 70.0, 0.0, 1.0, 4.0, t.paper_2)
+    }
+    v.describe_image("Liquid fill")
+}

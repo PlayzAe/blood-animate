@@ -1,0 +1,20 @@
+// @title Ripple button
+// @about A wave spreads from the middle on every press.
+// @init n=1
+// @demo blood_animate.ui.ripple_button(mut v, "c", "Tap me", s.n, t, Msg.Step { by: 1i64 })
+namespace blood_animate.ui
+
+pub fn ripple_button<Msg>(mut v: ui.View<Msg>, id: str, label: str, presses: i64, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let k = v.spring("${id}.k", presses.to_f32(), motion.DRIFT)
+    let u = k - std.f32.floor(k)
+    v.stack(id, ui.Box { w: .Fixed { pt: 190.0 }, h: .Fixed { pt: 58.0 }, style: v.style(ui.Style { bg: .Some(t.accent), radius: 16.0, clip_children: true, scale: 1.0 - 0.05 * std.f32.sin(ui.clamp01(u * 2.0) * blood_animate.base.PI) }) }) { mut v =>
+        v.on_click(move msg)
+        v.describe_click_label(label)
+        v.canvas("r", ui.Size { w: 190.0, h: 58.0 }) { mut c, _ =>
+            if u > 0.01 && u < 0.99 { blood_animate.base.disc(mut c, 95.0, 29.0, 116.0 * u, t.accent_ink.with_alpha(0.35 * (1.0 - u))) }
+        }
+        v.row("l", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+            blood_animate.base.text(mut v, "t", label, 17.0, ui.FACE_SEMIBOLD, t.accent_ink)
+        }
+    }
+}

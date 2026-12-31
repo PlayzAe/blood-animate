@@ -1,0 +1,44 @@
+// @title Time wheel
+// @about Hours and minutes on drums you drag. They snap to a value.
+// @init x=0.4
+// @init px=0.3
+// @demo blood_animate.ui.time_picker(mut v, "c", s.x, s.px, t, { x => Msg.Slide { x } }, { y => Msg.Point { x: y, y: 0.0 } })
+namespace blood_animate.ui
+
+pub fn time_picker<Msg>(mut v: ui.View<Msg>, id: str, hour: f32, minute: f32, t: blood_animate.theme.Tokens, set_hour: |f32| -> Msg, set_minute: |f32| -> Msg) {
+    let hh = v.spring("${id}.h", std.f32.floor(hour * 23.99), motion.MORPH)
+    let mm = v.spring("${id}.m", std.f32.floor(minute * 11.99) * 5.0, motion.MORPH)
+    v.stack(id, ui.Box { w: .Fixed { pt: 250.0 }, h: .Fixed { pt: 216.0 }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.card(t, 22.0, 0.0) }) }) { mut v =>
+        blood_animate.base.place(mut v, "band", 14.0, 82.0) { mut v =>
+            blood_animate.base.block(mut v, "b", 222.0, 52.0, t.accent, 14.0)
+        }
+        for side in 0u64..2u64 {
+            let at = if side == 0u64 { hh } else { mm / 5.0 }
+            let count = if side == 0u64 { 24.0 } else { 12.0 }
+            let base = std.f32.floor(at + 0.5)
+            for i in 0u64..5u64 {
+                let n = base + i.to_f32() - 2.0
+                let d = n - at
+                if n >= 0.0 && n < count {
+                    let y = 92.0 + d * 44.0
+                    blood_animate.base.place(mut v, "n${side}${i}", if side == 0u64 { 52.0 } else { 146.0 }, ui.nonneg_f32(y)) { mut v =>
+                        v.text("t", "${if side == 0u64 { if n < 10.0 { "0" } else { "" } } else { if n < 2.0 { "0" } else { "" } }}${if side == 0u64 { n.to_u32() } else { n.to_u32() * 5u32 }}", v.style(ui.Style { color: .Some(ui.Color.mix_srgb(t.accent_ink, t.paper_2, ui.clamp01(d.abs() * 1.6))), font: ui.Font.sized(28.0, ui.FACE_BOLD), opacity: 1.0 - 0.32 * d.abs(), scale: 1.0 - 0.13 * d.abs() }))
+                    }
+                }
+            }
+        }
+        v.row("hit", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+            v.stack("a", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                v.on_drag { ev => .Some(set_hour(ui.clamp01(1.0 - (ev.y - ev.rect.y) / ev.rect.h))) }
+                v.describe_label("Hour")
+            }
+            v.stack("b", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                v.on_drag { ev => .Some(set_minute(ui.clamp01(1.0 - (ev.y - ev.rect.y) / ev.rect.h))) }
+                v.describe_label("Minute")
+            }
+        }
+        blood_animate.base.place(mut v, "c", 121.0, 88.0) { mut v =>
+            blood_animate.base.text(mut v, "c", ":", 28.0, ui.FACE_BOLD, t.accent_ink)
+        }
+    }
+}

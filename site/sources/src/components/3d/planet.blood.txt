@@ -1,0 +1,41 @@
+// @title Ringed planet
+// @about A banded globe with rings passing in front and behind.
+// @live
+// @demo blood_animate.ui.planet(mut v, "c", s.view, t) { view => Msg.View { view } }
+namespace blood_animate.ui
+
+pub fn planet<Msg>(mut v: ui.View<Msg>, id: str, view: blood_animate.base.View3, t: blood_animate.theme.Tokens, turn: |blood_animate.base.View3| -> Msg) {
+    v.stack(id, ui.Box { w: .Fixed { pt: 330.0 }, h: .Fixed { pt: 280.0 } }) { mut v =>
+        v.canvas("scene", ui.Size { w: 330.0, h: 280.0 }) { mut c, _ =>
+            let time: f32 = blood_animate.base.secs(c.t_ns) * view.speed
+            for pass in 0u64..2u64 {
+                for r in 0u64..3u64 {
+                    for i in 0u64..40u64 {
+                        let a = i.to_f32() / 40.0 * blood_animate.base.TAU
+                        let b = (i + 1u64).to_f32() / 40.0 * blood_animate.base.TAU
+                        let rad = 1.05 + r.to_f32() * 0.13
+                        let p = blood_animate.base.p3(std.f32.cos(a) * rad, 0.0, std.f32.sin(a) * rad).turn(0.0 + view.yaw, -0.38 + view.pitch).grow(view.zoom)
+                        let q = blood_animate.base.p3(std.f32.cos(b) * rad, 0.0, std.f32.sin(b) * rad).turn(0.0 + view.yaw, -0.38 + view.pitch).grow(view.zoom)
+                        if (p.z > 0.0) == (pass == 1u64) {
+                            let m = p.flat(300.0)
+                            let n = q.flat(300.0)
+                            c.line(blood_animate.base.pt(m.x + 15.0, m.y - 10.0), blood_animate.base.pt(n.x + 15.0, n.y - 10.0), blood_animate.base.pen(9.0, [t.warn, t.paper_2, ui.Color.mix_srgb(t.warn, t.ink_0, 0.3)][r]))
+                        }
+                    }
+                }
+                if pass == 0u64 {
+                    let rr = 0.6 * 120.0 * view.zoom
+                    blood_animate.base.disc(mut c, 165.0, 140.0, rr, t.accent)
+                    for i in 0u64..8u64 {
+                        let y = -0.5 + i.to_f32() * 0.14
+                        let hw = std.f32.sqrt(ui.nonneg_f32(0.36 - y * y))
+                        let k = 120.0 * view.zoom
+                        if hw > 0.05 { blood_animate.base.line(mut c, 165.0 - hw * k * 0.96, 140.0 + y * k, 165.0 + hw * k * 0.96, 140.0 + y * k, 5.0, ui.Color.mix_srgb(t.accent, t.ink_0, 0.12 + 0.2 * (0.5 + 0.5 * std.f32.sin(time + i.to_f32() * 2.0)))) }
+                    }
+                }
+            }
+        }
+        v.describe_image("Ringed planet")
+    }
+    blood_animate.base.orbit(mut v, view, turn)
+}

@@ -1,0 +1,21 @@
+// @title Karaoke text
+// @about Words light up as they are read aloud.
+// @live
+// @demo blood_animate.ui.reading_progress(mut v, "c", ["Every", "good", "story", "starts", "before", "the", "first", "line", "is", "read."], t)
+namespace blood_animate.ui
+
+pub fn reading_progress<Msg>(mut v: ui.View<Msg>, id: str, words: [str], t: blood_animate.theme.Tokens) {
+    let at = blood_animate.base.phase(v.now_ns, 5.0) * (words.len() + 2u64).to_f32()
+    v.col(id, ui.Box { w: .Hug, gap: 6.0 }) { mut v =>
+        for r in 0u64..3u64 {
+            v.row_ix(r, ui.Box { w: .Hug, gap: 9.0 }) { mut v =>
+                for i in 0u64..words.len() {
+                    if i * 3u64 / words.len() == r {
+                        let k = ui.clamp01(at - i.to_f32())
+                        blood_animate.base.text(mut v, "w${i}", words[i], 30.0, ui.FACE_SEMIBOLD, ui.Color.mix_srgb(t.ink_3, if k < 1.0 { t.accent } else { t.paper }, k))
+                    }
+                }
+            }
+        }
+    }
+}

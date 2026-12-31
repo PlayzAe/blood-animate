@@ -1,0 +1,31 @@
+// @title Calculator
+// @about A working four-function layout with a live display.
+// @init n=1284
+// @demo blood_animate.ui.calculator(mut v, "c", s.n, t) { d => if d == 0u32 { Msg.Step { by: -s.n } } else { Msg.Step { by: s.n * 9i64 % 90000i64 + d.to_i64() } } }
+namespace blood_animate.ui
+
+pub fn calculator<Msg>(mut v: ui.View<Msg>, id: str, value: i64, t: blood_animate.theme.Tokens, digit: |u32| -> Msg) {
+    let keys = ["C", "( )", "%", "/", "7", "8", "9", "x", "4", "5", "6", "-", "1", "2", "3", "+"]
+    let pop = v.spring("${id}.v", value.to_f32(), motion.POP)
+    v.col(id, ui.Box { w: .Fixed { pt: 264.0 }, gap: 10.0, style: v.style(blood_animate.base.card(t, 24.0, 14.0)) }) { mut v =>
+        v.col("out", ui.Box { w: .Fill, h: .Fixed { pt: 58.0 }, align: .End, justify: .Center }) { mut v =>
+            blood_animate.base.text(mut v, "n", "${(pop + 0.5).to_i64()}", 38.0, ui.FACE_SEMIBOLD, t.paper)
+        }
+        for r in 0u64..4u64 {
+            v.row_ix(r, ui.Box { w: .Fill, gap: 8.0 }) { mut v =>
+                for q in 0u64..4u64 {
+                    let key = keys[r * 4u64 + q]
+                    let op = q == 3u64
+                    let top = r == 0u64
+                    let bg = if op { t.accent } else if top { t.ink_3 } else { t.ink_2 }
+                    let d = if r > 0u64 && !op { ((3u64 - r) * 3u64 + q + 1u64).to_u32() } else if key == "C" { 0u32 } else { 1u32 }
+                    v.row_ix(q, ui.Box { w: .Fixed { pt: 53.0 }, h: .Fixed { pt: 43.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(bg), hover_bg: .Some(ui.Color.mix_srgb(bg, t.paper, 0.16)), radius: 13.0 }) }) { mut v =>
+                        v.on_click(digit(d))
+                        v.describe_click_label(key)
+                        blood_animate.base.text(mut v, "l", key, 17.0, ui.FACE_SEMIBOLD, if op { t.accent_ink } else { t.paper })
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,37 @@
+// @title World clocks
+// @about Four cities and whether it is day or night there.
+// @live
+// @demo blood_animate.ui.world_clocks(mut v, "c", [("Lisbon", 0u64), ("Lagos", 1u64), ("Mumbai", 5u64), ("Tokyo", 9u64)], t)
+namespace blood_animate.ui
+
+pub fn world_clocks<Msg>(mut v: ui.View<Msg>, id: str, rows: [(str, u64)], t: blood_animate.theme.Tokens) {
+    let base = 36600u64 + blood_animate.base.secs(v.now_ns).to_u64()
+    v.col(id, ui.Box { w: .Fixed { pt: 330.0 }, gap: 8.0 }) { mut v =>
+        for i in 0u64..rows.len() {
+            let (city, off) = rows[i]
+            let s = (base + off * 3600u64) % 86400u64
+            let h = s / 3600u64
+            let night = h < 7u64 || h > 18u64
+            let m = s / 60u64 % 60u64
+            v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 62.0 }, gap: 14.0, align: .Center, style: v.style(ui.Style { pad: ui.Insets.xy(16.0, 0.0), ..blood_animate.base.fill(if night { ui.Color.from_rgb(0x20243Cu32, 1.0) } else { ui.Color.from_rgb(0xF3C46Au32, 1.0) }, 16.0) }) }) { mut v =>
+                let ink = if night { ui.Color.from_rgb(0xE9ECFAu32, 1.0) } else { ui.Color.from_rgb(0x2A1D05u32, 1.0) }
+                v.canvas("i", ui.Size { w: 34.0, h: 34.0 }) { mut c, _ =>
+                    if night {
+                        blood_animate.base.disc(mut c, 17.0, 17.0, 11.0, ui.Color.from_rgb(0xE9ECFAu32, 1.0))
+                        blood_animate.base.disc(mut c, 22.0, 13.0, 9.0, ui.Color.from_rgb(0x20243Cu32, 1.0))
+                    } else {
+                        blood_animate.base.disc(mut c, 17.0, 17.0, 8.0, ui.Color.from_rgb(0xE5672Au32, 1.0))
+                        for n in 0u64..8u64 {
+                            let a = n.to_f32() / 8.0 * blood_animate.base.TAU + blood_animate.base.secs(c.t_ns) * 0.6
+                            blood_animate.base.line(mut c, 17.0 + std.f32.cos(a) * 11.5, 17.0 + std.f32.sin(a) * 11.5, 17.0 + std.f32.cos(a) * 15.0, 17.0 + std.f32.sin(a) * 15.0, 2.4, ui.Color.from_rgb(0xE5672Au32, 1.0))
+                        }
+                    }
+                }
+                v.row("c", ui.Box { w: .Fill }) { mut v =>
+                    blood_animate.base.text(mut v, "c", city, 16.0, ui.FACE_SEMIBOLD, ink)
+                }
+                blood_animate.base.text(mut v, "t", "${if h < 10u64 { "0" } else { "" }}${h}:${if m < 10u64 { "0" } else { "" }}${m}", 23.0, ui.FACE_TABULAR_MONO, ink)
+            }
+        }
+    }
+}

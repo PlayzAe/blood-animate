@@ -1,0 +1,27 @@
+// @title Slider
+// @about A handle that swells under your finger, with its value in a bubble.
+// @init x=0.62
+// @demo blood_animate.ui.slider(mut v, "c", s.x, t) { x => Msg.Slide { x } }
+namespace blood_animate.ui
+
+pub fn slider<Msg>(mut v: ui.View<Msg>, id: str, value: f32, t: blood_animate.theme.Tokens, drag: |f32| -> Msg) {
+    let k = v.spring("${id}.k", value, motion.SWIFT)
+    let over = blood_animate.base.hovering(mut v, id)
+    let g = v.spring("${id}.g", if over { 1.0 } else { 0.0 }, motion.POP)
+    v.stack(id, ui.Box { w: .Fixed { pt: 320.0 }, h: .Fixed { pt: 78.0 } }) { mut v =>
+        blood_animate.base.slide(mut v, 12.0, drag)
+        v.describe_label("Value")
+        v.describe_range(value * 100.0, 0.0, 100.0, true, true)
+        let x = 12.0 + 296.0 * k
+        v.canvas("t", ui.Size { w: 320.0, h: 78.0 }) { mut c, _ =>
+            blood_animate.base.bar(mut c, 4.0, 53.0, 312.0, 8.0, t.ink_3)
+            blood_animate.base.bar(mut c, 4.0, 53.0, x - 4.0, 8.0, t.accent)
+            blood_animate.base.disc(mut c, x, 57.0, 12.0 + 3.0 * g, t.paper)
+        }
+        blood_animate.base.place(mut v, "b", ui.nonneg_f32(x - 25.0), 6.0 - 5.0 * g) { mut v =>
+            v.row("c", ui.Box { w: .Fixed { pt: 50.0 }, h: .Fixed { pt: 28.0 }, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(t.accent, 9.0)) }) { mut v =>
+                blood_animate.base.text(mut v, "n", "${(k * 100.0 + 0.5).to_u32()}", 13.5, ui.FACE_SEMIBOLD, t.accent_ink)
+            }
+        }
+    }
+}

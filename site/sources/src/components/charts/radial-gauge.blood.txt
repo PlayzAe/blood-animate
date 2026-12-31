@@ -1,0 +1,30 @@
+// @title Radial gauge
+// @about A speed dial with ticks and a springy needle.
+// @init x=0.68
+// @demo blood_animate.ui.radial_gauge(mut v, "c", s.x, "68", "Mbps", t) { x => Msg.Slide { x } }
+namespace blood_animate.ui
+
+pub fn radial_gauge<Msg>(mut v: ui.View<Msg>, id: str, value: f32, label: str, unit: str, t: blood_animate.theme.Tokens, drag: |f32| -> Msg) {
+    let k = v.spring("${id}.k", value, motion.MORPH)
+    v.stack(id, ui.Box { w: .Fixed { pt: 260.0 }, h: .Fixed { pt: 190.0 } }) { mut v =>
+        blood_animate.base.slide(mut v, 0.0, drag)
+        v.describe_label("Gauge")
+        v.canvas("dial", ui.Size { w: 260.0, h: 190.0 }) { mut c, _ =>
+            let from: f32 = -0.33
+            let to: f32 = 0.33
+            blood_animate.base.ring(mut c, 130.0, 134.0, 108.0, from, to, 16.0, t.ink_3)
+            blood_animate.base.ring(mut c, 130.0, 134.0, 108.0, from, blood_animate.base.lerp(from, to, k), 16.0, t.accent)
+            for i in 0u64..23u64 {
+                let a = (blood_animate.base.lerp(from, to, i.to_f32() / 22.0) - 0.25) * blood_animate.base.TAU
+                let r = if i % 11u64 == 0u64 { 78.0 } else { 84.0 }
+                blood_animate.base.line(mut c, 130.0 + std.f32.cos(a) * r, 134.0 + std.f32.sin(a) * r, 130.0 + std.f32.cos(a) * 89.0, 134.0 + std.f32.sin(a) * 89.0, 2.0, t.paper_3)
+            }
+            let a = (blood_animate.base.lerp(from, to, k) - 0.25) * blood_animate.base.TAU
+            blood_animate.base.line(mut c, 130.0, 134.0, 130.0 + std.f32.cos(a) * 70.0, 134.0 + std.f32.sin(a) * 70.0, 5.0, t.paper)
+            blood_animate.base.disc(mut c, 130.0, 134.0, 10.0, t.paper)
+        }
+        v.col("n", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .End }) { mut v =>
+            blood_animate.base.text_mid(mut v, "v", "${(k * 100.0).to_u32()} ${unit}", 19.0, ui.FACE_BOLD, t.paper)
+        }
+    }
+}

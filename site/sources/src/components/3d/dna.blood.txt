@@ -1,0 +1,26 @@
+// @title DNA strand
+// @about A double helix with coloured rungs.
+// @live
+// @demo blood_animate.ui.dna(mut v, "c", s.view, t) { view => Msg.View { view } }
+namespace blood_animate.ui
+
+pub fn dna<Msg>(mut v: ui.View<Msg>, id: str, view: blood_animate.base.View3, t: blood_animate.theme.Tokens, turn: |blood_animate.base.View3| -> Msg) {
+    v.stack(id, ui.Box { w: .Fixed { pt: 150.0 }, h: .Fixed { pt: 290.0 } }) { mut v =>
+        v.canvas("scene", ui.Size { w: 150.0, h: 290.0 }) { mut c, _ =>
+            let time: f32 = blood_animate.base.secs(c.t_ns) * view.speed
+            for i in 0u64..26u64 {
+                let a = i.to_f32() * 0.36 + time * 1.3 + view.yaw * 2.0
+                let y = 14.0 + i.to_f32() * 10.5
+                let x = std.f32.cos(a) * 52.0
+                let z = std.f32.sin(a)
+                let inks = [t.accent, t.warn, t.good, t.paper_2]
+                blood_animate.base.line(mut c, 75.0 + x, y, 75.0, y, 2.4, inks[i % 4u64].with_alpha(0.75))
+                blood_animate.base.line(mut c, 75.0 - x, y, 75.0, y, 2.4, inks[(i + 2u64) % 4u64].with_alpha(0.75))
+                blood_animate.base.disc(mut c, 75.0 + x, y, 4.6 + 1.8 * z, ui.Color.mix_srgb(t.ink_3, t.paper, 0.5 + 0.5 * z))
+                blood_animate.base.disc(mut c, 75.0 - x, y, 4.6 - 1.8 * z, ui.Color.mix_srgb(t.ink_3, t.paper, 0.5 - 0.5 * z))
+            }
+        }
+        v.describe_image("DNA strand")
+    }
+    blood_animate.base.orbit(mut v, view, turn)
+}

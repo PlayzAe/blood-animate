@@ -1,0 +1,26 @@
+// @title Week strip
+// @about Seven days with a pill that slides and dots for events.
+// @init i=3
+// @demo blood_animate.ui.week_strip(mut v, "c", ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], 11u32, s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn week_strip<Msg>(mut v: ui.View<Msg>, id: str, names: [str], first: u32, active: u32, t: blood_animate.theme.Tokens, pick: |u32| -> Msg) {
+    let x = v.spring("${id}.x", active.to_f32() * 56.0, motion.MORPH)
+    v.stack(id, ui.Box { w: .Fixed { pt: 404.0 }, h: .Fixed { pt: 98.0 }, style: v.style(blood_animate.base.card(t, 22.0, 6.0)) }) { mut v =>
+        blood_animate.base.place(mut v, "g", x, 0.0) { mut v =>
+            blood_animate.base.block(mut v, "b", 54.0, 86.0, t.accent, 17.0)
+        }
+        v.row("r", ui.Box { w: .Fill, h: .Fill, gap: 2.0 }) { mut v =>
+            for i in 0u64..7u64 {
+                let on = i.to_u32() == active
+                v.col_ix(i, ui.Box { w: .Fixed { pt: 54.0 }, h: .Fixed { pt: 86.0 }, align: .Center, justify: .Center, gap: 5.0 }) { mut v =>
+                    v.on_click(pick(i.to_u32()))
+                    v.describe_click_label(names[i])
+                    blood_animate.base.text(mut v, "n", names[i], 12.5, ui.FACE_MEDIUM, if on { t.accent_ink } else { t.paper_2 })
+                    blood_animate.base.text(mut v, "d", "${first + i.to_u32()}", 20.0, ui.FACE_BOLD, if on { t.accent_ink } else { t.paper })
+                    blood_animate.base.block(mut v, "e", 5.0, 5.0, if i % 3u64 == 0u64 { if on { t.accent_ink } else { t.accent } } else { ui.Color.clear() }, 3.0)
+                }
+            }
+        }
+    }
+}

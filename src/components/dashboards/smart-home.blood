@@ -1,0 +1,53 @@
+// @title Smart home
+// @about Rooms you can switch on, with a dial for the heat.
+// @wide
+// @init x=0.55
+// @init i=5
+// @demo blood_animate.ui.smart_home(mut v, "c", ["Lamp", "Speaker", "Blinds", "Fan"], s.i, s.x, t, { i => Msg.Pick { i: s.i ^ (1u32 << i) } }, { x => Msg.Slide { x } })
+namespace blood_animate.ui
+
+/// `on` holds one bit per device.
+pub fn smart_home<Msg>(mut v: ui.View<Msg>, id: str, names: [str], on: u32, heat: f32, t: blood_animate.theme.Tokens, flip: |u32| -> Msg, warm: |f32| -> Msg) {
+    let k = v.spring("${id}.h", heat, motion.SWIFT)
+    let ink = ui.Color.mix_srgb(ui.Color.from_rgb(0x3F7DE8u32, 1.0), t.accent, k)
+    v.row(id, ui.Box { w: .Fixed { pt: 620.0 }, h: .Fixed { pt: 330.0 }, gap: 12.0, style: v.style(ui.Style { bg: .Some(t.ink_2), radius: 28.0, pad: ui.Insets.all(16.0) }) }) { mut v =>
+        v.stack("dial", ui.Box { w: .Fixed { pt: 290.0 }, h: .Fill, style: v.style(blood_animate.base.fill(t.ink_1, 20.0)) }) { mut v =>
+            blood_animate.base.slide(mut v, 20.0, warm)
+            v.describe_label("Temperature")
+            v.canvas("d", ui.Size { w: 290.0, h: 298.0 }) { mut c, _ =>
+                for i in 0u64..41u64 {
+                    let u = i.to_f32() / 40.0
+                    let a = (0.375 + u * 0.75) * blood_animate.base.TAU
+                    let r = if u <= k { 122.0 } else { 116.0 }
+                    blood_animate.base.line(mut c, 145.0 + std.f32.cos(a) * 102.0, 149.0 + std.f32.sin(a) * 102.0, 145.0 + std.f32.cos(a) * r, 149.0 + std.f32.sin(a) * r, 4.0, if u <= k { ui.Color.mix_srgb(ui.Color.from_rgb(0x3F7DE8u32, 1.0), t.accent, u) } else { t.ink_3 })
+                }
+                blood_animate.base.disc(mut c, 145.0, 149.0, 82.0, ink.with_alpha(0.16))
+            }
+            v.col("t", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                blood_animate.base.text_mid(mut v, "n", "${(15.0 + k * 13.0).to_u32()}", 62.0, ui.FACE_BOLD, t.paper)
+                blood_animate.base.text_mid(mut v, "l", if k < 0.35 { "Cool" } else if k < 0.7 { "Comfortable" } else { "Warm" }, 14.5, ui.FACE_SEMIBOLD, ink)
+            }
+        }
+        v.col("g", ui.Box { w: .Fill, h: .Fill, gap: 12.0 }) { mut v =>
+            for r in 0u64..2u64 {
+                v.row_ix(r, ui.Box { w: .Fill, h: .Fill, gap: 12.0 }) { mut v =>
+                    for q in 0u64..2u64 {
+                        let i = r * 2u64 + q
+                        let lit = (on >> i.to_u32()) & 1u32 == 1u32
+                        let g = v.spring("k${i}", if lit { 1.0 } else { 0.0 }, motion.POP)
+                        v.col_ix(q, ui.Box { w: .Fill, h: .Fill, justify: .SpaceBetween, style: v.style(ui.Style { pad: ui.Insets.all(16.0), scale: 0.97 + 0.03 * g, ..blood_animate.base.fill(ui.Color.mix_srgb(t.ink_1, t.accent, g), 20.0) }) }) { mut v =>
+                            v.on_click(flip(i.to_u32()))
+                            v.describe_switch(lit)
+                            v.describe_label(names[i])
+                            blood_animate.base.icon(mut v, "i", ["sun", "bell", "menu", "refresh"][i], 26.0, ui.Color.mix_srgb(t.paper_2, t.accent_ink, g))
+                            v.col("n", ui.Box { w: .Fill }) { mut v =>
+                                blood_animate.base.text(mut v, "a", names[i], 15.5, ui.FACE_SEMIBOLD, ui.Color.mix_srgb(t.paper, t.accent_ink, g))
+                                blood_animate.base.text(mut v, "b", if lit { "On" } else { "Off" }, 13.0, ui.FACE_MEDIUM, ui.Color.mix_srgb(t.paper_3, t.accent_ink, g))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

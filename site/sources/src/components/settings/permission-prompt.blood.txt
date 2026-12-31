@@ -1,0 +1,31 @@
+// @title Permission prompt
+// @about A clear ask, with a map that shows what it is for.
+// @live
+// @init i=0
+// @demo blood_animate.ui.permission_prompt(mut v, "c", s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn permission_prompt<Msg>(mut v: ui.View<Msg>, id: str, answer: u32, t: blood_animate.theme.Tokens, choose: |u32| -> Msg) {
+    v.col(id, ui.Box { w: .Fixed { pt: 290.0 }, align: .Center, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.card(t, 24.0, 0.0) }) }) { mut v =>
+        v.canvas("m", ui.Size { w: 290.0, h: 120.0 }) { mut c, _ =>
+            blood_animate.base.rect(mut c, 0.0, 0.0, 290.0, 120.0, t.ink_3, t.ink_2)
+            for i in 0u64..6u64 {
+                blood_animate.base.line(mut c, 0.0, 10.0 + i.to_f32() * 26.0, 290.0, 32.0 + i.to_f32() * 17.0, 5.0, t.ink_1)
+                blood_animate.base.line(mut c, 20.0 + i.to_f32() * 52.0, 0.0, i.to_f32() * 60.0, 120.0, 5.0, t.ink_1)
+            }
+            let k = blood_animate.base.phase(c.t_ns, 1.8)
+            blood_animate.base.disc(mut c, 145.0, 62.0, 12.0 + 42.0 * k, t.accent.with_alpha(0.45 * (1.0 - k)))
+            blood_animate.base.disc(mut c, 145.0, 62.0, 12.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+            blood_animate.base.disc(mut c, 145.0, 62.0, 8.0, t.accent)
+        }
+        v.col("b", ui.Box { w: .Fill, gap: 8.0, align: .Center, pad: ui.Insets.all(18.0) }) { mut v =>
+            blood_animate.base.text_mid(mut v, "t", if answer == 0u32 { "Use your location?" } else if answer == 1u32 { "Location is on" } else { "Location stays off" }, 18.0, ui.FACE_SEMIBOLD, t.paper)
+            blood_animate.base.text_mid(mut v, "d", "Only while the map is open. Never saved.", 14.0, ui.FACE_REGULAR, t.paper_2)
+            v.spacer("s", .Fixed { pt: 1.0 }, .Fixed { pt: 4.0 })
+            v.row("r", ui.Box { w: .Hug, gap: 8.0 }) { mut v =>
+                blood_animate.base.action(mut v, "n", "Not now", false, t, choose(2u32))
+                blood_animate.base.action(mut v, "y", "Allow", true, t, choose(1u32))
+            }
+        }
+    }
+}

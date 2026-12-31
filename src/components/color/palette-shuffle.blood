@@ -1,0 +1,21 @@
+// @title Palette shuffle
+// @about Five columns of colour that reshuffle on a press.
+// @init n=1
+// @demo blood_animate.ui.palette_shuffle(mut v, "c", s.n, t, Msg.Step { by: 1i64 })
+namespace blood_animate.ui
+
+pub fn palette_shuffle<Msg>(mut v: ui.View<Msg>, id: str, seed: i64, t: blood_animate.theme.Tokens, move shuffle: Msg) {
+    v.col(id, ui.Box { w: .Fixed { pt: 360.0 }, gap: 14.0, align: .Center }) { mut v =>
+        v.row("p", ui.Box { w: .Fill, h: .Fixed { pt: 190.0 }, style: v.style(ui.Style { radius: 22.0, clip_children: true }) }) { mut v =>
+            for i in 0u64..5u64 {
+                let h = seed.to_f32() * 0.37 + i.to_f32() * 0.13 + 0.55
+                let r = v.spring("r${i}", 0.5 + 0.45 * std.f32.cos(blood_animate.base.TAU * h), motion.DRIFT)
+                let g = v.spring("g${i}", 0.42 + 0.34 * std.f32.cos(blood_animate.base.TAU * (h + 0.36)), motion.DRIFT)
+                let b = v.spring("b${i}", 0.4 + 0.34 * std.f32.cos(blood_animate.base.TAU * (h + 0.62)), motion.DRIFT)
+                let w = v.spring("w${i}", 1.0 + 0.8 * blood_animate.base.hash(seed.to_f32() + i.to_f32() * 3.0), motion.MORPH)
+                v.col_ix(i, ui.Box { w: .Fixed { pt: 52.0 * w * 0.5 + 46.0 }, h: .Fill, style: v.style(blood_animate.base.fill(ui.Color { r: r * r, g: g * g, b: b * b, a: 1.0 }, 0.0)) }) { mut v => }
+            }
+        }
+        blood_animate.base.action(mut v, "s", "Shuffle", true, t, move shuffle)
+    }
+}

@@ -1,0 +1,27 @@
+// @title Dot field
+// @about Dots move aside as the pointer passes through.
+// @init px=0.45
+// @init py=0.5
+// @demo blood_animate.ui.dot_push(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn dot_push<Msg>(mut v: ui.View<Msg>, id: str, x: f32, y: f32, t: blood_animate.theme.Tokens, track: |f32, f32| -> Msg) {
+    let a = v.spring("${id}.a", x, motion.SETTLE) * 370.0
+    let b = v.spring("${id}.b", y, motion.SETTLE) * 240.0
+    v.stack(id, ui.Box { w: .Fixed { pt: 370.0 }, h: .Fixed { pt: 240.0 } }) { mut v =>
+        v.canvas("d", ui.Size { w: 370.0, h: 240.0 }) { mut c, _ =>
+            for r in 0u64..12u64 {
+                for q in 0u64..19u64 {
+                    let cx = 14.0 + q.to_f32() * 19.0
+                    let cy = 14.0 + r.to_f32() * 19.3
+                    let dx = cx - a
+                    let dy = cy - b
+                    let d = std.f32.sqrt(dx * dx + dy * dy) + 0.01
+                    let k = std.f32.exp(-d * d / 3400.0)
+                    blood_animate.base.disc(mut c, cx + dx / d * 30.0 * k, cy + dy / d * 30.0 * k, 2.2 + 3.6 * k, ui.Color.mix_srgb(t.paper_3, t.accent, k))
+                }
+            }
+        }
+    }
+    blood_animate.base.follow(mut v, 370.0, 240.0, track)
+}

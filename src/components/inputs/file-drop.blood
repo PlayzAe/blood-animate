@@ -1,0 +1,31 @@
+// @title File drop zone
+// @about A dashed target that comes alive when you point at it.
+// @live
+// @demo blood_animate.ui.file_drop(mut v, "c", t, .Toggle)
+namespace blood_animate.ui
+
+pub fn file_drop<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens, move browse: Msg) {
+    let over = blood_animate.base.hovering(mut v, id)
+    let k = v.spring("${id}.k", if over { 1.0 } else { 0.0 }, motion.POP)
+    v.stack(id, ui.Box { w: .Fixed { pt: 350.0 }, h: .Fixed { pt: 200.0 }, style: v.style(blood_animate.base.fill(ui.Color.mix_srgb(t.ink_1, t.accent, 0.12 * k), 20.0)) }) { mut v =>
+        v.on_click(move browse)
+        v.describe_click_label("Choose a file")
+        v.canvas("d", ui.Size { w: 350.0, h: 200.0 }) { mut c, _ =>
+            let n = 64u64
+            let ph = blood_animate.base.phase(c.t_ns, 1.4) * k
+            for i in 0u64..n {
+                let a = (i.to_f32() + ph) / n.to_f32()
+                let p = blood_animate.base.rim(346.0, 196.0, 19.0, a)
+                let q = blood_animate.base.rim(346.0, 196.0, 19.0, a + 0.55 / n.to_f32())
+                blood_animate.base.line(mut c, p.x + 2.0, p.y + 2.0, q.x + 2.0, q.y + 2.0, 2.4, ui.Color.mix_srgb(t.paper_3, t.accent, k))
+            }
+        }
+        v.col("m", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, gap: 6.0 }) { mut v =>
+            v.row("i", ui.Box { w: .Fixed { pt: 58.0 }, h: .Fixed { pt: 58.0 + 6.0 * k }, align: .Start, justify: .Center }) { mut v =>
+                blood_animate.base.icon(mut v, "i", "upload", 40.0, ui.Color.mix_srgb(t.paper_2, t.accent, k))
+            }
+            blood_animate.base.text(mut v, "a", "Drop photos here", 17.0, ui.FACE_SEMIBOLD, t.paper)
+            blood_animate.base.text(mut v, "b", "or press to choose, up to 20 MB", 13.5, ui.FACE_REGULAR, t.paper_2)
+        }
+    }
+}

@@ -1,0 +1,57 @@
+// @title Video player
+// @about A drawn film with controls that hide while it plays.
+// @wide
+// @live
+// @init on=true
+// @init x=0.35
+// @demo blood_animate.ui.video_player(mut v, "c", s.x, s.on, t, .Toggle, { x => Msg.Slide { x } })
+namespace blood_animate.ui
+
+pub fn video_player<Msg>(mut v: ui.View<Msg>, id: str, at: f32, playing: bool, t: blood_animate.theme.Tokens, move play: Msg, seek: |f32| -> Msg) {
+    let over = blood_animate.base.hovering(mut v, id)
+    let k = v.spring("${id}.k", if over || !playing { 1.0 } else { 0.0 }, motion.SETTLE)
+    let p = v.spring("${id}.p", at, motion.SWIFT)
+    v.stack(id, ui.Box { w: .Fixed { pt: 600.0 }, h: .Fixed { pt: 338.0 }, style: v.style(ui.Style { radius: 22.0, clip_children: true, bg: .Some(ui.Color.from_rgb(0x000000u32, 1.0)) }) }) { mut v =>
+        v.canvas("film", ui.Size { w: 600.0, h: 338.0 }) { mut c, _ =>
+            let s = if playing { blood_animate.base.secs(c.t_ns) } else { 3.0 }
+            blood_animate.base.rect(mut c, 0.0, 0.0, 600.0, 338.0, ui.Color.from_rgb(0x22365Eu32, 1.0), ui.Color.from_rgb(0xF2A35Eu32, 1.0))
+            blood_animate.base.disc(mut c, 420.0, 180.0, 44.0, ui.Color.from_rgb(0xFFE2A8u32, 1.0))
+            for r in 0u64..3u64 {
+                for i in 0u64..31u64 {
+                    let x = i.to_f32() * 20.0
+                    let y = 214.0 + r.to_f32() * 38.0 + std.f32.sin(x * (0.012 + r.to_f32() * 0.004) + s * (0.3 + r.to_f32() * 0.25) + r.to_f32() * 2.0) * 14.0
+                    blood_animate.base.line(mut c, x, y, x, 345.0, 22.0, ui.Color.mix_srgb(ui.Color.from_rgb(0x5B4A7Au32, 1.0), ui.Color.from_rgb(0x1A1730u32, 1.0), r.to_f32() * 0.45))
+                }
+            }
+            let bx = (s * 30.0) % 700.0 - 50.0
+            blood_animate.base.line(mut c, bx - 20.0, 240.0, bx + 20.0, 240.0, 6.0, ui.Color.from_rgb(0xF6F2EAu32, 1.0))
+            blood_animate.base.line(mut c, bx - 13.0, 245.0, bx + 13.0, 245.0, 6.0, ui.Color.from_rgb(0xF6F2EAu32, 1.0))
+            blood_animate.base.line(mut c, bx, 236.0, bx, 200.0, 2.6, ui.Color.from_rgb(0xF6F2EAu32, 1.0))
+            for i in 0u64..2u64 {
+                let g = (s * 46.0 + i.to_f32() * 70.0) % 680.0 - 30.0
+                let f = std.f32.sin(s * 7.0 + i.to_f32()) * 6.0
+                blood_animate.base.line(mut c, g, 74.0 + i.to_f32() * 26.0, g + 11.0, 68.0 + i.to_f32() * 26.0 - f, 2.6, ui.Color.from_rgb(0x1A1730u32, 1.0))
+                blood_animate.base.line(mut c, g + 22.0, 68.0 + i.to_f32() * 26.0 - f, g + 11.0, 74.0 + i.to_f32() * 26.0, 2.6, ui.Color.from_rgb(0x1A1730u32, 1.0))
+            }
+        }
+        v.col("ui", ui.Box { w: .Fill, h: .Fill, justify: .End, style: v.style(ui.Style { opacity: k }) }) { mut v =>
+            v.row("bar", ui.Box { w: .Fill, h: .Fixed { pt: 64.0 }, gap: 16.0, align: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x000000u32, 1.0).with_alpha(0.55)), pad: ui.Insets.xy(20.0, 0.0) }) }) { mut v =>
+                v.row("p", ui.Box { w: .Fixed { pt: 40.0 }, h: .Fixed { pt: 40.0 }, align: .Center, justify: .Center }) { mut v =>
+                    v.on_click(move play)
+                    v.describe_click_label(if playing { "Pause" } else { "Play" })
+                    blood_animate.base.icon(mut v, if playing { "u" } else { "p" }, if playing { "pause" } else { "play" }, 26.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                }
+                v.stack("s", ui.Box { w: .Fixed { pt: 420.0 }, h: .Fixed { pt: 30.0 } }) { mut v =>
+                    blood_animate.base.slide(mut v, 6.0, seek)
+                    v.describe_label("Seek")
+                    v.canvas("b", ui.Size { w: 420.0, h: 30.0 }) { mut c, _ =>
+                        blood_animate.base.bar(mut c, 0.0, 12.0, 420.0, 6.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.3))
+                        blood_animate.base.bar(mut c, 0.0, 12.0, 6.0 + 408.0 * p, 6.0, t.accent)
+                        blood_animate.base.disc(mut c, 6.0 + 408.0 * p, 15.0, 8.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                    }
+                }
+                blood_animate.base.text(mut v, "t", "${(p * 3.0).to_u32()}:${if (p * 180.0) % 60.0 < 10.0 { "0" } else { "" }}${((p * 180.0) % 60.0).to_u32()}", 14.0, ui.FACE_SEMIBOLD, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+            }
+        }
+    }
+}

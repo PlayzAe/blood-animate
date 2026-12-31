@@ -1,0 +1,16 @@
+// @title Battery charge
+// @about Cells lighting one after another.
+// @live
+// @small
+// @demo blood_animate.ui.battery_charge(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn battery_charge<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 120.0, h: 60.0 }) { mut c, _ =>
+        blood_animate.base.bar(mut c, 2.0, 4.0, 104.0, 52.0, t.ink_3)
+        blood_animate.base.bar(mut c, 108.0, 20.0, 8.0, 20.0, t.ink_3)
+        let k = blood_animate.base.phase(c.t_ns, 2.4) * 5.0
+        for i in 0u64..4u64 { blood_animate.base.bar(mut c, 19.0 + i.to_f32() * 19.0, 14.0, 13.0, 32.0, t.good.with_alpha(ui.clamp01(k - i.to_f32()) * 0.9 + 0.1)) }
+    }
+    v.describe_image("Battery charge")
+}

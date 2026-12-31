@@ -1,0 +1,29 @@
+// @title Countdown
+// @about Days, hours, minutes and seconds, each in its own ring.
+// @live
+// @demo blood_animate.ui.countdown(mut v, "c", "Doors open in", 187242u64, t)
+namespace blood_animate.ui
+
+pub fn countdown<Msg>(mut v: ui.View<Msg>, id: str, label: str, seconds: u64, t: blood_animate.theme.Tokens) {
+    let left = seconds - (blood_animate.base.secs(v.now_ns).to_u64() % seconds)
+    let parts: [(u64, u64, str); 4] = [(left / 86400u64, 7u64, "days"), (left / 3600u64 % 24u64, 24u64, "hours"), (left / 60u64 % 60u64, 60u64, "min"), (left % 60u64, 60u64, "sec")]
+    v.col(id, ui.Box { w: .Hug, gap: 16.0, align: .Center }) { mut v =>
+        blood_animate.base.text(mut v, "l", label, 15.0, ui.FACE_SEMIBOLD, t.paper_2)
+        v.row("r", ui.Box { w: .Hug, gap: 10.0 }) { mut v =>
+            for i in 0u64..4u64 {
+                let (n, full, unit) = parts[i]
+                let k = v.spring("k${i}", n.to_f32() / full.to_f32(), motion.POP)
+                v.stack_ix(i, ui.Box { w: .Fixed { pt: 88.0 }, h: .Fixed { pt: 88.0 } }) { mut v =>
+                    v.canvas("c", ui.Size { w: 88.0, h: 88.0 }) { mut c, _ =>
+                        blood_animate.base.ring(mut c, 44.0, 44.0, 39.0, 0.0, 1.0, 6.0, t.ink_3)
+                        blood_animate.base.ring(mut c, 44.0, 44.0, 39.0, 0.0, k, 6.0, t.accent)
+                    }
+                    v.col("t", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                        blood_animate.base.text_mid(mut v, "n", "${n}", 27.0, ui.FACE_BOLD, t.paper)
+                        blood_animate.base.text_mid(mut v, "u", unit, 12.0, ui.FACE_MEDIUM, t.paper_2)
+                    }
+                }
+            }
+        }
+    }
+}

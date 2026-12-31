@@ -1,0 +1,31 @@
+// @title Lit sphere
+// @about A ball built from facets, lit from the upper left.
+// @live
+// @demo blood_animate.ui.sphere_shaded(mut v, "c", s.view, t) { view => Msg.View { view } }
+namespace blood_animate.ui
+
+pub fn sphere_shaded<Msg>(mut v: ui.View<Msg>, id: str, view: blood_animate.base.View3, t: blood_animate.theme.Tokens, turn: |blood_animate.base.View3| -> Msg) {
+    let w: f32 = 270.0
+    v.stack(id, ui.Box { w: .Fixed { pt: 270.0 }, h: .Fixed { pt: 270.0 } }) { mut v =>
+        v.canvas("scene", ui.Size { w: 270.0, h: 270.0 }) { mut c, _ =>
+            let time: f32 = blood_animate.base.secs(c.t_ns) * view.speed
+            for r in 0u64..6u64 {
+                for q in 0u64..10u64 {
+                    let f0 = r.to_f32() / 6.0 * blood_animate.base.PI
+                    let f1 = (r + 1u64).to_f32() / 6.0 * blood_animate.base.PI
+                    let a = q.to_f32() / 10.0 * blood_animate.base.TAU
+                    let b = (q + 1u64).to_f32() / 10.0 * blood_animate.base.TAU
+                    let p = blood_animate.base.p3(std.f32.sin(f0) * std.f32.cos(a), -std.f32.cos(f0), std.f32.sin(f0) * std.f32.sin(a)).turn(time * 0.5 + view.yaw, 0.35 + view.pitch).grow(view.zoom)
+                    let s = blood_animate.base.p3(std.f32.sin(f0) * std.f32.cos(b), -std.f32.cos(f0), std.f32.sin(f0) * std.f32.sin(b)).turn(time * 0.5 + view.yaw, 0.35 + view.pitch).grow(view.zoom)
+                    let u = blood_animate.base.p3(std.f32.sin(f1) * std.f32.cos(b), -std.f32.cos(f1), std.f32.sin(f1) * std.f32.sin(b)).turn(time * 0.5 + view.yaw, 0.35 + view.pitch).grow(view.zoom)
+                    let e = blood_animate.base.p3(std.f32.sin(f1) * std.f32.cos(a), -std.f32.cos(f1), std.f32.sin(f1) * std.f32.sin(a)).turn(time * 0.5 + view.yaw, 0.35 + view.pitch).grow(view.zoom)
+                    let ink = if (r + q) % 2u64 == 0u64 { t.accent } else { ui.Color.from_rgb(0xF6F2EAu32, 1.0) }
+                    if r < 5u64 { blood_animate.base.facet(mut c, p, u, e, w, ui.Color.mix_srgb(ink, t.ink_0, 0.65), ink) }
+                    if r > 0u64 { blood_animate.base.facet(mut c, p, s, u, w, ui.Color.mix_srgb(ink, t.ink_0, 0.65), ink) }
+                }
+            }
+        }
+        v.describe_image("Lit sphere")
+    }
+    blood_animate.base.orbit(mut v, view, turn)
+}

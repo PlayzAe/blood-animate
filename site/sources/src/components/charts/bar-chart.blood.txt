@@ -1,0 +1,23 @@
+// @title Bar chart
+// @about Bars that grow on a spring. Press one to select it.
+// @init i=4
+// @demo blood_animate.ui.bar_chart(mut v, "c", [42.0, 58.0, 51.0, 74.0, 88.0, 69.0, 80.0], ["M", "T", "W", "T", "F", "S", "S"], s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn bar_chart<Msg>(mut v: ui.View<Msg>, id: str, values: [f32], labels: [str], active: u32, t: blood_animate.theme.Tokens, pick: |u32| -> Msg) {
+    v.row(id, ui.Box { w: .Hug, h: .Fixed { pt: 220.0 }, gap: 12.0, align: .End }) { mut v =>
+        let top: f32 = 1.0
+        for x in values { if x > top { top = x } }
+        for i in 0u64..values.len() {
+            let on = i.to_u32() == active
+            let k = v.spring("b${i}", values[i] / top, motion.DRIFT)
+            v.col_ix(i, ui.Box { w: .Fixed { pt: 38.0 }, gap: 8.0, align: .Center }) { mut v =>
+                v.on_click(pick(i.to_u32()))
+                v.describe_click_label("${labels[i]}: ${values[i].to_u32()}")
+                blood_animate.base.text_mid(mut v, "v", if on { "${values[i].to_u32()}" } else { " " }, 13.0, ui.FACE_SEMIBOLD, t.paper)
+                blood_animate.base.block(mut v, "b", 38.0, 160.0 * k + 6.0, if on { t.accent } else { t.ink_3 }, 9.0)
+                blood_animate.base.text_mid(mut v, "l", labels[i], 12.5, ui.FACE_MEDIUM, if on { t.paper } else { t.paper_3 })
+            }
+        }
+    }
+}

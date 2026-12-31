@@ -1,0 +1,16 @@
+// @title Gradient text
+// @about Colour flows along the letters.
+// @live
+// @demo blood_animate.ui.gradient_text(mut v, "c", "Blood Animate", t)
+namespace blood_animate.ui
+
+pub fn gradient_text<Msg>(mut v: ui.View<Msg>, id: str, text: str, t: blood_animate.theme.Tokens) {
+    let ls = blood_animate.base.letters(text)
+    let s = blood_animate.base.secs(v.now_ns)
+    v.row(id, ui.Box { w: .Hug }) { mut v =>
+        for i in 0u64..ls.len() {
+            let k = 0.5 + 0.5 * std.f32.sin(i.to_f32() * 0.42 - s * 2.0)
+            blood_animate.base.letter(mut v, i, ls[i], 46.0, ui.FACE_BOLD, ui.Color.mix_srgb(t.accent, t.warn, k), 0.0, 1.0, 1.0, 0.0)
+        }
+    }
+}

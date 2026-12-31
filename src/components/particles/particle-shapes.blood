@@ -1,0 +1,81 @@
+// @title Shape-shifting particles
+// @about Seven hundred dots that become a ball, a cube, a heart, a ring or a drop. Move through them, press to send a pulse.
+// @live
+// @wide
+// @demo blood_animate.ui.particle_shapes(mut v, "c", s.i, s.px, s.py, s.since, t, { i => Msg.Pick { i } }, { x, y => Msg.Point { x, y } }, { ns => Msg.Since { ns } })
+namespace blood_animate.ui
+
+pub fn particle_shapes<Msg>(mut v: ui.View<Msg>, id: str, shape: u32, px: f32, py: f32, since: u64, t: blood_animate.theme.Tokens, choose: |u32| -> Msg, point: |f32, f32| -> Msg, pulse: |u64| -> Msg) {
+    let names = ["Ball", "Cube", "Heart", "Ring", "Drop"]
+    let mx = v.spring("${id}.x", px, motion.SWIFT) * 560.0
+    let my = v.spring("${id}.y", py, motion.SWIFT) * 340.0
+    let w: [f32; 5] = [0.0; 5]
+    for i in 0u64..5u64 { w[i] = v.spring("${id}.w${i}", if i.to_u32() == shape { 1.0 } else { 0.0 }, motion.DRIFT) }
+    let age = if since > 0u64 && v.now_ns > since { blood_animate.base.secs(v.now_ns - since) } else { 9.0 }
+    v.col(id, ui.Box { w: .Fixed { pt: 560.0 }, gap: 8.0, align: .Center }) { mut v =>
+        v.stack("f", ui.Box { w: .Fixed { pt: 560.0 }, h: .Fixed { pt: 340.0 } }) { mut v =>
+            v.on_click(pulse(v.now_ns))
+            v.describe_click_label("Send a pulse")
+            for part in 0u64..3u64 {
+                v.canvas("p${part}", ui.Size { w: 560.0, h: 340.0 }) { mut c, _ =>
+                    let time = blood_animate.base.secs(c.t_ns)
+                    for i in part * 240u64..part * 240u64 + 240u64 {
+                        let p = blood_animate.base.p3(0.0, 0.0, 0.0)
+                        for s in 0u64..5u64 { if w[s].abs() > 0.004 { p = p.add(shape_point(s, i, 720u64).grow(w[s])) } }
+                        let q = p.turn(time * 0.45, 0.32)
+                        let near = 1.0 / (2.6 - q.z * 0.8)
+                        let x = 280.0 + q.x * 300.0 * near
+                        let y = 170.0 + q.y * 300.0 * near
+                        let away = blood_animate.base.push_away(x, y, mx, my, 74.0, 46.0)
+                        let dx = x - 280.0
+                        let dy = y - 170.0
+                        let r = std.f32.sqrt(dx * dx + dy * dy)
+                        let wave = std.f32.exp(-std.f32.pow((r - age * 340.0) / 34.0, 2.0)) * 30.0 * ui.clamp01(1.4 - age)
+                        let lit = ui.clamp01((q.z + 1.0) * 0.5)
+                        blood_animate.base.disc(mut c, x + away.x + dx / (r + 1.0) * wave, y + away.y + dy / (r + 1.0) * wave, 0.9 + lit * 1.7 + wave * 0.05, ui.Color.mix_srgb(ui.Color.mix_srgb(t.ink_3, t.accent, 0.25 + 0.75 * lit), t.paper, ui.clamp01(wave / 18.0 + (away.x.abs() + away.y.abs()) / 40.0)))
+                    }
+                }
+            }
+            v.describe_image("Particles in the shape of a ${names[shape.to_u64()]}")
+        }
+        blood_animate.base.follow(mut v, 560.0, 340.0, point)
+        v.row("n", ui.Box { w: .Hug, gap: 3.0, style: v.style(ui.Style { pad: ui.Insets.all(4.0), ..blood_animate.base.fill(t.ink_2, 14.0) }) }) { mut v =>
+            for i in 0u64..5u64 {
+                let on = i.to_u32() == shape
+                v.row_ix(i, ui.Box { w: .Hug, h: .Fixed { pt: 36.0 }, align: .Center, style: v.style(ui.Style { bg: .Some(if on { t.accent } else { ui.Color.clear() }), hover_bg: .Some(if on { t.accent } else { t.ink_3 }), radius: 11.0, pad: ui.Insets.xy(15.0, 0.0) }) }) { mut v =>
+                    v.on_click(choose(i.to_u32()))
+                    v.describe_click_label(names[i])
+                    blood_animate.base.text(mut v, "t", names[i], 14.0, ui.FACE_SEMIBOLD, if on { t.accent_ink } else { t.paper_2 })
+                }
+            }
+        }
+    }
+}
+
+/// Where dot `i` of `n` sits on each shape, inside a unit ball.
+pub fn shape_point(shape: u64, i: u64, n: u64) -> blood_animate.base.P3 {
+    let p = blood_animate.base.on_sphere(i, n)
+    if shape == 0u64 { return p.grow(0.95) }
+    if shape == 1u64 {
+        let a = p.x.abs()
+        let b = p.y.abs()
+        let d = p.z.abs()
+        let m = if a > b && a > d { a } else if b > d { b } else { d }
+        return p.grow(0.66 / m)
+    }
+    let u = i.to_f32() * 0.61803 - std.f32.floor(i.to_f32() * 0.61803)
+    let a = i.to_f32() / n.to_f32() * blood_animate.base.TAU
+    if shape == 2u64 {
+        let s = std.f32.sin(a)
+        let k = std.f32.sqrt(u)
+        let y = 13.0 * std.f32.cos(a) - 5.0 * std.f32.cos(2.0 * a) - 2.0 * std.f32.cos(3.0 * a) - std.f32.cos(4.0 * a)
+        return blood_animate.base.p3(16.0 * s * s * s * 0.056 * k, 0.0 - (y * k) * 0.056 - 0.06, (blood_animate.base.hash(i.to_f32()) - 0.5) * 0.56 * (1.0 - k * k + 0.1))
+    }
+    if shape == 3u64 {
+        let b = u * blood_animate.base.TAU
+        return blood_animate.base.p3(std.f32.cos(a * 13.0) * (0.72 + 0.26 * std.f32.cos(b)), std.f32.sin(b) * 0.26, std.f32.sin(a * 13.0) * (0.72 + 0.26 * std.f32.cos(b)))
+    }
+    // A drop: a ball that narrows to a tip.
+    let k = (p.y + 1.0) * 0.5
+    blood_animate.base.p3(p.x * std.f32.pow(k, 0.7) * 0.8, p.y * 0.95, p.z * std.f32.pow(k, 0.7) * 0.8)
+}

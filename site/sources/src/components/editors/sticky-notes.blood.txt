@@ -1,0 +1,22 @@
+// @title Sticky notes
+// @about Notes that lift and straighten when you choose one.
+// @init i=1
+// @demo blood_animate.ui.sticky_notes(mut v, "c", ["Ask Noor about the tiles", "Try a slower spring", "Lunch!"], s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn sticky_notes<Msg>(mut v: ui.View<Msg>, id: str, notes: [str], active: u32, t: blood_animate.theme.Tokens, pick: |u32| -> Msg) {
+    let inks = [ui.Color.from_rgb(0xFFD95Cu32, 1.0), ui.Color.from_rgb(0xFF9D8Au32, 1.0), ui.Color.from_rgb(0xA8DDB5u32, 1.0)]
+    v.stack(id, ui.Box { w: .Fixed { pt: 390.0 }, h: .Fixed { pt: 210.0 } }) { mut v =>
+        for i in 0u64..notes.len() {
+            let on = i.to_u32() == active
+            let k = v.spring("k${i}", if on { 1.0 } else { 0.0 }, motion.MORPH)
+            blood_animate.base.place(mut v, "p${i}", 14.0 + i.to_f32() * 118.0, 44.0 - 26.0 * k) { mut v =>
+                v.col("n", ui.Box { w: .Fixed { pt: 126.0 }, h: .Fixed { pt: 126.0 }, style: v.style(ui.Style { bg: .Some(inks[i % 3u64]), rotation: ([-6.0f32, 3.0, 7.0][i % 3u64]) * (1.0 - k), scale: 1.0 + 0.09 * k, shadow_blur: 8.0 + 24.0 * k, shadow_dy: 4.0 + 12.0 * k, shadow_alpha: 0.32, pad: ui.Insets.all(14.0), radius: 3.0 }) }) { mut v =>
+                    v.on_click(pick(i.to_u32()))
+                    v.describe_click_label(notes[i])
+                    blood_animate.base.text(mut v, "t", notes[i], 16.0, ui.FACE_SEMIBOLD, ui.Color.from_rgb(0x2A2118u32, 1.0))
+                }
+            }
+        }
+    }
+}

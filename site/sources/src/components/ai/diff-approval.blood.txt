@@ -1,0 +1,38 @@
+// @title Approve changes
+// @about Review what an agent wants to change before it does.
+// @init i=0
+// @init on=true
+// @demo blood_animate.ui.diff_approval(mut v, "c", "3 files changed", 24u32, 7u32, s.i, s.on, t, Msg.Pick { i: 1u32 }, Msg.Pick { i: 2u32 })
+namespace blood_animate.ui
+
+/// `state`: 0 waiting, 1 approved, 2 rejected.
+pub fn diff_approval<Msg>(mut v: ui.View<Msg>, id: str, title: str, added: u32, removed: u32, state: u32, shown: bool, t: blood_animate.theme.Tokens, move approve: Msg, move reject: Msg) {
+    let grow = v.spring("${id}.enter", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.col(id, ui.Box { w: .Fixed { pt: 370.0 }, gap: 15.0, style: v.style(ui.Style { border: .Some(if state == 1u32 { t.good } else if state == 2u32 { t.bad } else { t.line }), ..blood_animate.base.card(t, 18.0, 18.0) }) }) { mut v =>
+        v.row("t", ui.Box { w: .Fill, align: .Center, justify: .SpaceBetween }) { mut v =>
+            blood_animate.base.text(mut v, "a", title, 16.0, ui.FACE_SEMIBOLD, t.paper)
+            v.row("n", ui.Box { w: .Hug, gap: 9.0 }) { mut v =>
+                blood_animate.base.text(mut v, "p", "+${(added.to_f32() * grow + 0.5).to_u32()}", 14.0, ui.FACE_MONO, t.good)
+                blood_animate.base.text(mut v, "m", "-${(removed.to_f32() * grow + 0.5).to_u32()}", 14.0, ui.FACE_MONO, t.bad)
+            }
+        }
+        v.canvas("bar", ui.Size { w: 334.0, h: 10.0 }) { mut c, _ =>
+            let k = added.to_f32() / (added + removed).to_f32()
+            let u = grow
+            blood_animate.base.rect(mut c, 0.0, 0.0, (334.0 * k - 1.0) * u, 10.0, t.good, t.good)
+            blood_animate.base.rect(mut c, 334.0 * k + 1.0, 0.0, (334.0 * (1.0 - k) - 1.0) * u, 10.0, t.bad, t.bad)
+        }
+        if state == 0u32 {
+            v.row("b", ui.Box { w: .Fill, gap: 8.0, justify: .End }) { mut v =>
+                blood_animate.base.action(mut v, "no", "Reject", false, t, move reject)
+                blood_animate.base.action(mut v, "yes", "Approve", true, t, move approve)
+            }
+        }
+        else {
+            v.row("d", ui.Box { w: .Fill, h: .Fixed { pt: 38.0 }, gap: 8.0, align: .Center }) { mut v =>
+                blood_animate.base.icon(mut v, "i", if state == 1u32 { "check" } else { "x" }, 18.0, if state == 1u32 { t.good } else { t.bad })
+                blood_animate.base.text(mut v, "l", if state == 1u32 { "Approved" } else { "Rejected" }, 14.5, ui.FACE_SEMIBOLD, t.paper)
+            }
+        }
+    }
+}

@@ -1,0 +1,40 @@
+// @title Radar chart
+// @about Two profiles compared across six skills.
+// @init on=true
+// @demo blood_animate.ui.radar_chart(mut v, "c", [0.9, 0.6, 0.75, 0.5, 0.85, 0.7], [0.55, 0.85, 0.5, 0.8, 0.45, 0.6], s.on, t, .Toggle)
+namespace blood_animate.ui
+
+/// Draws itself in when `shown` turns true. `replay` is sent when it is pressed.
+pub fn radar_chart<Msg>(mut v: ui.View<Msg>, id: str, a: [f32], b: [f32], shown: bool, t: blood_animate.theme.Tokens, move replay: Msg) {
+    let grow = v.spring("${id}.grow", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.stack(id, ui.Box { w: .Fixed { pt: 250.0 }, h: .Fixed { pt: 240.0 } }) { mut v =>
+        v.on_click(move replay)
+        v.describe_click_label("Replay")
+        v.canvas("art", ui.Size { w: 250.0, h: 240.0 }) { mut c, _ =>
+            let n = a.len()
+            let at = [t.accent, t.warn]
+            let spot = [a, b]
+            for g in 0u64..4u64 {
+                for i in 0u64..n {
+                    let r = 26.0 * (g + 1u64).to_f32() * blood_animate.base.ease(0.0, 0.5, grow)
+                    let u = (i.to_f32() / n.to_f32() - 0.25) * blood_animate.base.TAU
+                    let q = ((i + 1u64).to_f32() / n.to_f32() - 0.25) * blood_animate.base.TAU
+                    blood_animate.base.line(mut c, 125.0 + std.f32.cos(u) * r, 122.0 + std.f32.sin(u) * r, 125.0 + std.f32.cos(q) * r, 122.0 + std.f32.sin(q) * r, 1.2, t.ink_3)
+                }
+            }
+            for s in 0u64..2u64 {
+                for i in 0u64..n {
+                    let k = (i + 1u64) % n
+                    let u = (i.to_f32() / n.to_f32() - 0.25) * blood_animate.base.TAU
+                    let q = (k.to_f32() / n.to_f32() - 0.25) * blood_animate.base.TAU
+                    let p0 = blood_animate.base.pt(125.0 + std.f32.cos(u) * 104.0 * spot[s][i] * blood_animate.base.stagger(grow, i + s * 3u64, n + 3u64), 122.0 + std.f32.sin(u) * 104.0 * spot[s][i] * blood_animate.base.stagger(grow, i + s * 3u64, n + 3u64))
+                    let p1 = blood_animate.base.pt(125.0 + std.f32.cos(q) * 104.0 * spot[s][k] * blood_animate.base.stagger(grow, k + s * 3u64, n + 3u64), 122.0 + std.f32.sin(q) * 104.0 * spot[s][k] * blood_animate.base.stagger(grow, k + s * 3u64, n + 3u64))
+                    c.tri_solid(blood_animate.base.pt(125.0, 122.0), p0, p1, at[s].with_alpha(0.26), 0u32)
+                    c.line(p0, p1, blood_animate.base.pen(3.0, at[s]))
+                    blood_animate.base.disc(mut c, p0.x, p0.y, 4.0, at[s])
+                }
+            }
+        }
+        v.describe_image("Radar chart")
+    }
+}

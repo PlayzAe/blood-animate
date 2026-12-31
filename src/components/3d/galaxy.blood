@@ -1,0 +1,24 @@
+// @title Particle galaxy
+// @about Two arms of stars turning about a bright core.
+// @live
+// @demo blood_animate.ui.galaxy(mut v, "c", s.view, t) { view => Msg.View { view } }
+namespace blood_animate.ui
+
+pub fn galaxy<Msg>(mut v: ui.View<Msg>, id: str, view: blood_animate.base.View3, t: blood_animate.theme.Tokens, turn: |blood_animate.base.View3| -> Msg) {
+    v.stack(id, ui.Box { w: .Fixed { pt: 320.0 }, h: .Fixed { pt: 240.0 } }) { mut v =>
+        v.canvas("scene", ui.Size { w: 320.0, h: 240.0 }) { mut c, _ =>
+            let time: f32 = blood_animate.base.secs(c.t_ns) * view.speed
+            for i in 0u64..240u64 {
+                let r = std.f32.sqrt(blood_animate.base.hash(i.to_f32()))
+                let a = r * 5.2 + (i % 2u64).to_f32() * blood_animate.base.PI + (blood_animate.base.hash(i.to_f32() + 300.0) - 0.5) * 0.8 + time * 0.35 / (0.35 + r)
+                let p = blood_animate.base.p3(std.f32.cos(a) * r * 1.3, (blood_animate.base.hash(i.to_f32() + 600.0) - 0.5) * 0.16 * (1.2 - r), std.f32.sin(a) * r * 1.3).turn(0.3 + view.yaw, 0.95 + view.pitch).grow(view.zoom)
+                let q = p.flat(300.0)
+                blood_animate.base.disc(mut c, q.x + 10.0, q.y - 30.0, 0.8 + 1.7 * blood_animate.base.hash(i.to_f32() + 90.0), ui.Color.mix_srgb(t.warn, t.accent, ui.clamp01(r * 1.4)).with_alpha(1.0 - r * 0.55))
+            }
+            blood_animate.base.disc(mut c, 160.0, 120.0, 11.0, t.warn.with_alpha(0.35))
+            blood_animate.base.disc(mut c, 160.0, 120.0, 5.0, t.paper)
+        }
+        v.describe_image("Particle galaxy")
+    }
+    blood_animate.base.orbit(mut v, view, turn)
+}

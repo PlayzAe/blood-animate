@@ -1,0 +1,18 @@
+// @title Subscribe button
+// @about Turns to a bell and a thank you once joined.
+// @demo blood_animate.ui.subscribe_button(mut v, "c", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn subscribe_button<Msg>(mut v: ui.View<Msg>, id: str, joined: bool, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let k = v.spring("${id}.k", if joined { 1.0 } else { 0.0 }, motion.MORPH)
+    v.row(id, ui.Box { w: .Fixed { pt: 168.0 + 40.0 * k }, h: .Fixed { pt: 56.0 }, align: .Center, justify: .Center, gap: 11.0, style: v.style(ui.Style { bg: .Some(ui.Color.mix_srgb(t.accent, t.ink_3, k)), radius: 999.0, clip_children: true }) }) { mut v =>
+        v.on_click(move msg)
+        v.describe_click_label("Subscribe")
+        if k > 0.1 {
+            v.row("b", ui.Box { w: .Fixed { pt: 24.0 * k }, align: .Center, justify: .Center, style: v.style(ui.Style { rotation: std.f32.sin(k * 15.0) * 20.0 * (1.0 - k), scale: k }) }) { mut v =>
+                blood_animate.base.icon(mut v, "i", "bell", 22.0, t.accent)
+            }
+        }
+        blood_animate.base.text(mut v, "t", if joined { "You are in" } else { "Subscribe" }, 17.0, ui.FACE_SEMIBOLD, ui.Color.mix_srgb(t.accent_ink, t.paper, k))
+    }
+}

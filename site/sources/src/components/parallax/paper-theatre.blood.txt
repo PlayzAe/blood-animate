@@ -1,0 +1,52 @@
+// @title Paper theatre
+// @about Cut-out frames, one behind another, with a boat between them. Look past the edges.
+// @live
+// @wide
+// @demo blood_animate.ui.paper_theatre(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn paper_theatre<Msg>(mut v: ui.View<Msg>, id: str, px: f32, py: f32, t: blood_animate.theme.Tokens, point: |f32, f32| -> Msg) {
+    let ex = v.spring("${id}.x", px - 0.5, motion.TRAIL)
+    let ey = v.spring("${id}.y", py - 0.5, motion.TRAIL)
+    v.stack(id, ui.Box { w: .Fixed { pt: 600.0 }, h: .Fixed { pt: 400.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.from_rgb(0xFFE9C9u32, 1.0)), radius: 28.0 }) }) { mut v =>
+        v.canvas("sun", ui.Size { w: 600.0, h: 400.0 }) { mut c, _ => for i in 0u64..18u64 { let a = i.to_f32() / 18.0 * blood_animate.base.TAU + blood_animate.base.secs(c.t_ns) * 0.06
+        blood_animate.base.line(mut c, 300.0 - ex * 14.0, 190.0 - ey * 10.0, 300.0 - ex * 14.0 + std.f32.cos(a) * 330.0, 190.0 - ey * 10.0 + std.f32.sin(a) * 330.0, 26.0, ui.Color.from_rgb(0xFFD58Fu32, 1.0).with_alpha(0.4)) }
+        blood_animate.base.disc(mut c, 300.0 - ex * 14.0, 190.0 - ey * 10.0, 58.0, ui.Color.from_rgb(0xFF8A4Au32, 1.0)) }
+        for layer in 0u64..6u64 {
+            let d = (layer + 1u64).to_f32() / 6.0
+            let ox = ex * 74.0 * d
+            let oy = ey * 50.0 * d
+            // A shadow, then the sheet itself with a round hole.
+            for part in 0u64..2u64 {
+                v.canvas("f${layer}.${part}", ui.Size { w: 600.0, h: 400.0 }) { mut c, _ =>
+                    let sh = if part == 0u64 { 7.0 } else { 0.0 }
+                    let ink = if part == 0u64 { ui.Color.from_rgb(0x2A0E12u32, 1.0).with_alpha(0.1) } else { ui.Color.mix_srgb(ui.Color.from_rgb(0xFFB37Au32, 1.0), ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x3A0B1Eu32, 1.0), 0.45), d) }
+                    let hx = 300.0 + ox + sh * 0.6
+                    let hy = 196.0 + oy + sh
+                    let r = 236.0 - 0.0 * d - (1.0 - d) * 96.0
+                    for i in 0u64..48u64 {
+                        let a = i.to_f32() / 48.0 * blood_animate.base.TAU
+                        let b = (i + 1u64).to_f32() / 48.0 * blood_animate.base.TAU
+                        let ra = r + std.f32.sin(a * 7.0 + layer.to_f32() * 1.8) * 13.0 + std.f32.sin(a * 3.0 + layer.to_f32()) * 11.0
+                        let rb = r + std.f32.sin(b * 7.0 + layer.to_f32() * 1.8) * 13.0 + std.f32.sin(b * 3.0 + layer.to_f32()) * 11.0
+                        blood_animate.base.quad(mut c, blood_animate.base.pt(hx + std.f32.cos(a) * ra, hy + std.f32.sin(a) * ra * 0.76), blood_animate.base.pt(hx + std.f32.cos(b) * rb, hy + std.f32.sin(b) * rb * 0.76), blood_animate.base.pt(hx + std.f32.cos(b) * 620.0, hy + std.f32.sin(b) * 620.0), blood_animate.base.pt(hx + std.f32.cos(a) * 620.0, hy + std.f32.sin(a) * 620.0), ink)
+                    }
+                }
+            }
+            if layer == 1u64 {
+                v.canvas("boat", ui.Size { w: 600.0, h: 400.0 }) { mut c, _ =>
+                    let time = blood_animate.base.secs(c.t_ns)
+                    let x = 300.0 + ox + std.f32.sin(time * 0.4) * 50.0
+                    let y = 268.0 + oy + std.f32.sin(time * 1.3) * 4.0
+                    blood_animate.base.quad(mut c, blood_animate.base.pt(x - 36.0, y), blood_animate.base.pt(x + 36.0, y), blood_animate.base.pt(x + 24.0, y + 17.0), blood_animate.base.pt(x - 24.0, y + 17.0), ui.Color.from_rgb(0x6B2B22u32, 1.0))
+                    c.tri_solid(blood_animate.base.pt(x + 2.0, y - 62.0), blood_animate.base.pt(x + 2.0, y - 5.0), blood_animate.base.pt(x + 34.0, y - 5.0), ui.Color.from_rgb(0xFFF8ECu32, 1.0), 0u32)
+                    c.tri_solid(blood_animate.base.pt(x - 3.0, y - 54.0), blood_animate.base.pt(x - 3.0, y - 5.0), blood_animate.base.pt(x - 26.0, y - 5.0), ui.Color.from_rgb(0xF7DDBBu32, 1.0), 0u32)
+                    for i in 0u64..5u64 { let w = 90.0 + i.to_f32() * 26.0
+                    blood_animate.base.line(mut c, 300.0 + ox - w, y + 18.0 + i.to_f32() * 11.0, 300.0 + ox + w, y + 18.0 + i.to_f32() * 11.0, 12.0, ui.Color.mix_srgb(ui.Color.from_rgb(0x4FA6B8u32, 1.0), ui.Color.from_rgb(0x1F5F7Au32, 1.0), i.to_f32() / 5.0)) }
+                }
+            }
+        }
+        v.describe_image("A paper theatre with a boat")
+    }
+    blood_animate.base.follow(mut v, 600.0, 400.0, point)
+}

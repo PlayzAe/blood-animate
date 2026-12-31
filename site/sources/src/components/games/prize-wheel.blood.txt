@@ -1,0 +1,38 @@
+// @title Prize wheel
+// @about Give it a push; it spins down and lands on a slice.
+// @init n=1
+// @demo blood_animate.ui.prize_wheel(mut v, "c", ["Mug", "10%", "Badge", "Try again", "Sticker", "25%", "Tote", "Nothing"], s.n, t, Msg.Step { by: 1i64 })
+namespace blood_animate.ui
+
+pub fn prize_wheel<Msg>(mut v: ui.View<Msg>, id: str, prizes: [str], spins: i64, t: blood_animate.theme.Tokens, move spin: Msg) {
+    let k = v.spring("${id}.k", spins.to_f32() * 11.0 + blood_animate.base.hash(spins.to_f32()) * blood_animate.base.TAU, motion.CAMERA)
+    v.stack(id, ui.Box { w: .Fixed { pt: 290.0 }, h: .Fixed { pt: 290.0 } }) { mut v =>
+        v.on_click(move spin)
+        v.describe_click_label("Spin")
+        let inks = [t.accent, ui.Color.from_rgb(0x4A4650u32, 1.0), t.warn, ui.Color.from_rgb(0x6F8FE6u32, 1.0)]
+        v.canvas("rim", ui.Size { w: 290.0, h: 290.0 }) { mut c, _ =>
+            blood_animate.base.disc(mut c, 145.0, 150.0, 130.0, t.paper)
+        }
+        v.canvas("w", ui.Size { w: 290.0, h: 290.0 }) { mut c, _ =>
+            for s in 0u64..64u64 {
+                let a = s.to_f32() / 64.0 * blood_animate.base.TAU + k
+                let b = (s + 1u64).to_f32() / 64.0 * blood_animate.base.TAU + k
+                c.tri_solid(blood_animate.base.pt(145.0, 150.0), blood_animate.base.pt(145.0 + std.f32.cos(a) * 122.0, 150.0 + std.f32.sin(a) * 122.0), blood_animate.base.pt(145.0 + std.f32.cos(b) * 122.0, 150.0 + std.f32.sin(b) * 122.0), inks[(s / 8u64) % 4u64], 0u32)
+            }
+        }
+        for i in 0u64..prizes.len() {
+            let a = (i.to_f32() + 0.5) / (prizes.len()).to_f32() * blood_animate.base.TAU + k
+            blood_animate.base.place(mut v, "p${i}", ui.nonneg_f32(145.0 + std.f32.cos(a) * 78.0 - 35.0), ui.nonneg_f32(150.0 + std.f32.sin(a) * 78.0 - 9.0)) { mut v =>
+                v.row("r", ui.Box { w: .Fixed { pt: 70.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { rotation: a * 57.29578 }) }) { mut v =>
+                    blood_animate.base.text(mut v, "l", prizes[i], 13.0, ui.FACE_BOLD, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                }
+            }
+        }
+        v.canvas("pin", ui.Size { w: 290.0, h: 290.0 }) { mut c, _ =>
+            blood_animate.base.disc(mut c, 145.0, 150.0, 18.0, t.paper)
+            blood_animate.base.disc(mut c, 145.0, 150.0, 8.0, t.ink_0)
+            blood_animate.base.line(mut c, 145.0, 10.0, 145.0, 26.0, 11.0, t.paper)
+            blood_animate.base.line(mut c, 145.0, 26.0, 145.0, 36.0, 5.0, t.paper)
+        }
+    }
+}

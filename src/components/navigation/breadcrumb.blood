@@ -1,0 +1,17 @@
+// @title Breadcrumb
+// @about A path of links with the current page last.
+// @init on=true
+// @demo blood_animate.ui.breadcrumb(mut v, "path", ["Projects", "Harbour", "Assets", "Cover.png"], s.on, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn breadcrumb<Msg>(mut v: ui.View<Msg>, id: str, parts: [str], shown: bool, t: blood_animate.theme.Tokens, pick: |u32| -> Msg) {
+    let grow = v.spring("${id}.enter", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.row(id, ui.Box { w: .Hug, gap: 4.0, align: .Center }) { mut v =>
+        blood_animate.base.icon(mut v, "home", "home", 17.0, t.paper_3)
+        for i in 0u64..parts.len() {
+            let last = i + 1u64 == parts.len()
+            blood_animate.base.icon(mut v, "c${i}", "chevron-right", 15.0, t.paper_3)
+            v.button_box("p${i}", parts[i], .Hug, .Fixed { pt: 30.0 }, v.style(blood_animate.base.arrive(grow, i, parts.len(), ui.Style { bg: .Some(if last { t.ink_3 } else { ui.Color.clear() }), hover_bg: .Some(t.ink_2), color: .Some(if last { t.paper } else { t.paper_2 }), hover_color: .Some(t.paper), radius: 8.0, font: ui.Font.aligned(13.5, if last { ui.FACE_SEMIBOLD } else { ui.FACE_MEDIUM }, .Center), pad: ui.Insets.xy(9.0, 0.0) })), pick(i.to_u32()))
+        }
+    }
+}

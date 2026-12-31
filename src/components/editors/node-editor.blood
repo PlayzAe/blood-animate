@@ -1,0 +1,41 @@
+// @title Node editor
+// @about Boxes joined by wires, with data flowing along them.
+// @live
+// @demo blood_animate.ui.node_editor(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn node_editor<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 390.0, h: 240.0 }) { mut c, _ =>
+        let at: [(f32, f32, f32, u64); 5] = [(12.0, 20.0, 88.0, 0u64), (12.0, 134.0, 88.0, 1u64), (152.0, 66.0, 96.0, 2u64), (292.0, 22.0, 86.0, 3u64), (292.0, 140.0, 86.0, 0u64)]
+        let wires: [(u64, u64); 4] = [(0u64, 2u64), (1u64, 2u64), (2u64, 3u64), (2u64, 4u64)]
+        let inks = [t.accent, t.warn, ui.Color.from_rgb(0x6F8FE6u32, 1.0), t.good]
+        for y in 0u64..10u64 { for x in 0u64..14u64 { if c.len() < 90u64 { blood_animate.base.disc(mut c, 14.0 + x.to_f32() * 28.0, 12.0 + y.to_f32() * 26.0, 1.0, t.ink_3) } } }
+        for (a, b) in wires {
+            let (ax, ay, aw, g) = at[a]
+            let (bx, by, _, _) = at[b]
+            let p = blood_animate.base.pt(ax + aw, ay + 38.0)
+            let q = blood_animate.base.pt(bx, by + 38.0)
+            let m = (p.x + q.x) * 0.5
+            let last = p
+            for i in 0u64..14u64 {
+                let u = (i + 1u64).to_f32() / 14.0
+                let e = u * u * (3.0 - 2.0 * u)
+                let r = blood_animate.base.pt(blood_animate.base.lerp(p.x, q.x, u), blood_animate.base.lerp(p.y, q.y, e))
+                let f = blood_animate.base.phase(c.t_ns, 1.5)
+                let hot = std.f32.exp(-std.f32.pow((u - f) * 7.0, 2.0))
+                c.line(last, r, blood_animate.base.pen(3.0 + 3.0 * hot, ui.Color.mix_srgb(t.paper_3, inks[g], hot)))
+                last = r
+            }
+            let _ = m
+        }
+        for (x, y, w0, g) in at {
+            blood_animate.base.rect(mut c, x, y, w0, 74.0, t.ink_3, t.ink_2)
+            blood_animate.base.line(mut c, x + 14.0, y + 15.0, x + w0 - 14.0, y + 15.0, 9.0, inks[g])
+            blood_animate.base.line(mut c, x + 15.0, y + 35.0, x + w0 - 22.0, y + 35.0, 4.0, t.paper_3)
+            blood_animate.base.line(mut c, x + 15.0, y + 48.0, x + w0 - 40.0, y + 48.0, 4.0, t.paper_3)
+            blood_animate.base.disc(mut c, x, y + 38.0, 5.0, t.paper)
+            blood_animate.base.disc(mut c, x + w0, y + 38.0, 5.0, t.paper)
+        }
+    }
+    v.describe_image("Node editor")
+}

@@ -1,0 +1,25 @@
+// @title Liquid button
+// @about Waves rise to fill it when you point at it.
+// @live
+// @demo blood_animate.ui.liquid_button(mut v, "c", "Dive in", t, .Toggle)
+namespace blood_animate.ui
+
+pub fn liquid_button<Msg>(mut v: ui.View<Msg>, id: str, label: str, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let over = blood_animate.base.hovering(mut v, id)
+    let k = v.spring("${id}.k", if over { 1.0 } else { 0.22 }, motion.CAMERA)
+    v.stack(id, ui.Box { w: .Fixed { pt: 200.0 }, h: .Fixed { pt: 64.0 }, style: v.style(ui.Style { bg: .Some(t.ink_2), border: .Some(t.accent), border_w: 2.0, radius: 999.0, clip_children: true }) }) { mut v =>
+        v.on_click(move msg)
+        v.describe_click_label(label)
+        v.canvas("w", ui.Size { w: 200.0, h: 64.0 }) { mut c, _ =>
+            let s = blood_animate.base.secs(c.t_ns)
+            for i in 0u64..68u64 {
+                let x = i.to_f32() * 3.0
+                let y = 66.0 - 72.0 * k + std.f32.sin(x * 0.055 + s * 4.0) * 4.0 + std.f32.sin(x * 0.03 - s * 2.6) * 3.0
+                if y < 64.0 { blood_animate.base.line(mut c, x, y, x, 68.0, 3.6, t.accent) }
+            }
+        }
+        v.row("t", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+            blood_animate.base.text(mut v, "l", label, 18.0, ui.FACE_SEMIBOLD, ui.Color.mix_srgb(t.paper, t.accent_ink, ui.clamp01(k * 1.6 - 0.5)))
+        }
+    }
+}

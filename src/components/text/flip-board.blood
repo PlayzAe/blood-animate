@@ -1,0 +1,28 @@
+// @title Flip board
+// @about An airport board that clatters to each destination.
+// @live
+// @demo blood_animate.ui.flip_board(mut v, "c", ["LISBON ", "NAIROBI", "OSAKA  ", "HAVANA "], t)
+namespace blood_animate.ui
+
+pub fn flip_board<Msg>(mut v: ui.View<Msg>, id: str, words: [str], t: blood_animate.theme.Tokens) {
+    let glyphs = blood_animate.base.letters("ABCDEFGHIJKLMNOPQRSTUVWXYZ ")
+    let at = blood_animate.base.secs(v.now_ns) / 3.0
+    let goal = blood_animate.base.letters(words[at.to_u64() % words.len()])
+    let k = (at - std.f32.floor(at)) * 3.0
+    let tick = std.f32.floor(blood_animate.base.secs(v.now_ns) * 16.0)
+    v.row(id, ui.Box { w: .Hug, gap: 4.0 }) { mut v =>
+        for i in 0u64..goal.len() {
+            let done = k > 0.25 + i.to_f32() * 0.14
+            let g = if done { goal[i] } else { glyphs[(blood_animate.base.hash(tick + i.to_f32() * 3.0) * 26.0).to_u64()] }
+            let squash = if done { 1.0 } else { 0.86 }
+            v.stack_ix(i, ui.Box { w: .Fixed { pt: 44.0 }, h: .Fixed { pt: 62.0 }, style: v.style(blood_animate.base.fill(if t.ink_0.r < 0.2 { t.ink_3 } else { t.paper }, 7.0)) }) { mut v =>
+                v.row("c", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                    v.text("g", g, v.style(ui.Style { color: .Some(if t.ink_0.r < 0.2 { t.paper } else { t.ink_0 }), font: ui.Font.sized(34.0, ui.FACE_BOLD), scale: squash }))
+                }
+                blood_animate.base.place(mut v, "h", 0.0, 30.0) { mut v =>
+                    blood_animate.base.block(mut v, "b", 44.0, 2.0, t.ink_0, 0.0)
+                }
+            }
+        }
+    }
+}

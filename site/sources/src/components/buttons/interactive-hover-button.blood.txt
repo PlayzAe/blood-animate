@@ -1,0 +1,31 @@
+// @title Interactive hover button
+// @about A dot floods the pill and the label slides over to reveal an arrow.
+// @credit Interaction idea from Magic UI by @dillionverma (MIT)
+// @demo blood_animate.ui.interactive_hover_button(mut v, "go", "Explore", t, .Toggle)
+namespace blood_animate.ui
+
+pub fn interactive_hover_button<Msg>(mut v: ui.View<Msg>, id: str, label: str, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let w: f32 = 168.0
+    let h: f32 = 50.0
+    let over = blood_animate.base.hovering(mut v, id)
+    let k = v.spring("${id}.k", if over { 1.0 } else { 0.0 }, motion.REFLOW)
+    let shell = v.style(ui.Style { bg: .Some(t.ink_1), border: .Some(t.line_2), border_w: 1.0, radius: 999.0, clip_children: true })
+    v.stack(id, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: shell }) { mut v =>
+        v.on_click(move msg)
+        v.describe_click_label(label)
+        v.canvas("flood", ui.Size { w, h }) { mut c, _ =>
+            blood_animate.base.disc(mut c, 30.0 + 54.0 * k, h * 0.5, 4.0 + 96.0 * k, t.accent)
+        }
+        blood_animate.base.place(mut v, "rest", 46.0 + 60.0 * k, 0.0) { mut v =>
+            v.row("in", ui.Box { w: .Fixed { pt: 100.0 }, h: .Fill, align: .Center, style: v.style(ui.Style { opacity: 1.0 - k }) }) { mut v =>
+                blood_animate.base.text(mut v, "l", label, 15.0, ui.FACE_SEMIBOLD, t.paper)
+            }
+        }
+        blood_animate.base.place(mut v, "hover", 74.0 - 34.0 * k, 0.0) { mut v =>
+            v.row("in", ui.Box { w: .Fixed { pt: 120.0 }, h: .Fill, gap: 8.0, align: .Center, style: v.style(ui.Style { opacity: k }) }) { mut v =>
+                blood_animate.base.text(mut v, "l", label, 15.0, ui.FACE_SEMIBOLD, t.accent_ink)
+                blood_animate.base.icon(mut v, "i", "arrow-right", 17.0, t.accent_ink)
+            }
+        }
+    }
+}

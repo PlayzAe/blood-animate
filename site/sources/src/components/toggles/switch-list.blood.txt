@@ -1,0 +1,26 @@
+// @title Switch list
+// @about Labelled settings, each with its own switch.
+// @init i=5
+// @demo blood_animate.ui.switch_list(mut v, "c", ["Push notifications", "Weekly summary", "Sound effects"], s.i, t) { i => Msg.Pick { i: s.i ^ (1u32 << i) } }
+namespace blood_animate.ui
+
+/// `mask` holds one bit per row.
+pub fn switch_list<Msg>(mut v: ui.View<Msg>, id: str, labels: [str], mask: u32, t: blood_animate.theme.Tokens, flip: |u32| -> Msg) {
+    v.col(id, ui.Box { w: .Fixed { pt: 330.0 }, style: v.style(blood_animate.base.card(t, 18.0, 8.0)) }) { mut v =>
+        for i in 0u64..labels.len() {
+            let on = (mask >> i.to_u32()) & 1u32 == 1u32
+            let k = v.spring("k${i}", if on { 1.0 } else { 0.0 }, motion.POP)
+            v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 58.0 }, align: .Center, justify: .SpaceBetween, style: v.style(ui.Style { hover_bg: .Some(t.ink_2), bg: .Some(ui.Color.clear()), radius: 11.0, pad: ui.Insets.xy(12.0, 0.0) }) }) { mut v =>
+                v.on_click(flip(i.to_u32()))
+                v.describe_switch(on)
+                v.describe_label(labels[i])
+                blood_animate.base.text(mut v, "l", labels[i], 15.0, ui.FACE_MEDIUM, t.paper)
+                v.stack("s", ui.Box { w: .Fixed { pt: 46.0 }, h: .Fixed { pt: 27.0 }, style: v.style(blood_animate.base.fill(ui.Color.mix_srgb(t.ink_3, t.accent, k), 999.0)) }) { mut v =>
+                    blood_animate.base.place(mut v, "a", 3.0 + 19.0 * k, 3.0) { mut v =>
+                        blood_animate.base.block(mut v, "n", 21.0, 21.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0), 999.0)
+                    }
+                }
+            }
+        }
+    }
+}

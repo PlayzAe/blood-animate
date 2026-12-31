@@ -1,0 +1,21 @@
+// @title Sound visualiser
+// @about Bars round a circle that pulse to an unheard track.
+// @live
+// @demo blood_animate.ui.visualiser(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn visualiser<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 270.0, h: 270.0 }) { mut c, _ =>
+        let time: f32 = blood_animate.base.secs(c.t_ns)
+        let beat = std.f32.pow(0.5 + 0.5 * std.f32.sin(time * 6.2), 4.0)
+        blood_animate.base.disc(mut c, 135.0, 135.0, 47.0 + 7.0 * beat, t.accent)
+        for i in 0u64..72u64 {
+            let a = i.to_f32() / 72.0 * blood_animate.base.TAU
+            let n = (std.f32.sin(i.to_f32() * 0.5 + time * 3.0) * 0.5 + 0.5) * (std.f32.sin(i.to_f32() * 0.21 - time * 2.1) * 0.5 + 0.5)
+            let r = 62.0 + 7.0 * beat
+            let l = 6.0 + 54.0 * n * (0.55 + 0.45 * beat)
+            blood_animate.base.line(mut c, 135.0 + std.f32.cos(a) * r, 135.0 + std.f32.sin(a) * r, 135.0 + std.f32.cos(a) * (r + l), 135.0 + std.f32.sin(a) * (r + l), 4.4, ui.Color.mix_srgb(t.accent, t.warn, n))
+        }
+    }
+    v.describe_image("Sound visualiser")
+}

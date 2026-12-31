@@ -1,0 +1,38 @@
+// @title Sign in
+// @about A form whose button becomes a spinner, then a tick.
+// @init i=0
+// @live
+// @demo blood_animate.ui.login_form(mut v, "c", s.i, t, Msg.Pick { i: (s.i + 1u32) % 3u32 })
+namespace blood_animate.ui
+
+/// `state`: 0 ready, 1 working, 2 signed in.
+pub fn login_form<Msg>(mut v: ui.View<Msg>, id: str, state: u32, t: blood_animate.theme.Tokens, move submit: Msg) {
+    let k = v.spring("${id}.k", if state == 0u32 { 0.0 } else { 1.0 }, motion.REFLOW)
+    let d = v.spring("${id}.d", if state == 2u32 { 1.0 } else { 0.0 }, motion.POP)
+    v.col(id, ui.Box { w: .Fixed { pt: 310.0 }, gap: 11.0, align: .Center, style: v.style(blood_animate.base.card(t, 24.0, 22.0)) }) { mut v =>
+        blood_animate.base.text_mid(mut v, "t", if state == 2u32 { "Welcome back" } else { "Sign in" }, 23.0, ui.FACE_BOLD, t.paper)
+        for i in 0u64..2u64 {
+            v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 48.0 }, gap: 11.0, align: .Center, style: v.style(ui.Style { bg: .Some(t.ink_2), radius: 13.0, opacity: 1.0 - 0.45 * k, pad: ui.Insets.xy(15.0, 0.0) }) }) { mut v =>
+                blood_animate.base.icon(mut v, "i", ["mail", "lock"][i], 18.0, t.paper_3)
+                blood_animate.base.text(mut v, "v", ["mina@example.com", "* * * * * * * *"][i], 15.0, ui.FACE_MEDIUM, t.paper)
+            }
+        }
+        v.stack("go", ui.Box { w: .Fixed { pt: 266.0 - 216.0 * k }, h: .Fixed { pt: 50.0 }, style: v.style(blood_animate.base.fill(ui.Color.mix_srgb(t.accent, t.good, d), 14.0 + 11.0 * k)) }) { mut v =>
+            v.on_click(move submit)
+            v.describe_click_label("Sign in")
+            v.row("l", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                if k < 0.3 { blood_animate.base.text(mut v, "l", "Continue", 15.5, ui.FACE_SEMIBOLD, t.accent_ink) } else {
+                    v.canvas("s", ui.Size { w: 30.0, h: 30.0 }) { mut c, _ =>
+                        if d < 0.5 {
+                            let a = blood_animate.base.secs(c.t_ns) * 1.1
+                            blood_animate.base.ring(mut c, 15.0, 15.0, 11.0, a, a + 0.66, 3.6, t.accent_ink)
+                        } else {
+                            blood_animate.base.line(mut c, 6.0, 15.5, 12.0, 21.5, 3.6, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                            blood_animate.base.line(mut c, 12.0, 21.5, 12.0 + 12.0 * d, 21.5 - 13.0 * d, 3.6, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

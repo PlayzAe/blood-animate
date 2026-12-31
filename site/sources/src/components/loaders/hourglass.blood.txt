@@ -1,0 +1,25 @@
+// @title Hourglass
+// @about Sand runs through, then the glass flips.
+// @live
+// @small
+// @demo blood_animate.ui.hourglass(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn hourglass<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 90.0, h: 110.0 }) { mut c, _ =>
+        let k = blood_animate.base.phase(c.t_ns, 3.2)
+        let run = ui.clamp01(k / 0.8)
+        let a = blood_animate.base.ease(0.84, 1.0, k) * blood_animate.base.PI
+        let m = blood_animate.base.pt(45.0, 55.0)
+        let p = [blood_animate.base.pt(20.0, 14.0), blood_animate.base.pt(70.0, 14.0), blood_animate.base.pt(48.0, 55.0), blood_animate.base.pt(70.0, 96.0), blood_animate.base.pt(20.0, 96.0), blood_animate.base.pt(42.0, 55.0)]
+        let top = 14.0 + 38.0 * run
+        let half = 25.0 * (1.0 - run)
+        c.tri_solid(blood_animate.base.pt(45.0 - half * 0.86, top + 3.0).rotate(m, a), blood_animate.base.pt(45.0 + half * 0.86, top + 3.0).rotate(m, a), blood_animate.base.pt(45.0, 54.0).rotate(m, a), t.accent, 0u32)
+        let up = 93.0 - 30.0 * run
+        let wide = 21.0 * std.f32.sqrt(run)
+        c.tri_solid(blood_animate.base.pt(45.0 - wide, 93.0).rotate(m, a), blood_animate.base.pt(45.0 + wide, 93.0).rotate(m, a), blood_animate.base.pt(45.0, up).rotate(m, a), t.accent, 0u32)
+        if run < 1.0 { c.line(blood_animate.base.pt(45.0, 54.0).rotate(m, a), blood_animate.base.pt(45.0, 92.0).rotate(m, a), blood_animate.base.pen(1.6, t.accent)) }
+        for i in 0u64..6u64 { c.line(p[i].rotate(m, a), p[(i + 1u64) % 6u64].rotate(m, a), blood_animate.base.pen(3.0, t.paper)) }
+    }
+    v.describe_image("Hourglass")
+}

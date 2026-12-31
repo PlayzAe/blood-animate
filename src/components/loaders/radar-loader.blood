@@ -1,0 +1,21 @@
+// @title Radar loader
+// @about A sweep with a fading tail over range rings.
+// @live
+// @small
+// @demo blood_animate.ui.radar_loader(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn radar_loader<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 100.0, h: 100.0 }) { mut c, _ =>
+        let time: f32 = blood_animate.base.secs(c.t_ns)
+        for i in 0u64..3u64 { blood_animate.base.ring(mut c, 50.0, 50.0, 14.0 + 15.0 * i.to_f32(), 0.0, 1.0, 1.2, t.ink_3) }
+        let a = time * 0.45
+        for i in 0u64..26u64 {
+            let k = i.to_f32() / 26.0
+            let u = (a - k * 0.28) * blood_animate.base.TAU
+            blood_animate.base.line(mut c, 50.0, 50.0, 50.0 + std.f32.cos(u) * 44.0, 50.0 + std.f32.sin(u) * 44.0, 3.4, t.accent.with_alpha(0.55 * (1.0 - k) * (1.0 - k)))
+        }
+        blood_animate.base.disc(mut c, 68.0, 34.0, 3.4, t.accent.with_alpha(std.f32.pow(blood_animate.base.phase(c.t_ns, 2.222), 2.0)))
+    }
+    v.describe_image("Radar loader")
+}

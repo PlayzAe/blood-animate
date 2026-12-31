@@ -1,0 +1,59 @@
+// @title File viewer
+// @about A tree beside a page that changes with your choice.
+// @wide
+// @init i=1
+// @demo blood_animate.ui.file_viewer(mut v, "c", ["Brief", "Map", "Budget"], s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn file_viewer<Msg>(mut v: ui.View<Msg>, id: str, files: [str], open: u32, t: blood_animate.theme.Tokens, pick: |u32| -> Msg) {
+    let k = v.spring("${id}.k", open.to_f32(), motion.REFLOW)
+    let u = 1.0 - ui.clamp01((k - open.to_f32()).abs())
+    v.row(id, ui.Box { w: .Fixed { pt: 600.0 }, h: .Fixed { pt: 320.0 }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.card(t, 20.0, 0.0) }) }) { mut v =>
+        v.stack("s", ui.Box { w: .Fixed { pt: 180.0 }, h: .Fill, style: v.style(ui.Style { pad: ui.Insets.all(12.0), ..blood_animate.base.fill(t.ink_2, 0.0) }) }) { mut v =>
+            blood_animate.base.place(mut v, "g", 0.0, 34.0 + k * 42.0) { mut v =>
+                blood_animate.base.block(mut v, "b", 156.0, 40.0, t.accent, 11.0)
+            }
+            v.col("c", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
+                v.row("h", ui.Box { w: .Fill, h: .Fixed { pt: 32.0 }, gap: 8.0, align: .Center }) { mut v =>
+                    blood_animate.base.icon(mut v, "f", "folder", 17.0, t.warn)
+                    blood_animate.base.text(mut v, "t", "Harbour", 14.0, ui.FACE_SEMIBOLD, t.paper)
+                }
+                for i in 0u64..files.len() {
+                    let on = i.to_u32() == open
+                    v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 40.0 }, gap: 9.0, align: .Center, pad: ui.Insets.xy(14.0, 0.0) }) { mut v =>
+                        v.on_click(pick(i.to_u32()))
+                        v.describe_click_label(files[i])
+                        blood_animate.base.icon(mut v, "i", ["file", "image", "chart"][i % 3u64], 16.0, if on { t.accent_ink } else { t.paper_2 })
+                        blood_animate.base.text(mut v, "l", files[i], 14.0, ui.FACE_MEDIUM, if on { t.accent_ink } else { t.paper })
+                    }
+                }
+            }
+        }
+        v.col("p", ui.Box { w: .Fill, h: .Fill, gap: 14.0, style: v.style(ui.Style { opacity: u, pad: ui.Insets.all(26.0) }) }) { mut v =>
+            blood_animate.base.text(mut v, "t", files[open.to_u64()], 27.0, ui.FACE_BOLD, t.paper)
+            v.canvas("a", ui.Size { w: 360.0, h: 216.0 }) { mut c, _ =>
+                if open == 0u32 { for i in 0u64..9u64 { blood_animate.base.line(mut c, 4.0, 10.0 + i.to_f32() * 23.0, 4.0 + (220.0 + 130.0 * blood_animate.base.hash(i.to_f32())) * u, 10.0 + i.to_f32() * 23.0, 8.0, t.ink_3) } } else if open == 1u32 {
+                    blood_animate.base.rect(mut c, 0.0, 0.0, 360.0, 200.0, ui.Color.from_rgb(0xBFE3EEu32, 1.0), ui.Color.from_rgb(0xA8D4E2u32, 1.0))
+                    let last = blood_animate.base.pt(0.0, 0.0)
+                    for i in 0u64..41u64 {
+                        let a = i.to_f32() / 40.0 * blood_animate.base.TAU
+                        let r = 62.0 + 18.0 * std.f32.sin(a * 3.0) + 9.0 * std.f32.sin(a * 5.0 + 1.0)
+                        let q = blood_animate.base.pt(170.0 + std.f32.cos(a) * r * 1.7 * u, 100.0 + std.f32.sin(a) * r * u)
+                        if i > 0u64 {
+                            c.tri_solid(blood_animate.base.pt(170.0, 100.0), last, q, ui.Color.from_rgb(0xF2E7C9u32, 1.0), 0u32)
+                            c.line(last, q, blood_animate.base.pen(3.0, ui.Color.from_rgb(0xC9A86Au32, 1.0)))
+                        }
+                        last = q
+                    }
+                    blood_animate.base.line(mut c, 120.0, 128.0, 214.0, 78.0, 4.0, t.accent)
+                    blood_animate.base.disc(mut c, 214.0, 78.0, 9.0, t.accent)
+                } else {
+                    for i in 0u64..9u64 {
+                        let hh = (40.0 + 150.0 * blood_animate.base.hash(i.to_f32() + 3.0)) * u
+                        blood_animate.base.bar(mut c, i.to_f32() * 40.0 + 2.0, 206.0 - hh, 28.0, hh, if i == 5u64 { t.accent } else { t.ink_3 })
+                    }
+                }
+            }
+        }
+    }
+}

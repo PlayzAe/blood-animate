@@ -1,0 +1,27 @@
+// @title Confidence meter
+// @about How sure the answer is, in words and colour.
+// @init x=0.72
+// @demo blood_animate.ui.confidence_bar(mut v, "c", s.x, t) { x => Msg.Slide { x } }
+namespace blood_animate.ui
+
+pub fn confidence_bar<Msg>(mut v: ui.View<Msg>, id: str, value: f32, t: blood_animate.theme.Tokens, drag: |f32| -> Msg) {
+    let k = v.spring("${id}.k", value, motion.SETTLE)
+    let ink = if k < 0.35 { t.bad } else if k < 0.7 { t.warn } else { t.good }
+    v.col(id, ui.Box { w: .Fixed { pt: 320.0 }, gap: 12.0 }) { mut v =>
+        v.row("t", ui.Box { w: .Fill, align: .Center, justify: .SpaceBetween }) { mut v =>
+            blood_animate.base.text(mut v, "a", if k < 0.35 { "A guess" } else if k < 0.7 { "Fairly sure" } else { "Confident" }, 19.0, ui.FACE_SEMIBOLD, t.paper)
+            blood_animate.base.text(mut v, "b", "${(k * 100.0).to_u32()}%", 15.0, ui.FACE_SEMIBOLD, ink)
+        }
+        v.stack("b", ui.Box { w: .Fill, h: .Fixed { pt: 34.0 } }) { mut v =>
+            blood_animate.base.slide(mut v, 6.0, drag)
+            v.describe_label("Confidence")
+            v.canvas("s", ui.Size { w: 320.0, h: 34.0 }) { mut c, _ =>
+                for i in 0u64..32u64 {
+                    let on = i.to_f32() / 31.0 <= k
+                    let hh = if on { 24.0 } else { 14.0 }
+                    blood_animate.base.bar(mut c, i.to_f32() * 10.0 + 2.0, 17.0 - hh * 0.5, 5.0, hh, if on { ink } else { t.ink_3 })
+                }
+            }
+        }
+    }
+}

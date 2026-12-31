@@ -1,0 +1,21 @@
+// @title Spoiler text
+// @about Noise hides the words until you press.
+// @demo blood_animate.ui.spoiler_text(mut v, "c", "The butler did it", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn spoiler_text<Msg>(mut v: ui.View<Msg>, id: str, text: str, shown: bool, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let k = v.spring("${id}.k", if shown { 1.0 } else { 0.0 }, motion.DRIFT)
+    v.stack(id, ui.Box { w: .Fixed { pt: 280.0 }, h: .Fixed { pt: 56.0 }, style: v.style(ui.Style { hover_bg: .Some(t.ink_2), bg: .Some(ui.Color.clear()), radius: 10.0 }) }) { mut v =>
+        v.on_click(move msg)
+        v.describe_click_label("Show spoiler")
+        v.row("t", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: v.style(ui.Style { opacity: k }) }) { mut v =>
+            blood_animate.base.text(mut v, "l", text, 28.0, ui.FACE_SEMIBOLD, t.paper)
+        }
+        v.canvas("n", ui.Size { w: 280.0, h: 56.0 }) { mut c, _ =>
+            for i in 0u64..240u64 {
+                let r = i.to_f32()
+                blood_animate.base.disc(mut c, 8.0 + blood_animate.base.hash(r) * 264.0 + (blood_animate.base.hash(r + 7.0) - 0.5) * 90.0 * k, 10.0 + blood_animate.base.hash(r + 33.0) * 36.0 + (blood_animate.base.hash(r + 3.0) - 0.5) * 60.0 * k, 1.9, t.paper_2.with_alpha((1.0 - k) * (0.35 + 0.65 * blood_animate.base.hash(r + 90.0))))
+            }
+        }
+    }
+}

@@ -1,0 +1,32 @@
+// @title Pagination
+// @about Page numbers with a marker that slides to the current page.
+// @init i=2
+// @demo blood_animate.ui.pagination(mut v, "pages", s.i, 6u32, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn pagination<Msg>(mut v: ui.View<Msg>, id: str, page: u32, count: u32, t: blood_animate.theme.Tokens, pick: |u32| -> Msg) {
+    let x = v.spring("${id}.x", page.to_f32() * 42.0, motion.MORPH)
+    v.row(id, ui.Box { w: .Hug, gap: 8.0, align: .Center }) { mut v =>
+        let arrow = v.style(ui.Style { bg: .Some(t.ink_2), hover_bg: .Some(t.ink_3), radius: 999.0 })
+        v.row("prev", ui.Box { w: .Fixed { pt: 40.0 }, h: .Fixed { pt: 40.0 }, align: .Center, justify: .Center, style: arrow }) { mut v =>
+            v.on_click(pick(if page > 0u32 { page - 1u32 } else { 0u32 }))
+            v.describe_click_label("Previous page")
+            blood_animate.base.icon(mut v, "i", "chevron-left", 18.0, if page > 0u32 { t.paper } else { t.paper_3 })
+        }
+        v.stack("nums", ui.Box { w: .Fixed { pt: count.to_f32() * 42.0 }, h: .Fixed { pt: 40.0 } }) { mut v =>
+            blood_animate.base.place(mut v, "glide", x + 1.0, 0.0) { mut v =>
+                blood_animate.base.block(mut v, "b", 40.0, 40.0, t.accent, 999.0)
+            }
+            v.row("row", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                for i in 0u32..count {
+                    v.button_box("n${i}", "${i + 1u32}", .Fixed { pt: 42.0 }, .Fixed { pt: 40.0 }, v.style(ui.Style { bg: .Some(ui.Color.clear()), color: .Some(if i == page { t.accent_ink } else { t.paper_2 }), hover_color: .Some(if i == page { t.accent_ink } else { t.paper }), font: ui.Font.aligned(14.0, ui.FACE_SEMIBOLD, .Center) }), pick(i))
+                }
+            }
+        }
+        v.row("next", ui.Box { w: .Fixed { pt: 40.0 }, h: .Fixed { pt: 40.0 }, align: .Center, justify: .Center, style: arrow }) { mut v =>
+            v.on_click(pick(if page + 1u32 < count { page + 1u32 } else { page }))
+            v.describe_click_label("Next page")
+            blood_animate.base.icon(mut v, "i", "chevron-right", 18.0, if page + 1u32 < count { t.paper } else { t.paper_3 })
+        }
+    }
+}

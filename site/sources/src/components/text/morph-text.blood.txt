@@ -1,0 +1,20 @@
+// @title Morphing word
+// @about One word melts into the next through a shared middle.
+// @live
+// @demo blood_animate.ui.morph_text(mut v, "c", ["Slow", "Fast", "Loud", "Soft"], t)
+namespace blood_animate.ui
+
+pub fn morph_text<Msg>(mut v: ui.View<Msg>, id: str, words: [str], t: blood_animate.theme.Tokens) {
+    let at = blood_animate.base.secs(v.now_ns) / 1.8
+    let i = at.to_u64()
+    let k = blood_animate.base.ease(0.5, 1.0, at - std.f32.floor(at))
+    let n = words.len()
+    v.stack(id, ui.Box { w: .Fixed { pt: 260.0 }, h: .Fixed { pt: 100.0 } }) { mut v =>
+        v.row("a", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: v.style(ui.Style { opacity: 1.0 - k, scale: 1.0 + 0.5 * k }) }) { mut v =>
+            blood_animate.base.text(mut v, "t", words[i % n], 72.0, ui.FACE_BOLD, ui.Color.mix_srgb(t.paper, t.accent, k))
+        }
+        v.row("b", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: v.style(ui.Style { opacity: k, scale: 0.5 + 0.5 * k }) }) { mut v =>
+            blood_animate.base.text(mut v, "t", words[(i + 1u64) % n], 72.0, ui.FACE_BOLD, ui.Color.mix_srgb(t.accent, t.paper, k))
+        }
+    }
+}

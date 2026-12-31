@@ -1,0 +1,32 @@
+// @title Sunset composer
+// @about A quiet question bar floating over a glowing horizon. The sun rises a little as you write.
+// @live
+// @wide
+// @demo blood_animate.ui.sunset_composer(mut v, "c", s.text, t, { move text => Msg.Type { text } }, Msg.Type { text: "" })
+namespace blood_animate.ui
+
+pub fn sunset_composer<Msg>(mut v: ui.View<Msg>, id: str, value: str, t: blood_animate.theme.Tokens, edit: |move str| -> Msg, move send: Msg) {
+    let k = v.spring("${id}.k", ui.clamp01((value.len()).to_f32() / 30.0), motion.DRIFT)
+    let lit = v.spring("${id}.l", if value.is_empty() { 0.0 } else { 1.0 }, motion.POP)
+    v.stack(id, ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 420.0 }, style: v.style(ui.Style { clip_children: true, radius: 28.0, gradient: .Some(ui.Gradient { from: ui.Color.from_rgb(0xA9B8E8u32, 1.0), to: ui.Color.from_rgb(0xF3A6C0u32, 1.0), vertical: true }) }) }) { mut v =>
+        v.canvas("sun", ui.Size { w: 640.0, h: 420.0 }) { mut c, _ =>
+            let time = blood_animate.base.secs(c.t_ns)
+            let y = 470.0 - 90.0 * k
+            for i in 0u64..46u64 {
+                let u = 1.0 - i.to_f32() / 46.0
+                let ink = if u > 0.6 { ui.Color.mix_srgb(ui.Color.from_rgb(0xF9C46Bu32, 1.0), ui.Color.from_rgb(0xF3A6C0u32, 1.0), (u - 0.6) * 2.5) } else { ui.Color.mix_srgb(ui.Color.from_rgb(0xFF6A00u32, 1.0), ui.Color.from_rgb(0xF9C46Bu32, 1.0), u * 1.6) }
+                blood_animate.base.disc(mut c, 320.0 + std.f32.sin(time * 0.4) * 6.0 * u, y, 60.0 + u * 330.0 + std.f32.sin(time * 0.8 + u * 5.0) * 5.0, ink.with_alpha(0.1))
+            }
+        }
+        blood_animate.base.place(mut v, "bar", 110.0, 172.0) { mut v =>
+            v.row("b", ui.Box { w: .Fixed { pt: 420.0 }, h: .Fixed { pt: 62.0 }, gap: 8.0, align: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0xFFFFFFu32, 1.0)), radius: 99.0, pad: ui.Insets { left: 14.0, top: 0.0, right: 9.0, bottom: 0.0 }, shadow_blur: 40.0, shadow_dy: 14.0, shadow_alpha: 0.18 }) }) { mut v =>
+                v.field("q", "Ask anything", value, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 46.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), color: .Some(ui.Color.from_rgb(0x1B1420u32, 1.0)), caret_ink: .Some(ui.Color.from_rgb(0x1B1420u32, 1.0)), font: ui.Font.sized(17.0, ui.FACE_REGULAR), pad: ui.Insets.xy(10.0, 0.0) }) }, edit)
+                v.row("go", ui.Box { w: .Fixed { pt: 44.0 }, h: .Fixed { pt: 44.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.mix_srgb(ui.Color.from_rgb(0xD9D3DCu32, 1.0), ui.Color.from_rgb(0x1B1420u32, 1.0), lit)), radius: 99.0, scale: 0.92 + 0.08 * lit }) }) { mut v =>
+                    v.on_click(move send)
+                    v.describe_click_label("Send")
+                    blood_animate.base.icon(mut v, "i", "arrow-up", 19.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                }
+            }
+        }
+    }
+}

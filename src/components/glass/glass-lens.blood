@@ -1,0 +1,32 @@
+// @title Magnifying glass
+// @about Drag a real lens over the page. Whatever is under it is drawn again, larger.
+// @wide
+// @demo blood_animate.ui.glass_lens(mut v, "c", ["Loggerheads navigate by", "the pull of the earth.", "They come back to the beach", "where they hatched, twenty", "years on, to lay their eggs."], s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn glass_lens<Msg>(mut v: ui.View<Msg>, id: str, lines: [str], px: f32, py: f32, t: blood_animate.theme.Tokens, point: |f32, f32| -> Msg) {
+    let x = v.spring("${id}.x", px * 520.0, motion.SWIFT)
+    let y = v.spring("${id}.y", py * 260.0, motion.SWIFT)
+    let r: f32 = 74.0
+    let zoom: f32 = 1.75
+    v.stack(id, ui.Box { w: .Fixed { pt: 520.0 }, h: .Fixed { pt: 260.0 } }) { mut v =>
+        for i in 0u64..lines.len { let _ = v.paint_text(lines[i], ui.PaintText { at: ui.Rect { x: 20.0, y: 18.0 + i.to_f32() * 44.0, w: 500.0, h: 40.0 }, color: t.paper, font: ui.Font.sized(25.0, ui.FACE_MEDIUM) }) }
+        blood_animate.base.place(mut v, "l", ui.nonneg_f32(x - r), ui.nonneg_f32(y - r)) { mut v =>
+            v.stack("c", ui.Box { w: .Fixed { pt: r * 2.0 }, h: .Fixed { pt: r * 2.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(t.ink_0), radius: r, shadow_blur: 30.0, shadow_dy: 12.0, shadow_alpha: 0.35 }) }) { mut v =>
+                let ox = ui.nonneg_f32(x - r)
+                let oy = ui.nonneg_f32(y - r)
+                for i in 0u64..lines.len {
+                    let _ = v.paint_text(lines[i], ui.PaintText { at: ui.Rect { x: r + (20.0 - ox - r) * zoom, y: r + (18.0 + i.to_f32() * 44.0 - oy - r) * zoom, w: 900.0, h: 40.0 * zoom }, color: t.paper, font: ui.Font.sized(25.0 * zoom, ui.FACE_MEDIUM) })
+                }
+                v.canvas("g", ui.Size { w: r * 2.0, h: r * 2.0 }) { mut c, _ =>
+                    for i in 0u64..14u64 { blood_animate.base.ring(mut c, r, r, r - 1.0 - i.to_f32() * 1.1, 0.0, 1.0, 1.4, ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0.6).with_alpha(0.32 * (1.0 - i.to_f32() / 14.0))) }
+                    blood_animate.base.ring(mut c, r, r, r - 13.0, 0.58, 0.72, 5.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.35))
+                    blood_animate.base.ring(mut c, r, r, r - 13.0, 0.1, 0.14, 4.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.25))
+                    blood_animate.base.ring(mut c, r, r, r - 1.5, 0.0, 1.0, 3.0, ui.Color.mix_srgb(t.paper_3, ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0.4))
+                }
+            }
+        }
+        v.describe_label("Magnifying glass over a paragraph")
+    }
+    blood_animate.base.follow(mut v, 520.0, 260.0, point)
+}

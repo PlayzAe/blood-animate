@@ -1,0 +1,35 @@
+// @title Test run
+// @about Dots fill in as tests finish. A failing one turns red and shows what went wrong.
+// @live
+// @demo blood_animate.ui.test_run(mut v, "c", 48u64, 31u64, "dock opens at full width", s.since, t) { ns => Msg.Since { ns } }
+namespace blood_animate.ui
+
+pub fn test_run<Msg>(mut v: ui.View<Msg>, id: str, total: u64, fails: u64, name: str, since: u64, t: blood_animate.theme.Tokens, again: |u64| -> Msg) {
+    let at = blood_animate.base.clock(v.now_ns, since, 8.0)
+    let done = (at * 11.0).to_u64()
+    let n = if done < total { done } else { total }
+    let bad = n > fails
+    let k = v.spring("${id}.k", if bad { 1.0 } else { 0.0 }, motion.REFLOW)
+    v.col(id, ui.Box { w: .Fixed { pt: 400.0 }, gap: 14.0, style: v.style(blood_animate.base.card(t, 22.0, 18.0)) }) { mut v =>
+        v.on_click(again(v.now_ns))
+        v.describe_click_label("Run again")
+        v.row("h", ui.Box { w: .Fill, h: .Fixed { pt: 24.0 }, align: .Center, justify: .SpaceBetween }) { mut v =>
+            if n < total { blood_animate.base.shimmer(mut v, "t", "Running tests", 16.0, ui.FACE_SEMIBOLD, t.paper_3, t.paper) } else { blood_animate.base.text(mut v, "t", if bad { "1 test failed" } else { "All passed" }, 16.0, ui.FACE_SEMIBOLD, if bad { t.bad } else { t.good }) }
+            blood_animate.base.text(mut v, "n", "${n} / ${total}", 13.5, ui.FACE_MONO, t.paper_2)
+        }
+        let tall = ((total + 15u64) / 16u64).to_f32() * 23.0
+        v.canvas("d", ui.Size { w: 364.0, h: tall }) { mut c, _ =>
+            for i in 0u64..total {
+                let u = ui.clamp01(at * 11.0 - i.to_f32())
+                let ink = if i == fails { t.bad } else { t.good }
+                blood_animate.base.disc(mut c, 11.0 + (i % 16u64).to_f32() * 22.8, 11.0 + (i / 16u64).to_f32() * 23.0, 4.0 + 4.0 * u + 4.0 * std.f32.sin(u * blood_animate.base.PI), ui.Color.mix_srgb(t.ink_3, ink, u))
+            }
+        }
+        if k > 0.02 {
+            v.col("e", ui.Box { w: .Fill, h: .Fixed { pt: 74.0 * k }, gap: 6.0, style: v.style(ui.Style { clip_children: true, pad: ui.Insets.xy(14.0, 13.0 * k), ..blood_animate.base.fill(t.bad.with_alpha(0.13), 14.0) }) }) { mut v =>
+                blood_animate.base.text(mut v, "a", name, 14.5, ui.FACE_SEMIBOLD, t.paper)
+                blood_animate.base.text(mut v, "b", "expected 224.0, got 0.0", 13.0, ui.FACE_MONO, t.bad)
+            }
+        }
+    }
+}

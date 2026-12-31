@@ -1,0 +1,91 @@
+// Text measurement from a table of real glyph widths, supplied by the page.
+namespace blood_web
+
+/// Code points per face: U+0020..U+017F, then U+2000..U+21FF.
+pub const GLYPHS: u64 = 864u64
+pub const FACES: u64 = 7u64
+
+/// `widths` holds thousandths of an em, `GLYPHS` per face. Empty until the page fills it.
+pub struct FontText { pub widths: Vec<u16> }
+
+pub fn FontText.new() -> FontText { FontText { widths: [] } }
+
+priv fn slot(code: u32) -> u64 {
+    if code >= 32u32 && code < 384u32 { return (code - 32u32).to_u64() }
+    if code >= 0x2000u32 && code < 0x2200u32 { return (code - 0x2000u32).to_u64() + 352u64 }
+    // Anything else measures as a capital M, which errs wide and never clips.
+    45u64
+}
+
+priv fn width_of(t: FontText, face: u8, code: u32) -> f32 {
+    let f = if face.to_u64() < FACES { face.to_u64() } else { 0u64 }
+    let at = f * GLYPHS + slot(code)
+    if at < t.widths.len() { t.widths[at].to_f32() / 1000.0 } else { 0.55 }
+}
+
+/// The code point at `i`, and the index after it. Malformed bytes count as one glyph each.
+priv fn decode(bytes: Vec<u8>, i: u64, end: u64) -> (u32, u64) {
+    let b = bytes[i].to_u32()
+    let more = if b >= 0xF0u32 { 3u64 } else if b >= 0xE0u32 { 2u64 } else if b >= 0xC0u32 { 1u64 } else { 0u64 }
+    if more == 0u64 || i + more >= end + 0u64 && i + more > end - 1u64 { return (b, i + 1u64) }
+    let code = b & (0x3Fu32 >> more.to_u32())
+    for k in 1u64..=more { code = (code << 6u32) | (bytes[i + k].to_u32() & 0x3Fu32) }
+    (code, i + more + 1u64)
+}
+
+priv fn done(font: ui.Font, em: f32, w: f32, lines: u64) -> ui.engine.GlyphMetrics {
+    // One extra point absorbs rounding between this sum and the browser's own layout.
+    let pad: f32 = if w > 0.0 { 1.0 } else { 0.0 }
+    font.set_lines(ui.engine.GlyphMetrics { w: w + pad, h: em * 1.24 * lines.to_f32(), base: em * 0.94, cap: em * 0.72 }, lines)
+}
+
+impl ui.engine.TextSystem for blood_web.FontText {
+    fn line(t: blood_web.FontText, font: ui.Font, bytes: Vec<u8>, at: u32, len: u32) -> ui.engine.GlyphMetrics {
+        let em = font.effective_pt()
+        let end = std.num.min<u64>(at.to_u64() + len.to_u64(), bytes.len())
+        let w: f32 = 0.0
+        let i = at.to_u64()
+        while i < end {
+            let (code, next) = decode(bytes, i, end)
+            w += width_of(t, font.face, code) * em + font.letter_spacing
+            i = next
+        }
+        done(font, em, w, 1u64)
+    }
+
+    /// Greedy wrap at spaces and newlines, matching `wrapLines` in the page's render.js.
+    fn wrap(t: blood_web.FontText, font: ui.Font, bytes: Vec<u8>, at: u32, len: u32, width: f32) -> ui.engine.GlyphMetrics {
+        let em = font.effective_pt()
+        let end = std.num.min<u64>(at.to_u64() + len.to_u64(), bytes.len())
+        let space = width_of(t, font.face, 32u32) * em + font.letter_spacing
+        let lines: u64 = 1
+        let line: f32 = 0.0
+        let word: f32 = 0.0
+        let widest: f32 = 0.0
+        let i = at.to_u64()
+        while i <= end {
+            let (code, next) = if i < end { decode(bytes, i, end) } else { (10u32, i + 1u64) }
+            if code == 32u32 || code == 10u32 {
+                if line > 0.0 && line + space + word > width {
+                    widest = std.num.max<f32>(widest, line)
+                    lines += 1u64
+                    line = word
+                } else {
+                    line = if line > 0.0 { line + space + word } else { word }
+                }
+                word = 0.0
+                if code == 10u32 && i < end {
+                    widest = std.num.max<f32>(widest, line)
+                    lines += 1u64
+                    line = 0.0
+                }
+            } else {
+                word += width_of(t, font.face, code) * em + font.letter_spacing
+            }
+            i = next
+        }
+        done(font, em, std.num.min<f32>(std.num.max<f32>(widest, line), width - 1.0), lines)
+    }
+
+    fn empty(t: blood_web.FontText, font: ui.Font) -> ui.engine.GlyphMetrics { done(font, font.effective_pt(), 0.0, 1u64) }
+}

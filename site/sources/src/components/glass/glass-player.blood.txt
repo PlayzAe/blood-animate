@@ -1,0 +1,45 @@
+// @title Glass player
+// @about Now playing, on a pane over the cover's own colours. Drag the line to scrub.
+// @live
+// @init x=0.35
+// @demo blood_animate.ui.glass_player(mut v, "c", "Slow Harbour", "Ines Vale", s.x, !s.on, t, .Toggle) { x => Msg.Slide { x } }
+namespace blood_animate.ui
+
+pub fn glass_player<Msg>(mut v: ui.View<Msg>, id: str, title: str, by: str, at: f32, playing: bool, t: blood_animate.theme.Tokens, move toggle: Msg, seek: |f32| -> Msg) {
+    let k = v.spring("${id}.k", if playing { 1.0 } else { 0.0 }, motion.SETTLE)
+    v.stack(id, ui.Box { w: .Fixed { pt: 380.0 }, h: .Fixed { pt: 400.0 }, style: v.style(ui.Style { clip_children: true, radius: 34.0 }) }) { mut v =>
+        v.canvas("art", ui.Size { w: 380.0, h: 400.0 }) { mut c, _ =>
+            let time = blood_animate.base.secs(c.t_ns)
+            blood_animate.base.rect(mut c, 0.0, 0.0, 380.0, 400.0, ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0xFFD0A0u32, 1.0), 0.35), ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x1A0B2Eu32, 1.0), 0.7))
+            for i in 0u64..5u64 { for r in 0u64..12u64 { let f = i.to_f32()
+            blood_animate.base.disc(mut c, 190.0 + std.f32.sin(time * (0.2 + f * 0.05) + f * 1.9) * 130.0, 150.0 + std.f32.cos(time * (0.16 + f * 0.06) + f * 2.7) * 110.0, 14.0 + r.to_f32() * 8.0, [t.accent, t.warn, ui.Color.from_rgb(0xFFFFFFu32, 1.0), t.accent, ui.Color.from_rgb(0x3A1A6Bu32, 1.0)][i].with_alpha(0.05)) } }
+            for i in 0u64..60u64 { let a = i.to_f32() / 60.0
+            let h = 6.0 + 26.0 * k * (std.f32.sin(time * 5.0 + i.to_f32() * 0.9) * std.f32.sin(time * 2.1 + i.to_f32() * 2.3)).abs()
+            blood_animate.base.line(mut c, 190.0 + std.f32.cos(a * blood_animate.base.TAU) * 74.0, 134.0 + std.f32.sin(a * blood_animate.base.TAU) * 74.0, 190.0 + std.f32.cos(a * blood_animate.base.TAU) * (74.0 + h), 134.0 + std.f32.sin(a * blood_animate.base.TAU) * (74.0 + h), 3.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.8)) }
+            blood_animate.base.disc(mut c, 190.0, 134.0, 60.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.16))
+        }
+        blood_animate.base.place(mut v, "p", 16.0, 250.0) { mut v =>
+            v.col("g", ui.Box { w: .Fixed { pt: 348.0 }, h: .Fixed { pt: 134.0 }, gap: 9.0, style: v.style(ui.Style { pad: ui.Insets.all(18.0), ..blood_animate.base.glass(ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0.16, 26.0, 0.7) }) }) { mut v =>
+                v.row("r", ui.Box { w: .Fill, h: .Fixed { pt: 54.0 }, align: .Center, justify: .SpaceBetween }) { mut v =>
+                    v.col("t", ui.Box { w: .Fill, gap: 1.0 }) { mut v =>
+                        blood_animate.base.text(mut v, "a", title, 19.0, ui.FACE_SEMIBOLD, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                        blood_animate.base.text(mut v, "b", by, 14.0, ui.FACE_MEDIUM, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.8))
+                    }
+                    v.row("go", ui.Box { w: .Fixed { pt: 52.0 }, h: .Fixed { pt: 52.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0xFFFFFFu32, 1.0)), radius: 99.0, scale: 0.94 + 0.06 * k }) }) { mut v =>
+                        v.on_click(move toggle)
+                        v.describe_click_label("Play or pause")
+                        blood_animate.base.icon(mut v, "i", if playing { "pause" } else { "play" }, 20.0, ui.Color.from_rgb(0x1A0B2Eu32, 1.0))
+                    }
+                }
+                v.stack("s", ui.Box { w: .Fixed { pt: 312.0 }, h: .Fixed { pt: 28.0 } }) { mut v =>
+                    v.canvas("l", ui.Size { w: 312.0, h: 28.0 }) { mut c, _ =>
+                        blood_animate.base.line(mut c, 3.0, 14.0, 309.0, 14.0, 5.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.3))
+                        blood_animate.base.line(mut c, 3.0, 14.0, 3.0 + 306.0 * at, 14.0, 5.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                        blood_animate.base.disc(mut c, 3.0 + 306.0 * at, 14.0, 8.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                    }
+                    blood_animate.base.slide(mut v, 3.0, seek)
+                }
+            }
+        }
+    }
+}

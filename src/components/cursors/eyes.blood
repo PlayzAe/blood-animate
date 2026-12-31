@@ -1,0 +1,32 @@
+// @title Watching eyes
+// @about A crowd of eyes that never look away.
+// @init px=0.75
+// @init py=0.2
+// @demo blood_animate.ui.eyes(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn eyes<Msg>(mut v: ui.View<Msg>, id: str, x: f32, y: f32, t: blood_animate.theme.Tokens, track: |f32, f32| -> Msg) {
+    let a = v.spring("${id}.a", x, motion.SNAP) * 380.0
+    let b = v.spring("${id}.b", y, motion.SNAP) * 230.0
+    v.stack(id, ui.Box { w: .Fixed { pt: 380.0 }, h: .Fixed { pt: 230.0 } }) { mut v =>
+        v.canvas("e", ui.Size { w: 380.0, h: 230.0 }) { mut c, _ =>
+            for r in 0u64..2u64 {
+                for q in 0u64..3u64 {
+                    let cx = 66.0 + q.to_f32() * 124.0
+                    let cy = 60.0 + r.to_f32() * 110.0
+                    for s in 0u64..2u64 {
+                        let ex = cx + (s.to_f32() * 2.0 - 1.0) * 27.0
+                        let g = std.f32.atan2(b - cy, a - ex)
+                        let d = std.num.min<f32>(std.f32.sqrt(std.f32.pow(a - ex, 2.0) + std.f32.pow(b - cy, 2.0)) * 0.12, 10.0)
+                        blood_animate.base.disc(mut c, ex, cy, 25.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                        blood_animate.base.ring(mut c, ex, cy, 25.0, 0.0, 1.0, 2.0, t.ink_0)
+                        blood_animate.base.disc(mut c, ex + std.f32.cos(g) * d, cy + std.f32.sin(g) * d, 12.0, [t.accent, t.warn, t.good, ui.Color.from_rgb(0x6F8FE6u32, 1.0), ui.Color.from_rgb(0xC06BD0u32, 1.0), t.accent][r * 3u64 + q])
+                        blood_animate.base.disc(mut c, ex + std.f32.cos(g) * d, cy + std.f32.sin(g) * d, 6.0, ui.Color.from_rgb(0x0E0D10u32, 1.0))
+                        blood_animate.base.disc(mut c, ex + std.f32.cos(g) * d - 3.0, cy + std.f32.sin(g) * d - 3.5, 2.4, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                    }
+                }
+            }
+        }
+    }
+    blood_animate.base.follow(mut v, 380.0, 230.0, track)
+}

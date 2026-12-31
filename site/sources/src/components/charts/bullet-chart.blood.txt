@@ -1,0 +1,25 @@
+// @title Bullet chart
+// @about Progress against a target and a range.
+// @demo blood_animate.ui.bullet_chart(mut v, "c", [("Revenue", 0.78, 0.85), ("New users", 0.62, 0.55), ("Uptime", 0.94, 0.9)], t)
+namespace blood_animate.ui
+
+pub fn bullet_chart<Msg>(mut v: ui.View<Msg>, id: str, rows: [(str, f32, f32)], t: blood_animate.theme.Tokens) {
+    v.col(id, ui.Box { w: .Fixed { pt: 360.0 }, gap: 18.0 }) { mut v =>
+        for i in 0u64..rows.len() {
+            let (name, value, goal) = rows[i]
+            let k = v.spring("k${i}", value, motion.DRIFT)
+            v.col_ix(i, ui.Box { w: .Fill, gap: 7.0 }) { mut v =>
+                v.row("t", ui.Box { w: .Fill, align: .Center, justify: .SpaceBetween }) { mut v =>
+                    blood_animate.base.text(mut v, "a", name, 14.0, ui.FACE_MEDIUM, t.paper)
+                    blood_animate.base.text(mut v, "b", if value >= goal { "On target" } else { "Behind" }, 13.0, ui.FACE_SEMIBOLD, if value >= goal { t.good } else { t.warn })
+                }
+                v.canvas("b", ui.Size { w: 360.0, h: 24.0 }) { mut c, _ =>
+                    blood_animate.base.rect(mut c, 0.0, 0.0, 360.0, 24.0, t.ink_2, t.ink_2)
+                    blood_animate.base.rect(mut c, 0.0, 0.0, 270.0, 24.0, t.ink_3, t.ink_3)
+                    blood_animate.base.line(mut c, 5.0, 12.0, 360.0 * k - 5.0, 12.0, 10.0, t.accent)
+                    blood_animate.base.line(mut c, 360.0 * goal, 3.0, 360.0 * goal, 21.0, 4.0, t.paper)
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,28 @@
+// @title Inbox
+// @about Mail that slides in, with unread marks that fade when read.
+// @init on=true
+// @init i=1
+// @demo blood_animate.ui.inbox(mut v, "c", [("Noor Khan", "The boat is booked"), ("Ines Aalto", "New map tiles"), ("Rae Okafor", "Two notes on the copy")], s.i, s.on, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn inbox<Msg>(mut v: ui.View<Msg>, id: str, rows: [(str, str)], open: u32, shown: bool, t: blood_animate.theme.Tokens, pick: |u32| -> Msg) {
+    let grow = v.spring("${id}.g", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.col(id, ui.Box { w: .Fixed { pt: 360.0 }, gap: 4.0, style: v.style(blood_animate.base.card(t, 20.0, 8.0)) }) { mut v =>
+        for i in 0u64..rows.len() {
+            let (who, line) = rows[i]
+            let on = i.to_u32() == open
+            let k = v.spring("k${i}", if on { 1.0 } else { 0.0 }, motion.REFLOW)
+            v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 66.0 + 26.0 * k }, gap: 13.0, align: .Center, style: v.style(blood_animate.base.arrive(grow, i, rows.len(), ui.Style { bg: .Some(ui.Color.mix_srgb(t.ink_1, t.ink_3, k)), radius: 14.0, pad: ui.Insets.xy(13.0, 0.0) })) }) { mut v =>
+                v.on_click(pick(i.to_u32()))
+                v.describe_click_label(who)
+                blood_animate.base.avatar(mut v, "a", ["NK", "IA", "RO"][i % 3u64], 42.0, [t.accent, t.warn, ui.Color.from_rgb(0x6F8FE6u32, 1.0)][i % 3u64], ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                v.col("t", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
+                    blood_animate.base.text(mut v, "a", who, 15.0, ui.FACE_SEMIBOLD, t.paper)
+                    blood_animate.base.text(mut v, "b", line, 14.0, ui.FACE_REGULAR, t.paper_2)
+                    if k > 0.6 { blood_animate.base.text(mut v, "c", "See you at seven by the slip.", 13.0, ui.FACE_REGULAR, t.paper_3) }
+                }
+                blood_animate.base.block(mut v, "u", 9.0, 9.0, t.accent.with_alpha(if i.to_u32() < open || on { 0.0 } else { 1.0 }), 5.0)
+            }
+        }
+    }
+}

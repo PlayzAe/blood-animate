@@ -1,0 +1,38 @@
+// @title Glass question bar
+// @about How can I help you today? A pane of glass with light running along its edge.
+// @live
+// @wide
+// @demo blood_animate.ui.glass_ask(mut v, "c", "How can I help you today?", s.text, s.px, s.py, t, { move text => Msg.Type { text } }, { x, y => Msg.Point { x, y } })
+namespace blood_animate.ui
+
+pub fn glass_ask<Msg>(mut v: ui.View<Msg>, id: str, hint: str, value: str, px: f32, py: f32, t: blood_animate.theme.Tokens, edit: |move str| -> Msg, point: |f32, f32| -> Msg) {
+    let lit = v.spring("${id}.l", if value.is_empty() { 0.0 } else { 1.0 }, motion.POP)
+    let turn = v.spring("${id}.t", px, motion.TRAIL)
+    v.stack(id, ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 380.0 }, style: v.style(ui.Style { clip_children: true, radius: 30.0 }) }) { mut v =>
+        v.canvas("w", ui.Size { w: 640.0, h: 380.0 }) { mut c, _ => blood_animate.base.water(mut c, 640.0, 380.0, blood_animate.base.secs(c.t_ns), ui.Color.from_rgb(0x1E7FA8u32, 1.0), ui.Color.from_rgb(0x06263Fu32, 1.0)) }
+        blood_animate.base.follow(mut v, 640.0, 380.0, point)
+        blood_animate.base.place(mut v, "p", 90.0, 152.0) { mut v =>
+            v.row("g", ui.Box { w: .Fixed { pt: 460.0 }, h: .Fixed { pt: 76.0 }, align: .Center, gap: 10.0, style: v.style(ui.Style { pad: ui.Insets { left: 20.0, top: 0.0, right: 13.0, bottom: 0.0 }, ..blood_animate.base.glass(ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0.13, 38.0, 0.75) }) }) { mut v =>
+                blood_animate.base.icon(mut v, "s", "sparkle", 21.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                v.field("q", hint, value, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 50.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), color: .Some(ui.Color.from_rgb(0xFFFFFFu32, 1.0)), font: ui.Font.sized(18.0, ui.FACE_MEDIUM), pad: ui.Insets.xy(4.0, 0.0) }) }, edit)
+                v.row("go", ui.Box { w: .Fixed { pt: 50.0 }, h: .Fixed { pt: 50.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.2 + 0.8 * lit)), radius: 99.0, scale: 0.92 + 0.08 * lit }) }) { mut v =>
+                    v.on_click(edit(""))
+                    v.describe_click_label("Send")
+                    blood_animate.base.icon(mut v, "i", "arrow-up", 21.0, ui.Color.mix_srgb(ui.Color.from_rgb(0xFFFFFFu32, 1.0), ui.Color.from_rgb(0x06263Fu32, 1.0), lit))
+                }
+            }
+        }
+        blood_animate.base.place(mut v, "e", 90.0, 152.0) { mut v =>
+            v.canvas("e", ui.Size { w: 460.0, h: 76.0 }) { mut c, _ =>
+                for i in 0u64..90u64 {
+                    let a = i.to_f32() / 90.0
+                    let d = (a - turn * 0.5 - 0.02).abs()
+                    let g = ui.clamp01(1.0 - (if d > 0.5 { 1.0 - d } else { d }) * 6.0) + 0.5 * ui.clamp01(1.0 - (a - 0.5 - turn * 0.4).abs() * 9.0)
+                    if g > 0.01 { let p = blood_animate.base.rim(458.0, 74.0, 37.0, a)
+                    let q = blood_animate.base.rim(458.0, 74.0, 37.0, a + 0.0115)
+                    blood_animate.base.line(mut c, p.x + 1.0, p.y + 1.0, q.x + 1.0, q.y + 1.0, 1.8, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(ui.clamp01(g))) }
+                }
+            }
+        }
+    }
+}

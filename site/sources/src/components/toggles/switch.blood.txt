@@ -1,0 +1,18 @@
+// @title Switch
+// @about Three sizes with a knob that stretches as it slides.
+// @init on=true
+// @demo blood_animate.ui.switch(mut v, "c", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn switch<Msg>(mut v: ui.View<Msg>, id: str, on: bool, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let k = v.spring("${id}.k", if on { 1.0 } else { 0.0 }, motion.MORPH)
+    let stretch = 4.0 * k * (1.0 - k) * 8.0
+    v.stack(id, ui.Box { w: .Fixed { pt: 76.0 }, h: .Fixed { pt: 44.0 }, style: v.style(blood_animate.base.fill(ui.Color.mix_srgb(t.ink_3, t.accent, k), 999.0)) }) { mut v =>
+        v.on_click(move msg)
+        v.describe_switch(on)
+        v.describe_label("Setting")
+        blood_animate.base.place(mut v, "at", 5.0 + (32.0 - stretch) * k, 5.0) { mut v =>
+            blood_animate.base.block(mut v, "knob", 34.0 + stretch, 34.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0), 999.0)
+        }
+    }
+}

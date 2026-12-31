@@ -1,0 +1,42 @@
+// @title Settings panel
+// @about Sections slide across as you switch between them.
+// @init i=0
+// @demo blood_animate.ui.settings_panel(mut v, "c", ["Account", "Alerts", "Privacy"], s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn settings_panel<Msg>(mut v: ui.View<Msg>, id: str, tabs: [str], at: u32, t: blood_animate.theme.Tokens, go: |u32| -> Msg) {
+    let y = v.spring("${id}.y", at.to_f32() * 44.0, motion.MORPH)
+    let k = v.spring("${id}.k", at.to_f32(), motion.REFLOW)
+    let mix_k = (k - at.to_f32()).abs()
+    v.row(id, ui.Box { w: .Fixed { pt: 420.0 }, h: .Fixed { pt: 250.0 }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.card(t, 22.0, 0.0) }) }) { mut v =>
+        v.stack("n", ui.Box { w: .Fixed { pt: 140.0 }, h: .Fill, style: v.style(ui.Style { pad: ui.Insets.all(12.0), ..blood_animate.base.fill(t.ink_2, 0.0) }) }) { mut v =>
+            blood_animate.base.place(mut v, "g", 0.0, y) { mut v =>
+                blood_animate.base.block(mut v, "b", 116.0, 40.0, t.accent, 11.0)
+            }
+            v.col("r", ui.Box { w: .Fill, gap: 4.0 }) { mut v =>
+                for i in 0u64..tabs.len() {
+                    let on = i.to_u32() == at
+                    v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 40.0 }, gap: 9.0, align: .Center, pad: ui.Insets.xy(11.0, 0.0) }) { mut v =>
+                        v.on_click(go(i.to_u32()))
+                        v.describe_click_label(tabs[i])
+                        blood_animate.base.icon(mut v, "i", ["user", "bell", "lock"][i % 3u64], 17.0, if on { t.accent_ink } else { t.paper_2 })
+                        blood_animate.base.text(mut v, "l", tabs[i], 14.0, ui.FACE_SEMIBOLD, if on { t.accent_ink } else { t.paper_2 })
+                    }
+                }
+            }
+        }
+        v.col("p", ui.Box { w: .Fill, h: .Fill, gap: 13.0, style: v.style(ui.Style { opacity: ui.clamp01(1.0 - mix_k), pad: ui.Insets.all(20.0) }) }) { mut v =>
+            blood_animate.base.text(mut v, "t", tabs[at.to_u64()], 20.0, ui.FACE_SEMIBOLD, t.paper)
+            for i in 0u64..3u64 {
+                v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 38.0 }, align: .Center, justify: .SpaceBetween }) { mut v =>
+                    blood_animate.base.text(mut v, "a", [["Name", "Email", "Language"], ["Mentions", "Replies", "Weekly digest"], ["Show my city", "Read receipts", "Search engines"]][at.to_u64()][i], 14.5, ui.FACE_MEDIUM, t.paper)
+                    if at == 0u32 { blood_animate.base.text(mut v, "b", ["Mina Kaur", "mina@example.com", "English"][i], 13.5, ui.FACE_REGULAR, t.paper_2) } else {
+                        v.row("s", ui.Box { w: .Fixed { pt: 42.0 }, h: .Fixed { pt: 25.0 }, justify: if i == 1u64 { .Start } else { .End }, style: v.style(ui.Style { pad: ui.Insets.all(3.0), ..blood_animate.base.fill(if i == 1u64 { t.ink_3 } else { t.accent }, 999.0) }) }) { mut v =>
+                            blood_animate.base.block(mut v, "k", 19.0, 19.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0), 999.0)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

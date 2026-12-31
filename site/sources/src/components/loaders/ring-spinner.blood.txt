@@ -1,0 +1,17 @@
+// @title Ring spinner
+// @about A single arc that stretches and shrinks as it turns.
+// @live
+// @small
+// @demo blood_animate.ui.ring_spinner(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn ring_spinner<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 72.0, h: 72.0 }) { mut c, _ =>
+        let time: f32 = blood_animate.base.secs(c.t_ns)
+        let a = time * 0.9
+        let len = 0.12 + 0.55 * (0.5 + 0.5 * std.f32.sin(time * 3.2))
+        blood_animate.base.ring(mut c, 36.0, 36.0, 28.0, 0.0, 1.0, 6.0, t.ink_3)
+        blood_animate.base.ring(mut c, 36.0, 36.0, 28.0, a, a + len, 6.0, t.accent)
+    }
+    v.describe_image("Ring spinner")
+}

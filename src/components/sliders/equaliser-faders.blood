@@ -1,0 +1,26 @@
+// @title Mixer faders
+// @about Six vertical faders with glowing levels.
+// @init x=0.6
+// @init i=2
+// @demo blood_animate.ui.equaliser_faders(mut v, "c", s.i, s.x, t) { i, x => Msg.Slide { x } }
+namespace blood_animate.ui
+
+pub fn equaliser_faders<Msg>(mut v: ui.View<Msg>, id: str, active: u32, level: f32, t: blood_animate.theme.Tokens, set: |u32, f32| -> Msg) {
+    let base: [f32; 6] = [0.45, 0.7, 0.6, 0.35, 0.8, 0.55]
+    v.row(id, ui.Box { w: .Hug, gap: 14.0, style: v.style(blood_animate.base.card(t, 20.0, 18.0)) }) { mut v =>
+        for i in 0u64..6u64 {
+            let k = v.spring("k${i}", if i.to_u32() == active { level } else { base[i] }, motion.SWIFT)
+            v.stack_ix(i, ui.Box { w: .Fixed { pt: 38.0 }, h: .Fixed { pt: 180.0 } }) { mut v =>
+                v.on_drag { ev => if ev.kind is .Move { .Some(set(i.to_u32(), ui.clamp01(1.0 - (ev.y - ev.rect.y - 12.0) / (ev.rect.h - 24.0)))) } else { .None } }
+                v.describe_label("Fader ${i + 1u64}")
+                v.canvas("f", ui.Size { w: 38.0, h: 180.0 }) { mut c, _ =>
+                    blood_animate.base.bar(mut c, 16.0, 4.0, 6.0, 172.0, t.ink_3)
+                    let y = 14.0 + 152.0 * (1.0 - k)
+                    blood_animate.base.line(mut c, 19.0, y, 19.0, 172.0, 6.0, t.accent)
+                    blood_animate.base.bar(mut c, 3.0, y - 10.0, 32.0, 20.0, t.paper)
+                    blood_animate.base.line(mut c, 10.0, y, 28.0, y, 2.0, t.ink_0)
+                }
+            }
+        }
+    }
+}

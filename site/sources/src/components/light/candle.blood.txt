@@ -1,0 +1,45 @@
+// @title Candle
+// @about A flame that leans away from the pointer. Click to blow it out, click again to light it.
+// @live
+// @demo blood_animate.ui.candle(mut v, "c", s.on, s.px, t, .Toggle) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn candle<Msg>(mut v: ui.View<Msg>, id: str, out: bool, px: f32, t: blood_animate.theme.Tokens, move toggle: Msg, point: |f32, f32| -> Msg) {
+    let k = v.spring("${id}.k", if out { 0.0 } else { 1.0 }, motion.POP)
+    let wind = v.spring("${id}.w", 0.5 - px, motion.TRAIL)
+    v.stack(id, ui.Box { w: .Fixed { pt: 320.0 }, h: .Fixed { pt: 380.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.from_rgb(0x0B0809u32, 1.0)), radius: 30.0 }) }) { mut v =>
+        v.on_click(move toggle)
+        v.describe_click_label("Light or blow out")
+        v.canvas("glow", ui.Size { w: 320.0, h: 380.0 }) { mut c, _ =>
+            let time = blood_animate.base.secs(c.t_ns)
+            let f = 1.0 + 0.04 * std.f32.sin(time * 11.0) + 0.03 * std.f32.sin(time * 17.3)
+            for i in 0u64..44u64 { blood_animate.base.disc(mut c, 160.0, 150.0, (10.0 + i.to_f32() * 4.4) * f, ui.Color.from_rgb(0xFF9A3Cu32, 1.0).with_alpha(0.013 * k)) }
+        }
+        v.canvas("wax", ui.Size { w: 320.0, h: 380.0 }) { mut c, _ =>
+            let time = blood_animate.base.secs(c.t_ns)
+            for i in 0u64..46u64 { let y = 206.0 + i.to_f32() * 3.4
+            let u = ui.clamp01(1.0 - i.to_f32() / 34.0) * k
+            blood_animate.base.line(mut c, 126.0, y, 194.0, y, 4.4, ui.Color.mix_srgb(ui.Color.from_rgb(0x5E4A44u32, 1.0), ui.Color.from_rgb(0xFFD9A6u32, 1.0), 0.2 + 0.8 * u)) }
+            blood_animate.base.line(mut c, 134.0, 202.0, 186.0, 202.0, 15.0, ui.Color.mix_srgb(ui.Color.from_rgb(0x6E5850u32, 1.0), ui.Color.from_rgb(0xFFE9C4u32, 1.0), 0.3 + 0.7 * k))
+            blood_animate.base.line(mut c, 136.0, 212.0, 136.0, 246.0, 11.0, ui.Color.mix_srgb(ui.Color.from_rgb(0x6A544Du32, 1.0), ui.Color.from_rgb(0xFFE3B6u32, 1.0), 0.25 + 0.7 * k))
+            blood_animate.base.line(mut c, 160.0, 200.0, 160.0 + wind * 5.0, 182.0, 3.0, ui.Color.from_rgb(0x241A17u32, 1.0))
+            let lean = wind * 46.0 + std.f32.sin(time * 7.0) * 2.6 + std.f32.sin(time * 12.7) * 1.8
+            let tall = 74.0 * k * (1.0 + 0.07 * std.f32.sin(time * 9.0) + 0.05 * std.f32.sin(time * 15.0))
+            if k > 0.03 {
+                for i in 0u64..34u64 {
+                    let u = i.to_f32() / 33.0
+                    let w = std.f32.sin(std.f32.pow(u, 0.62) * blood_animate.base.PI) * 15.0 * k + 0.6
+                    let x = 160.0 + lean * u * u + std.f32.sin(time * 13.0 + u * 5.0) * 1.8 * u
+                    blood_animate.base.disc(mut c, x, 186.0 - tall * u, w, ui.Color.mix_srgb(ui.Color.from_rgb(0xFF7A1Au32, 1.0), ui.Color.from_rgb(0xFFC24Au32, 1.0), u * 0.6).with_alpha(0.4))
+                }
+                for i in 0u64..22u64 { let u = i.to_f32() / 21.0
+                blood_animate.base.disc(mut c, 160.0 + lean * u * u * 0.6, 185.0 - tall * 0.62 * u, std.f32.sin(std.f32.pow(u, 0.6) * blood_animate.base.PI) * 9.0 * k + 0.4, ui.Color.from_rgb(0xFFF4CFu32, 1.0).with_alpha(0.6)) }
+                blood_animate.base.disc(mut c, 160.0, 184.0, 6.0 * k, ui.Color.from_rgb(0x5B8CFFu32, 1.0).with_alpha(0.5))
+            }
+            if out { for i in 0u64..16u64 { let u = blood_animate.base.phase(c.t_ns, 3.0) + i.to_f32() / 16.0
+            let w = u - std.f32.floor(u)
+            blood_animate.base.disc(mut c, 161.0 + std.f32.sin(w * 7.0 + time) * 14.0 * w + wind * 60.0 * w, 180.0 - w * 130.0, 2.0 + w * 9.0, ui.Color.from_rgb(0xBDB3B0u32, 1.0).with_alpha(0.16 * (1.0 - w) * (1.0 - k))) } }
+        }
+    }
+    blood_animate.base.follow(mut v, 320.0, 380.0, point)
+}

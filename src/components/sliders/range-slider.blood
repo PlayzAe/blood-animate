@@ -1,0 +1,32 @@
+// @title Price range
+// @about Two handles over a histogram of what is available.
+// @init x=0.7
+// @init i=20
+// @demo blood_animate.ui.range_slider(mut v, "c", s.i.to_f32() / 100.0, s.x, t) { x => if x < (s.i.to_f32() / 100.0 + s.x) * 0.5 { Msg.Pick { i: (x * 100.0).to_u32() } } else { Msg.Slide { x } } }
+namespace blood_animate.ui
+
+pub fn range_slider<Msg>(mut v: ui.View<Msg>, id: str, low: f32, high: f32, t: blood_animate.theme.Tokens, drag: |f32| -> Msg) {
+    let a = v.spring("${id}.a", low, motion.SWIFT)
+    let b = v.spring("${id}.b", high, motion.SWIFT)
+    v.col(id, ui.Box { w: .Fixed { pt: 330.0 }, gap: 10.0 }) { mut v =>
+        v.stack("s", ui.Box { w: .Fill, h: .Fixed { pt: 104.0 } }) { mut v =>
+            blood_animate.base.slide(mut v, 12.0, drag)
+            v.describe_label("Price range")
+            v.canvas("t", ui.Size { w: 330.0, h: 104.0 }) { mut c, _ =>
+                for i in 0u64..34u64 {
+                    let u = i.to_f32() / 33.0
+                    let hh = 8.0 + 62.0 * std.f32.exp(-std.f32.pow((u - 0.42) * 3.4, 2.0)) * (0.7 + 0.5 * blood_animate.base.hash(i.to_f32()))
+                    blood_animate.base.bar(mut c, 12.0 + u * 300.0, 84.0 - hh, 6.0, hh, if u >= a && u <= b { t.accent } else { t.ink_3 })
+                }
+                blood_animate.base.line(mut c, 12.0, 88.0, 318.0, 88.0, 4.0, t.ink_3)
+                blood_animate.base.line(mut c, 12.0 + 306.0 * a, 88.0, 12.0 + 306.0 * b, 88.0, 4.0, t.accent)
+                blood_animate.base.disc(mut c, 12.0 + 306.0 * a, 88.0, 12.0, t.paper)
+                blood_animate.base.disc(mut c, 12.0 + 306.0 * b, 88.0, 12.0, t.paper)
+            }
+        }
+        v.row("l", ui.Box { w: .Fill, align: .Center, justify: .SpaceBetween }) { mut v =>
+            blood_animate.base.text(mut v, "a", "$$${(a * 500.0).to_u32()}", 15.0, ui.FACE_SEMIBOLD, t.paper)
+            blood_animate.base.text(mut v, "b", "$$${(b * 500.0).to_u32()}", 15.0, ui.FACE_SEMIBOLD, t.paper)
+        }
+    }
+}

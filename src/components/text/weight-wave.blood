@@ -1,0 +1,19 @@
+// @title Weight wave
+// @about Boldness passes through the word.
+// @live
+// @demo blood_animate.ui.weight_wave(mut v, "c", "variable", t)
+namespace blood_animate.ui
+
+pub fn weight_wave<Msg>(mut v: ui.View<Msg>, id: str, text: str, t: blood_animate.theme.Tokens) {
+    let ls = blood_animate.base.letters(text)
+    let s = blood_animate.base.secs(v.now_ns)
+    v.row(id, ui.Box { w: .Hug, h: .Fixed { pt: 70.0 }, align: .Center }) { mut v =>
+        for i in 0u64..ls.len() {
+            let k = 0.5 + 0.5 * std.f32.sin(s * 3.0 - i.to_f32() * 0.7)
+            let f = if k > 0.8 { ui.FACE_BOLD } else if k > 0.6 { ui.FACE_SEMIBOLD } else if k > 0.4 { ui.FACE_MEDIUM } else if k > 0.2 { ui.FACE_REGULAR } else { ui.FACE_LIGHT }
+            v.row_ix(i, ui.Box { w: .Fixed { pt: 32.0 }, justify: .Center }) { mut v =>
+                blood_animate.base.text(mut v, "c", ls[i], 52.0, f, t.paper)
+            }
+        }
+    }
+}

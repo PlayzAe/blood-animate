@@ -1,0 +1,29 @@
+// @title Radio cards
+// @about Delivery choices as cards with a dot that grows in.
+// @init i=1
+// @demo blood_animate.ui.radio_cards(mut v, "c", [("Standard", "4 to 6 days", "Free"), ("Express", "2 days", "$6"), ("Tomorrow", "Before noon", "$14")], s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn radio_cards<Msg>(mut v: ui.View<Msg>, id: str, rows: [(str, str, str)], active: u32, t: blood_animate.theme.Tokens, pick: |u32| -> Msg) {
+    v.col(id, ui.Box { w: .Fixed { pt: 350.0 }, gap: 9.0 }) { mut v =>
+        for i in 0u64..rows.len() {
+            let (name, about, price) = rows[i]
+            let on = i.to_u32() == active
+            let k = v.spring("k${i}", if on { 1.0 } else { 0.0 }, motion.POP)
+            v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 68.0 }, gap: 14.0, align: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.mix_srgb(t.ink_1, t.accent, 0.1 * k)), border: .Some(ui.Color.mix_srgb(t.ink_3, t.accent, k)), border_w: 1.0 + k, radius: 15.0, pad: ui.Insets.xy(17.0, 0.0) }) }) { mut v =>
+                v.on_click(pick(i.to_u32()))
+                v.describe_radio(on)
+                v.describe_label(name)
+                v.canvas("d", ui.Size { w: 22.0, h: 22.0 }) { mut c, _ =>
+                    blood_animate.base.ring(mut c, 11.0, 11.0, 9.5, 0.0, 1.0, 2.2, ui.Color.mix_srgb(t.paper_3, t.accent, k))
+                    if k > 0.02 { blood_animate.base.disc(mut c, 11.0, 11.0, 5.5 * k, t.accent) }
+                }
+                v.col("t", ui.Box { w: .Fill, gap: 1.0 }) { mut v =>
+                    blood_animate.base.text(mut v, "a", name, 15.5, ui.FACE_SEMIBOLD, t.paper)
+                    blood_animate.base.text(mut v, "b", about, 13.0, ui.FACE_REGULAR, t.paper_2)
+                }
+                blood_animate.base.text(mut v, "p", price, 15.0, ui.FACE_SEMIBOLD, t.paper)
+            }
+        }
+    }
+}

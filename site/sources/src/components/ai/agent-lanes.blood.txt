@@ -1,0 +1,45 @@
+// @title Agent lanes
+// @about Several agents at once, one lane each. Work flows along them and they join up when they finish.
+// @live
+// @wide
+// @demo blood_animate.ui.agent_lanes(mut v, "c", ["Research", "Design", "Code", "Test"], s.since, t) { ns => Msg.Since { ns } }
+namespace blood_animate.ui
+
+pub fn agent_lanes<Msg>(mut v: ui.View<Msg>, id: str, lanes: [str], since: u64, t: blood_animate.theme.Tokens, again: |u64| -> Msg) {
+    let at = blood_animate.base.clock(v.now_ns, since, 9.0)
+    let h = (lanes.len).to_f32() * 62.0
+    v.stack(id, ui.Box { w: .Fixed { pt: 620.0 }, h: .Fixed { pt: h + 20.0 } }) { mut v =>
+        v.on_click(again(v.now_ns))
+        v.describe_click_label("Run again")
+        v.canvas("l", ui.Size { w: 620.0, h: h + 20.0 }) { mut c, _ =>
+            let mid = h * 0.5 + 10.0
+            let all = true
+            for i in 0u64..lanes.len {
+                let y = 41.0 + i.to_f32() * 62.0
+                let speed = 0.16 + blood_animate.base.hash(i.to_f32() * 3.3 + 1.0) * 0.1
+                let k = ui.clamp01(at * speed)
+                if k < 1.0 { all = false }
+                let ink = blood_animate.base.hue(i.to_f32() * 0.19 + 0.98, 0.85, 0.6)
+                c.cubic_bezier(blood_animate.base.pt(440.0, y), blood_animate.base.pt(510.0, y), blood_animate.base.pt(500.0, mid), blood_animate.base.pt(560.0, mid), blood_animate.base.pen(3.0, ui.Color.mix_srgb(t.ink_3, ink, blood_animate.base.ease(0.95, 1.0, k))))
+                blood_animate.base.line(mut c, 150.0, y, 440.0, y, 3.0, t.ink_3)
+                blood_animate.base.line(mut c, 150.0, y, 150.0 + 290.0 * k, y, 3.0, ink)
+                if k < 1.0 { blood_animate.base.disc(mut c, 150.0 + 290.0 * k, y, 10.0 + 2.0 * std.f32.sin(at * 9.0), ink.with_alpha(0.25)) }
+                blood_animate.base.disc(mut c, 150.0 + 290.0 * k, y, 6.0, ink)
+                for s in 0u64..4u64 { let sx = 150.0 + (s + 1u64).to_f32() * 72.5
+                blood_animate.base.disc(mut c, sx, y, 4.0, if 150.0 + 290.0 * k >= sx { ink } else { t.ink_3 }) }
+            }
+            blood_animate.base.disc(mut c, 582.0, mid, 24.0, if all { t.good } else { t.ink_3 })
+            if all { blood_animate.base.paint_icon(mut c, "check", 571.0, mid - 11.0, 22.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0)) } else { let a = blood_animate.base.phase(c.t_ns, 1.0)
+            blood_animate.base.ring(mut c, 582.0, mid, 14.0, a, a + 0.6, 3.0, t.paper_2) }
+        }
+        for i in 0u64..lanes.len {
+            let k = ui.clamp01(at * (0.16 + blood_animate.base.hash(i.to_f32() * 3.3 + 1.0) * 0.1))
+            blood_animate.base.place(mut v, "t${i}", 0.0, 20.0 + i.to_f32() * 62.0) { mut v =>
+                v.col("c", ui.Box { w: .Fixed { pt: 130.0 }, gap: 2.0 }) { mut v =>
+                    blood_animate.base.text(mut v, "a", lanes[i], 15.5, ui.FACE_SEMIBOLD, t.paper)
+                    blood_animate.base.text(mut v, "b", if k >= 1.0 { "Finished" } else { ["Starting", "Reading", "Working", "Checking"][(k * 3.99).to_u64()] }, 13.0, ui.FACE_REGULAR, if k >= 1.0 { t.good } else { t.paper_3 })
+                }
+            }
+        }
+    }
+}

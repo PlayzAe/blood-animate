@@ -1,0 +1,31 @@
+// @title Stepper
+// @about Checkout-style steps. The line fills as each one completes.
+// @init i=1
+// @demo blood_animate.ui.stepper(mut v, "steps", ["Cart", "Address", "Payment", "Done"], s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn stepper<Msg>(mut v: ui.View<Msg>, id: str, labels: [str], current: u32, t: blood_animate.theme.Tokens, pick: |u32| -> Msg) {
+    let n = labels.len()
+    let w = n.to_f32() * 102.0
+    let k = v.spring("${id}.k", current.to_f32(), motion.REFLOW)
+    v.stack(id, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: 76.0 } }) { mut v =>
+        v.canvas("line", ui.Size { w, h: 76.0 }) { mut c, _ =>
+            blood_animate.base.line(mut c, 51.0, 19.0, w - 51.0, 19.0, 3.0, t.ink_3)
+            if k > 0.01 { blood_animate.base.line(mut c, 51.0, 19.0, 51.0 + 102.0 * k, 19.0, 3.0, t.accent) }
+        }
+        v.row("row", ui.Box { w: .Fill }) { mut v =>
+            for i in 0u64..n {
+                let done = i.to_u32() < current
+                let on = i.to_u32() == current
+                v.col_ix(i, ui.Box { w: .Fixed { pt: 102.0 }, gap: 10.0, align: .Center }) { mut v =>
+                    v.on_click(pick(i.to_u32()))
+                    v.describe_click_label(labels[i])
+                    v.row("dot", ui.Box { w: .Fixed { pt: 38.0 }, h: .Fixed { pt: 38.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(if done { t.accent } else { t.ink_1 }), border: .Some(if done || on { t.accent } else { t.ink_3 }), border_w: 2.5, radius: 999.0 }) }) { mut v =>
+                        if done { blood_animate.base.icon(mut v, "c", "check", 18.0, t.accent_ink) } else { blood_animate.base.text(mut v, "n", "${i + 1u64}", 14.0, ui.FACE_SEMIBOLD, if on { t.accent } else { t.paper_3 }) }
+                    }
+                    blood_animate.base.text_mid(mut v, "l", labels[i], 13.0, if on { ui.FACE_SEMIBOLD } else { ui.FACE_MEDIUM }, if on || done { t.paper } else { t.paper_3 })
+                }
+            }
+        }
+    }
+}

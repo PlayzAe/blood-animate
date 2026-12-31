@@ -1,0 +1,25 @@
+// @title Spotlight
+// @about A pool of light follows the pointer across hidden words.
+// @init px=0.4
+// @init py=0.45
+// @demo blood_animate.ui.spotlight_cursor(mut v, "c", "Look closer", s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn spotlight_cursor<Msg>(mut v: ui.View<Msg>, id: str, text: str, x: f32, y: f32, t: blood_animate.theme.Tokens, track: |f32, f32| -> Msg) {
+    let a = v.spring("${id}.a", x, motion.SETTLE)
+    let b = v.spring("${id}.b", y, motion.SETTLE)
+    v.stack(id, ui.Box { w: .Fixed { pt: 380.0 }, h: .Fixed { pt: 230.0 }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.fill(ui.Color.from_rgb(0x0E0D10u32, 1.0), 22.0) }) }) { mut v =>
+        v.canvas("l", ui.Size { w: 380.0, h: 230.0 }) { mut c, _ =>
+            for i in 0u64..14u64 { blood_animate.base.disc(mut c, a * 380.0, b * 230.0, 118.0 - i.to_f32() * 7.0, t.accent.with_alpha(0.045)) }
+        }
+        let ls = blood_animate.base.letters(text)
+        v.row("t", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+            for i in 0u64..ls.len() {
+                let lx = 190.0 + (i.to_f32() - (ls.len()).to_f32() * 0.5) * 25.0
+                let d = std.f32.sqrt(std.f32.pow(lx - a * 380.0, 2.0) + std.f32.pow(115.0 - b * 230.0, 2.0))
+                blood_animate.base.text(mut v, "c${i}", ls[i], 44.0, ui.FACE_BOLD, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.07 + 0.93 * ui.clamp01(1.25 - d / 92.0)))
+            }
+        }
+    }
+    blood_animate.base.follow(mut v, 380.0, 230.0, track)
+}

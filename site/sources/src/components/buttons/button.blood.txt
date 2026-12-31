@@ -1,0 +1,34 @@
+// @title Button
+// @about Primary, secondary, outline, ghost and destructive styles with hover, press and focus states.
+// @demo v.row("r", ui.Box { w: .Hug, gap: 10.0, align: .Center }) { mut v =>
+// @demo     blood_animate.ui.button(mut v, "a", "Primary", .Primary, t, .Toggle)
+// @demo     blood_animate.ui.button(mut v, "b", "Secondary", .Secondary, t, .Toggle)
+// @demo     blood_animate.ui.button(mut v, "c", "Outline", .Outline, t, .Toggle)
+// @demo     blood_animate.ui.button(mut v, "d", "Ghost", .Ghost, t, .Toggle)
+// @demo     blood_animate.ui.button(mut v, "e", "Delete", .Danger, t, .Toggle)
+// @demo }
+namespace blood_animate.ui
+
+@derive(Copy, Eq)
+pub enum ButtonKind { Primary, Secondary, Outline, Ghost, Danger }
+
+pub fn button<Msg>(mut v: ui.View<Msg>, id: str, label: str, kind: ButtonKind, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let none = ui.Color.clear()
+    let bg = match kind { .Primary => t.accent, .Secondary => t.ink_3, .Outline => none, .Ghost => none, .Danger => t.bad }
+    let ink = match kind { .Primary => t.accent_ink, .Danger => ui.Color.from_rgb(0xFFFFFFu32, 1.0), _ => t.paper }
+    let hover = match kind { .Outline => t.ink_2, .Ghost => t.ink_2, _ => ui.Color.mix_srgb(bg, t.paper, 0.14) }
+    let k = v.spring("${id}.k", if blood_animate.base.hovering(mut v, id) { 1.0 } else { 0.0 }, motion.POP)
+    let style = v.style(ui.Style {
+        scale: 1.0 + 0.05 * k
+        bg: .Some(bg)
+        hover_bg: .Some(hover)
+        pressed_bg: .Some(ui.Color.mix_srgb(hover, t.ink_0, 0.2))
+        border: .Some(if kind == .Outline { t.line_2 } else { none })
+        border_w: 1.0
+        color: .Some(ink)
+        radius: 9.0
+        font: ui.Font.aligned(13.5, ui.FACE_SEMIBOLD, .Center)
+        pad: ui.Insets.xy(16.0, 0.0)
+    })
+    v.button_box(id, label, .Hug, .Fixed { pt: 38.0 }, style, move msg)
+}

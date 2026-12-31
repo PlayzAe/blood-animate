@@ -1,0 +1,66 @@
+// @title Server monitor
+// @about Live load, memory and requests with a rolling log.
+// @wide
+// @live
+// @demo blood_animate.ui.server_monitor(mut v, "c", ["GET /tiles 200", "POST /login 200", "GET /map 304", "GET /tiles 200", "PUT /note 201", "GET /old 404"], t)
+namespace blood_animate.ui
+
+pub fn server_monitor<Msg>(mut v: ui.View<Msg>, id: str, log: [str], t: blood_animate.theme.Tokens) {
+    let s = blood_animate.base.secs(v.now_ns)
+    v.row(id, ui.Box { w: .Fixed { pt: 690.0 }, h: .Fixed { pt: 420.0 }, gap: 12.0, style: v.style(ui.Style { bg: .Some(t.ink_2), radius: 24.0, pad: ui.Insets.all(16.0) }) }) { mut v =>
+        v.col("l", ui.Box { w: .Fixed { pt: 430.0 }, h: .Fill, gap: 12.0 }) { mut v =>
+            v.col("load", ui.Box { w: .Fill, h: .Fill, justify: .SpaceBetween, style: v.style(ui.Style { pad: ui.Insets.all(16.0), ..blood_animate.base.fill(t.ink_1, 16.0) }) }) { mut v =>
+                v.row("h", ui.Box { w: .Fill, align: .Center, justify: .SpaceBetween }) { mut v =>
+                    blood_animate.base.text(mut v, "a", "Processor load", 14.5, ui.FACE_SEMIBOLD, t.paper)
+                    blood_animate.base.text(mut v, "b", "${(48.0 + 22.0 * std.f32.sin(s * 0.9) + 12.0 * std.f32.sin(s * 2.3)).to_u32()}%", 20.0, ui.FACE_BOLD, t.accent)
+                }
+                v.canvas("c", ui.Size { w: 398.0, h: 148.0 }) { mut c, _ =>
+                    for i in 0u64..4u64 { blood_animate.base.line(mut c, 0.0, 6.0 + i.to_f32() * 46.0, 398.0, 6.0 + i.to_f32() * 46.0, 1.0, t.ink_3) }
+                    let last = blood_animate.base.pt(0.0, 0.0)
+                    for i in 0u64..60u64 {
+                        let u = blood_animate.base.secs(c.t_ns) - (59.0 - i.to_f32()) * 0.06
+                        let y = 74.0 - 32.0 * std.f32.sin(u * 0.9) - 17.0 * std.f32.sin(u * 2.3) - 7.0 * std.f32.sin(u * 9.0)
+                        let q = blood_animate.base.pt(i.to_f32() * 6.7, y)
+                        if i > 0u64 {
+                            c.tri(last, q, blood_animate.base.pt(q.x, 146.0), t.accent.with_alpha(0.35), t.accent.with_alpha(0.35), t.accent.with_alpha(0.02), 0u32)
+                            c.line(last, q, blood_animate.base.pen(2.6, t.accent))
+                        }
+                        last = q
+                    }
+                    blood_animate.base.disc(mut c, last.x - 2.0, last.y, 5.0, t.paper)
+                }
+            }
+            v.row("cores", ui.Box { w: .Fill, h: .Fixed { pt: 120.0 }, align: .Center, justify: .SpaceBetween, style: v.style(ui.Style { pad: ui.Insets.all(16.0), ..blood_animate.base.fill(t.ink_1, 16.0) }) }) { mut v =>
+                for i in 0u64..8u64 {
+                    v.col_ix(i, ui.Box { w: .Fixed { pt: 38.0 }, gap: 7.0, align: .Center }) { mut v =>
+                        v.canvas("b", ui.Size { w: 26.0, h: 66.0 }) { mut c, _ =>
+                            let k = 0.5 + 0.42 * std.f32.sin(blood_animate.base.secs(c.t_ns) * (1.1 + i.to_f32() * 0.23) + i.to_f32() * 2.0)
+                            blood_animate.base.bar(mut c, 0.0, 0.0, 26.0, 66.0, t.ink_3)
+                            let hh = 26.0 + 40.0 * k
+                            blood_animate.base.bar(mut c, 0.0, 66.0 - hh, 26.0, hh, if k > 0.8 { t.bad } else if k > 0.6 { t.warn } else { t.good })
+                        }
+                        blood_animate.base.text(mut v, "n", "${i + 1u64}", 12.0, ui.FACE_MEDIUM, t.paper_3)
+                    }
+                }
+            }
+        }
+        v.col("r", ui.Box { w: .Fill, h: .Fill, gap: 12.0 }) { mut v =>
+            v.col("mem", ui.Box { w: .Fill, h: .Fixed { pt: 150.0 }, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(t.ink_1, 16.0)) }) { mut v =>
+                v.canvas("g", ui.Size { w: 170.0, h: 96.0 }) { mut c, _ =>
+                    let k = 0.62 + 0.05 * std.f32.sin(blood_animate.base.secs(c.t_ns))
+                    blood_animate.base.ring(mut c, 85.0, 88.0, 68.0, -0.25, 0.25, 15.0, t.ink_3)
+                    blood_animate.base.ring(mut c, 85.0, 88.0, 68.0, -0.25, -0.25 + 0.5 * k, 15.0, t.warn)
+                }
+                blood_animate.base.text(mut v, "l", "Memory, 9.9 of 16 GB", 13.0, ui.FACE_MEDIUM, t.paper_2)
+            }
+            v.col("log", ui.Box { w: .Fill, h: .Fill, gap: 8.0, style: v.style(ui.Style { clip_children: true, pad: ui.Insets.all(15.0), ..blood_animate.base.fill(ui.Color.from_rgb(0x0D0C0Eu32, 1.0), 16.0) }) }) { mut v =>
+                let first = (s * 1.4).to_u64()
+                let k = s * 1.4 - std.f32.floor(s * 1.4)
+                for i in 0u64..7u64 {
+                    let line = log[(first + i) % log.len()]
+                    blood_animate.base.text(mut v, "l${i}", line, 12.5, ui.FACE_MONO, (if line.contains("404") { t.bad } else { ui.Color.from_rgb(0x9FE0B4u32, 1.0) }).with_alpha(if i == 6u64 { k } else if i == 0u64 { 1.0 - k } else { 1.0 }))
+                }
+            }
+        }
+    }
+}

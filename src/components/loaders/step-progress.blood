@@ -1,0 +1,21 @@
+// @title Step progress
+// @about Segments that fill in turn, like story bars.
+// @live
+// @demo blood_animate.ui.step_progress(mut v, "c", 5u64, t)
+namespace blood_animate.ui
+
+pub fn step_progress<Msg>(mut v: ui.View<Msg>, id: str, steps: u64, t: blood_animate.theme.Tokens) {
+    let w: f32 = 300.0
+    let h: f32 = 8.0
+    v.canvas(id, ui.Size { w: 300.0, h: 8.0 }) { mut c, _ =>
+        let each_w = (w - (steps - 1u64).to_f32() * 6.0) / steps.to_f32()
+        let k = blood_animate.base.phase(c.t_ns, 7.0) * steps.to_f32()
+        for i in 0u64..steps {
+            let x = i.to_f32() * (each_w + 6.0)
+            blood_animate.base.bar(mut c, x, 0.0, each_w, h, t.ink_3)
+            let f = ui.clamp01(k - i.to_f32())
+            if f > 0.04 { blood_animate.base.bar(mut c, x, 0.0, std.num.max<f32>(each_w * f, h), h, t.accent) }
+        }
+    }
+    v.describe_image("Step progress")
+}

@@ -1,0 +1,30 @@
+// @title Money on its way
+// @about Coins hop from one account to the other.
+// @live
+// @demo blood_animate.ui.transfer(mut v, "c", "Checking", "Savings", "$$120", t)
+namespace blood_animate.ui
+
+pub fn transfer<Msg>(mut v: ui.View<Msg>, id: str, from: str, to: str, sum: str, t: blood_animate.theme.Tokens) {
+    v.col(id, ui.Box { w: .Fixed { pt: 340.0 }, gap: 14.0, align: .Center, style: v.style(blood_animate.base.card(t, 22.0, 22.0)) }) { mut v =>
+        blood_animate.base.text(mut v, "s", sum, 34.0, ui.FACE_BOLD, t.paper)
+        v.canvas("p", ui.Size { w: 290.0, h: 92.0 }) { mut c, _ =>
+            blood_animate.base.bar(mut c, 4.0, 32.0, 56.0, 56.0, t.ink_3)
+            blood_animate.base.paint_icon(mut c, "card", 18.0, 46.0, 28.0, t.paper)
+            blood_animate.base.bar(mut c, 230.0, 32.0, 56.0, 56.0, t.accent)
+            blood_animate.base.paint_icon(mut c, "lock", 244.0, 46.0, 28.0, t.accent_ink)
+            for i in 0u64..7u64 { blood_animate.base.disc(mut c, 76.0 + i.to_f32() * 23.0, 60.0, 1.8, t.paper_3) }
+            for i in 0u64..3u64 {
+                let k = blood_animate.base.phase(c.t_ns + i * 520000000u64, 1.56)
+                let x = 62.0 + 166.0 * k
+                let y = 58.0 - 44.0 * (k * (1.0 - k) * 4.0)
+                let a = ui.clamp01(k * 8.0) * ui.clamp01((1.0 - k) * 8.0)
+                blood_animate.base.disc(mut c, x, y, 9.0, t.warn.with_alpha(a))
+                blood_animate.base.line(mut c, x, y - 4.0, x, y + 4.0, 2.4, ui.Color.from_rgb(0x000000u32, 1.0).with_alpha(0.5 * a))
+            }
+        }
+        v.row("n", ui.Box { w: .Fixed { pt: 290.0 }, align: .Center, justify: .SpaceBetween }) { mut v =>
+            blood_animate.base.text(mut v, "a", from, 13.5, ui.FACE_SEMIBOLD, t.paper_2)
+            blood_animate.base.text(mut v, "b", to, 13.5, ui.FACE_SEMIBOLD, t.paper_2)
+        }
+    }
+}

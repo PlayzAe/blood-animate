@@ -1,0 +1,34 @@
+// @title Expanding card
+// @about Grows to show the rest, and folds back.
+// @init open=true
+// @demo blood_animate.ui.expandable_card(mut v, "c", "Lower Deck", "A small cafe by the slip. Open until six, closed on Mondays, and the rye toast is worth the walk.", s.open, t, if s.open { Msg.Close } else { Msg.Open })
+namespace blood_animate.ui
+
+pub fn expandable_card<Msg>(mut v: ui.View<Msg>, id: str, title: str, body: str, open: bool, t: blood_animate.theme.Tokens, move toggle: Msg) {
+    let k = v.spring("${id}.k", if open { 1.0 } else { 0.0 }, motion.REFLOW)
+    v.col(id, ui.Box { w: .Fixed { pt: 300.0 }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.card(t, 24.0, 0.0) }) }) { mut v =>
+        v.on_click(move toggle)
+        v.describe_click_label(if open { "Show less" } else { "Show more" })
+        v.canvas("p", ui.Size { w: 300.0, h: 116.0 + 26.0 * k }) { mut c, _ =>
+            blood_animate.base.rect(mut c, 0.0, 0.0, 300.0, 146.0, t.accent, t.warn)
+            for i in 0u64..3u64 { blood_animate.base.disc(mut c, 60.0 + i.to_f32() * 90.0, 128.0 + 16.0 * k, 46.0, t.ink_1.with_alpha(0.22)) }
+            blood_animate.base.bar(mut c, 120.0, 42.0, 48.0, 46.0, ui.Color.from_rgb(0xF6F2EAu32, 1.0))
+            blood_animate.base.ring(mut c, 172.0, 62.0, 12.0, 0.0, 1.0, 6.0, ui.Color.from_rgb(0xF6F2EAu32, 1.0))
+            for i in 0u64..2u64 {
+                let last = blood_animate.base.pt(134.0 + i.to_f32() * 18.0, 34.0)
+                for n in 0u64..8u64 {
+                    let q = blood_animate.base.pt(134.0 + i.to_f32() * 18.0 + std.f32.sin(n.to_f32() * 0.9) * 4.0, 34.0 - n.to_f32() * 3.4)
+                    c.line(last, q, blood_animate.base.pen(2.6, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.75)))
+                    last = q
+                }
+            }
+        }
+        v.row("h", ui.Box { w: .Fill, h: .Fixed { pt: 58.0 }, align: .Center, justify: .SpaceBetween, pad: ui.Insets.xy(20.0, 0.0) }) { mut v =>
+            blood_animate.base.text(mut v, "t", title, 18.0, ui.FACE_SEMIBOLD, t.paper)
+            blood_animate.base.icon(mut v, "c", if open { "chevron-up" } else { "chevron-down" }, 20.0, t.paper_2)
+        }
+        v.col("b", ui.Box { w: .Fill, h: .Fixed { pt: 86.0 * k }, style: v.style(ui.Style { clip_children: true, opacity: k, pad: ui.Insets.xy(20.0, 0.0) }) }) { mut v =>
+            blood_animate.base.text(mut v, "t", body, 14.5, ui.FACE_REGULAR, t.paper_2)
+        }
+    }
+}

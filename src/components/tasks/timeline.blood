@@ -1,0 +1,41 @@
+// @title Timeline
+// @about Milestones light up along the path as it draws.
+// @init on=true
+// @demo blood_animate.ui.timeline(mut v, "c", [("Sketch", "Jan"), ("Prototype", "Mar"), ("Beta", "May"), ("Launch", "Jul")], s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn timeline<Msg>(mut v: ui.View<Msg>, id: str, rows: [(str, str)], shown: bool, t: blood_animate.theme.Tokens, move replay: Msg) {
+    let grow = v.spring("${id}.g", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.stack(id, ui.Box { w: .Fixed { pt: 400.0 }, h: .Fixed { pt: 160.0 } }) { mut v =>
+        v.on_click(move replay)
+        v.describe_click_label("Replay")
+        v.canvas("l", ui.Size { w: 400.0, h: 160.0 }) { mut c, _ =>
+            let last = blood_animate.base.pt(20.0, 84.0)
+            for i in 0u64..60u64 {
+                let u = (i + 1u64).to_f32() / 60.0
+                let q = blood_animate.base.pt(20.0 + u * 360.0, 84.0 + std.f32.sin(u * 9.4) * 17.0)
+                c.line(last, q, blood_animate.base.pen(5.0, t.ink_3))
+                if u <= grow { c.line(last, q, blood_animate.base.pen(5.0, t.accent)) }
+                last = q
+            }
+            for i in 0u64..rows.len() {
+                let u = (i.to_f32() + 0.12) / ((rows.len()).to_f32() - 0.7)
+                let k = blood_animate.base.ease(u - 0.05, u + 0.08, grow)
+                let y = 84.0 + std.f32.sin(u * 9.4) * 17.0
+                blood_animate.base.disc(mut c, 20.0 + u * 360.0, y, 9.0 + 4.0 * k, ui.Color.mix_srgb(t.ink_3, t.accent, k))
+                blood_animate.base.disc(mut c, 20.0 + u * 360.0, y, 4.5, t.ink_0)
+            }
+        }
+        for i in 0u64..rows.len() {
+            let (name, when) = rows[i]
+            let u = (i.to_f32() + 0.12) / ((rows.len()).to_f32() - 0.7)
+            let k = blood_animate.base.ease(u - 0.05, u + 0.1, grow)
+            blood_animate.base.place(mut v, "t${i}", ui.nonneg_f32(20.0 + u * 360.0 - 42.0), if i % 2u64 == 0u64 { 116.0 } else { 8.0 }) { mut v =>
+                v.col("c", ui.Box { w: .Fixed { pt: 88.0 }, align: .Center, style: v.style(ui.Style { opacity: k }) }) { mut v =>
+                    blood_animate.base.text_mid(mut v, "a", name, 14.0, ui.FACE_SEMIBOLD, t.paper)
+                    blood_animate.base.text_mid(mut v, "b", when, 12.5, ui.FACE_MEDIUM, t.paper_2)
+                }
+            }
+        }
+    }
+}

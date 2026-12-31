@@ -1,0 +1,21 @@
+// @title Agent crew
+// @about Overlapping badges for the agents on a job. A band of colour sweeps across, and each one hops when its turn comes.
+// @live
+// @demo blood_animate.ui.agent_crew(mut v, "c", ["PL", "CO", "TE", "RE"], "4 agents on it", t)
+namespace blood_animate.ui
+
+pub fn agent_crew<Msg>(mut v: ui.View<Msg>, id: str, crew: [str], label: str, t: blood_animate.theme.Tokens) {
+    let beat = blood_animate.base.phase(v.now_ns, 2.6) * ((crew.len).to_f32() + 1.6)
+    let w = 54.0 + (crew.len - 1u64).to_f32() * 34.0
+    v.row(id, ui.Box { w: .Hug, h: .Fixed { pt: 76.0 }, gap: 16.0, align: .Center, style: v.style(ui.Style { pad: ui.Insets { left: 14.0, top: 0.0, right: 26.0, bottom: 0.0 }, ..blood_animate.base.card(t, 99.0, 0.0) }) }) { mut v =>
+        v.stack("b", ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: 62.0 } }) { mut v =>
+            for i in 0u64..crew.len {
+                let u = ui.clamp01(1.0 - (beat - i.to_f32() - 0.6).abs() * 1.5)
+                blood_animate.base.place(mut v, "p${i}", i.to_f32() * 34.0, 8.0 - 12.0 * u * u) { mut v =>
+                    v.row("r", ui.Box { w: .Fixed { pt: 50.0 }, h: .Fixed { pt: 50.0 }, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(t.ink_1, 99.0)) }) { mut v => blood_animate.base.avatar(mut v, "a", crew[i], 44.0, ui.Color.mix_srgb(t.ink_3, blood_animate.base.hue(i.to_f32() * 0.17 + 0.97, 0.8, 0.56), 0.35 + 0.65 * u), ui.Color.from_rgb(0xFFFFFFu32, 1.0)) }
+                }
+            }
+        }
+        blood_animate.base.shimmer(mut v, "t", label, 16.0, ui.FACE_SEMIBOLD, t.paper_2, t.paper)
+    }
+}

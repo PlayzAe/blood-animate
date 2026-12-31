@@ -1,0 +1,26 @@
+// @title Empty state
+// @about A quiet illustration, one line of help and one action.
+// @init on=true
+// @demo blood_animate.ui.empty_state(mut v, "c", "No projects yet", "Create one to start collecting ideas.", "New project", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn empty_state<Msg>(mut v: ui.View<Msg>, id: str, title: str, hint: str, action: str, shown: bool, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let grow = v.spring("${id}.enter", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.col(id, ui.Box { w: .Fixed { pt: 320.0 }, gap: 8.0, align: .Center }) { mut v =>
+        v.canvas("art", ui.Size { w: 150.0, h: 104.0 }) { mut c, _ =>
+            let u = blood_animate.base.ease(0.0, 0.5, grow)
+            let d = 12.0 * (1.0 - blood_animate.base.ease(0.3, 1.0, grow))
+            blood_animate.base.bar(mut c, 32.0, 14.0 + d * 1.2, 86.0, 60.0, t.ink_2)
+            blood_animate.base.bar(mut c, 22.0, 28.0, 106.0, 66.0, t.ink_3)
+            c.set_alpha(u)
+            blood_animate.base.paint_icon(mut c, "folder", 51.0, 36.0, 48.0, t.accent)
+            blood_animate.base.disc(mut c, 130.0, 22.0, 4.0, t.warn)
+            blood_animate.base.disc(mut c, 16.0, 12.0, 3.0, t.paper_3)
+        }
+        v.decorative()
+        blood_animate.base.text_mid(mut v, "t", title, 19.0, ui.FACE_SEMIBOLD, t.paper)
+        blood_animate.base.text_mid(mut v, "h", hint, 14.0, ui.FACE_REGULAR, t.paper_2)
+        v.spacer("s", .Fixed { pt: 1.0 }, .Fixed { pt: 8.0 })
+        v.button_box("go", action, .Hug, .Fixed { pt: 42.0 }, v.style(ui.Style { bg: .Some(t.accent), color: .Some(t.accent_ink), radius: 10.0, font: ui.Font.aligned(14.0, ui.FACE_SEMIBOLD, .Center), pad: ui.Insets.xy(18.0, 0.0) }), move msg)
+    }
+}

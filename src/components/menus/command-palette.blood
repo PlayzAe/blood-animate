@@ -1,0 +1,36 @@
+// @title Command palette
+// @about Type to filter, with a highlighted first result.
+// @init on=true
+// @demo blood_animate.ui.command_palette(mut v, "c", s.text, ["New project", "Open settings", "Toggle theme", "Invite a teammate", "Export as PDF"], s.i, s.on, t, { move text => Msg.Type { text } }, { i => Msg.Pick { i } })
+namespace blood_animate.ui
+
+pub fn command_palette<Msg>(mut v: ui.View<Msg>, id: str, query: str, rows: [str], active: u32, shown: bool, t: blood_animate.theme.Tokens, edit: |move str| -> Msg, run: |u32| -> Msg) {
+    let grow = v.spring("${id}.enter", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.col(id, ui.Box { w: .Fixed { pt: 400.0 }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.card(t, 18.0, 0.0) }) }) { mut v =>
+        v.row("q", ui.Box { w: .Fill, h: .Fixed { pt: 56.0 }, gap: 10.0, align: .Center, pad: ui.Insets.xy(16.0, 0.0) }) { mut v =>
+            blood_animate.base.icon(mut v, "s", "search", 19.0, t.paper_2)
+            v.field("f", "What do you need?", query, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 44.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), color: .Some(t.paper), font: ui.Font.sized(16.0, ui.FACE_REGULAR) }) }, edit)
+        }
+        v.rect("hr", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: v.style(blood_animate.base.fill(t.line_2, 0.0)) })
+        v.col("r", ui.Box { w: .Fill, gap: 1.0, pad: ui.Insets.all(8.0) }) { mut v =>
+            let shown = 0u32
+            for i in 0u64..rows.len() {
+                if query.is_empty() || rows[i].lower().contains(query.lower()) {
+                    let on = shown == active
+                    shown += 1u32
+                    v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 40.0 }, gap: 12.0, align: .Center, style: v.style(blood_animate.base.arrive(grow, i, rows.len(), ui.Style { bg: .Some(if on { t.accent } else { ui.Color.clear() }), hover_bg: .Some(if on { t.accent } else { t.ink_2 }), radius: 10.0, pad: ui.Insets.xy(12.0, 0.0) })) }) { mut v =>
+                        v.on_click(run(i.to_u32()))
+                        v.describe_click_label(rows[i])
+                        blood_animate.base.icon(mut v, "i", ["plus", "settings", "moon", "users", "download"][i % 5u64], 17.0, if on { t.accent_ink } else { t.paper_2 })
+                        blood_animate.base.text(mut v, "l", rows[i], 14.5, ui.FACE_MEDIUM, if on { t.accent_ink } else { t.paper })
+                    }
+                }
+            }
+            if shown == 0u32 {
+                v.row("none", ui.Box { w: .Fill, h: .Fixed { pt: 60.0 }, align: .Center, justify: .Center }) { mut v =>
+                    blood_animate.base.text(mut v, "l", "Nothing found", 14.0, ui.FACE_MEDIUM, t.paper_3)
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,51 @@
+// @title Welcome slides
+// @about Three pages that swipe with their own drawings.
+// @init i=0
+// @live
+// @demo blood_animate.ui.onboarding_slides(mut v, "c", ["Draw anywhere", "Share a link", "Pick it up later"], s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn onboarding_slides<Msg>(mut v: ui.View<Msg>, id: str, titles: [str], at: u32, t: blood_animate.theme.Tokens, go: |u32| -> Msg) {
+    let k = v.spring("${id}.k", at.to_f32(), motion.REFLOW)
+    v.col(id, ui.Box { w: .Fixed { pt: 290.0 }, gap: 14.0, align: .Center, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.card(t, 26.0, 18.0) }) }) { mut v =>
+        v.canvas("a", ui.Size { w: 254.0, h: 140.0 }) { mut c, _ =>
+            blood_animate.base.rect(mut c, 0.0, 0.0, 254.0, 140.0, t.ink_3, t.ink_2)
+            let u = blood_animate.base.secs(c.t_ns)
+            for p in 0u64..3u64 {
+                let off = (p.to_f32() - k) * 254.0
+                if off.abs() < 250.0 {
+                    c.set_clip(ui.Rect.new(0.0, 0.0, 254.0, 140.0))
+                    if p == 0u64 {
+                        let last = blood_animate.base.pt(50.0 + off, 90.0)
+                        for i in 0u64..40u64 {
+                            let q = blood_animate.base.pt(50.0 + i.to_f32() * 4.0 + off, 72.0 + std.f32.sin(i.to_f32() * 0.3 + u * 2.0) * 24.0)
+                            if i > 0u64 { c.line(last, q, blood_animate.base.pen(6.0, t.accent)) }
+                            last = q
+                        }
+                        blood_animate.base.paint_icon(mut c, "edit", last.x - 4.0, last.y - 30.0, 34.0, t.paper)
+                    } else if p == 1u64 {
+                        let g = 0.5 + 0.5 * std.f32.sin(u * 2.4)
+                        c.line(blood_animate.base.pt(76.0 + off, 72.0), blood_animate.base.pt(178.0 + off, 40.0), blood_animate.base.pen(4.0, t.paper_3))
+                        c.line(blood_animate.base.pt(76.0 + off, 72.0), blood_animate.base.pt(178.0 + off, 104.0), blood_animate.base.pen(4.0, t.paper_3))
+                        blood_animate.base.disc(mut c, 76.0 + off, 72.0, 22.0, t.accent)
+                        blood_animate.base.disc(mut c, 178.0 + off, 40.0, 13.0 + 4.0 * g, t.warn)
+                        blood_animate.base.disc(mut c, 178.0 + off, 104.0, 17.0 - 4.0 * g, t.good)
+                    } else {
+                        blood_animate.base.disc(mut c, 127.0 + off, 70.0, 42.0, t.paper)
+                        blood_animate.base.line(mut c, 127.0 + off, 70.0, 127.0 + off + std.f32.cos(u) * 28.0, 70.0 + std.f32.sin(u) * 28.0, 5.0, t.ink_0)
+                        blood_animate.base.line(mut c, 127.0 + off, 70.0, 127.0 + off + std.f32.cos(u * 0.2) * 18.0, 70.0 + std.f32.sin(u * 0.2) * 18.0, 6.0, t.accent)
+                    }
+                    c.clear_clip()
+                }
+            }
+        }
+        blood_animate.base.text_mid(mut v, "t", titles[at.to_u64()], 20.0, ui.FACE_SEMIBOLD, t.paper)
+        v.row("d", ui.Box { w: .Hug, gap: 7.0 }) { mut v =>
+            for i in 0u64..3u64 {
+                let g = ui.clamp01(1.0 - (k - i.to_f32()).abs())
+                blood_animate.base.block(mut v, "d${i}", 8.0 + 18.0 * g, 8.0, ui.Color.mix_srgb(t.ink_3, t.accent, g), 4.0)
+            }
+        }
+        blood_animate.base.action(mut v, "n", if at == 2u32 { "Start" } else { "Next" }, true, t, go((at + 1u32) % 3u32))
+    }
+}

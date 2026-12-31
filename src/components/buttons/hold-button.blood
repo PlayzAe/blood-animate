@@ -1,0 +1,28 @@
+// @title Hold to confirm
+// @about Fills while you hold it. Letting go early cancels, so destructive actions need intent.
+// @demo blood_animate.ui.hold_button(mut v, "del", "Hold to delete", "Deleted", s.on, s.open, t) { down, done => if done { Msg.Toggle } else if down { Msg.Open } else { Msg.Close } }
+namespace blood_animate.ui
+
+/// `send(down, done)` fires on press, on early release and once when the hold completes.
+pub fn hold_button<Msg>(mut v: ui.View<Msg>, id: str, label: str, done_label: str, done: bool, held: bool, t: blood_animate.theme.Tokens, send: |bool, bool| -> Msg) {
+    let w: f32 = 208.0
+    let h: f32 = 50.0
+    let k = v.spring("${id}.k", if held || done { 1.0 } else { 0.0 }, if held { motion.CAMERA } else { motion.SETTLE })
+    let shell = v.style(ui.Style { bg: .Some(t.ink_2), border: .Some(if done { t.good } else { t.bad }), border_w: 1.0, radius: 12.0, clip_children: true, scale: if held { 0.98 } else { 1.0 } })
+    v.stack(id, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: shell }) { mut v =>
+        v.on_drag { ev =>
+            match ev.kind {
+                .Start => .Some(send(true, false))
+                .End => .Some(send(false, k > 0.97 && !done))
+                .Cancel => .Some(send(false, false))
+                _ => .None
+            }
+        }
+        v.describe_label(label)
+        blood_animate.base.block(mut v, "fill", w * k, h, if done { t.good } else { t.bad }, 0.0)
+        v.row("in", ui.Box { w: .Fill, h: .Fill, gap: 9.0, align: .Center, justify: .Center }) { mut v =>
+            blood_animate.base.icon(mut v, if done { "ok" } else { "bin" }, if done { "check" } else { "trash" }, 17.0, t.paper)
+            blood_animate.base.text(mut v, "l", if done { done_label } else { label }, 15.0, ui.FACE_SEMIBOLD, t.paper)
+        }
+    }
+}

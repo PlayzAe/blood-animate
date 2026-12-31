@@ -1,0 +1,20 @@
+// @title Card skeleton
+// @about The shape of a card before its content arrives.
+// @live
+// @demo blood_animate.ui.card_skeleton(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn card_skeleton<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.col(id, ui.Box { w: .Fixed { pt: 270.0 }, gap: 14.0, style: v.style(blood_animate.base.card(t, 18.0, 14.0)) }) { mut v =>
+        let k = 0.55 + 0.45 * std.f32.sin((v.now_ns / 1000000u64 % 100000u64).to_f32() / 1000.0 * 4.0)
+        let bone = ui.Color.mix_srgb(t.ink_2, t.ink_3, k)
+        v.rect("img", ui.Box { w: .Fill, h: .Fixed { pt: 126.0 }, style: v.style(blood_animate.base.fill(bone, 12.0)) })
+        v.row("who", ui.Box { w: .Fill, gap: 12.0, align: .Center }) { mut v =>
+            blood_animate.base.block(mut v, "av", 40.0, 40.0, bone, 999.0)
+            v.col("ln", ui.Box { w: .Fill, gap: 9.0 }) { mut v =>
+                blood_animate.base.block(mut v, "a", 140.0, 11.0, bone, 6.0)
+                blood_animate.base.block(mut v, "b", 90.0, 11.0, bone, 6.0)
+            }
+        }
+    }
+}

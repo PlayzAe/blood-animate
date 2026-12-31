@@ -1,0 +1,22 @@
+// @title Shortcut hint
+// @about Keys drawn as keys, pressed in time.
+// @live
+// @demo blood_animate.ui.kbd_hint(mut v, "c", ["Ctrl", "Shift", "P"], "Open the command menu", t)
+namespace blood_animate.ui
+
+pub fn kbd_hint<Msg>(mut v: ui.View<Msg>, id: str, keys: [str], label: str, t: blood_animate.theme.Tokens) {
+    let at = blood_animate.base.phase(v.now_ns, 2.6) * 6.0
+    v.row(id, ui.Box { w: .Hug, gap: 18.0, align: .Center }) { mut v =>
+        v.row("k", ui.Box { w: .Hug, gap: 7.0 }) { mut v =>
+            for i in 0u64..keys.len() {
+                let down = at > i.to_f32() * 0.5 + 0.5 && at < 3.4
+                v.col_ix(i, ui.Box { w: .Hug, h: .Fixed { pt: 46.0 }, pad: ui.Insets { left: 0.0, top: if down { 4.0 } else { 0.0 }, right: 0.0, bottom: 0.0 } }) { mut v =>
+                    v.row("c", ui.Box { w: .Hug, min_w: 42.0, h: .Fixed { pt: 40.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(if down { t.accent } else { t.ink_3 }), border: .Some(t.line_2), border_w: 1.0, radius: 9.0, pad: ui.Insets.xy(12.0, 0.0), shadow_blur: 0.0, shadow_dy: if down { 0.0 } else { 4.0 }, shadow_alpha: 0.5 }) }) { mut v =>
+                        blood_animate.base.text(mut v, "l", keys[i], 14.0, ui.FACE_SEMIBOLD, if down { t.accent_ink } else { t.paper })
+                    }
+                }
+            }
+        }
+        blood_animate.base.text(mut v, "l", label, 14.5, ui.FACE_MEDIUM, t.paper_2)
+    }
+}

@@ -1,0 +1,47 @@
+// @title Calendar
+// @about A month whose marker glides to the day you choose.
+// @init i=13
+// @demo blood_animate.ui.calendar(mut v, "c", "May 2026", 4u32, 31u32, s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+/// `lead` is how many blank days come before the first.
+pub fn calendar<Msg>(mut v: ui.View<Msg>, id: str, title: str, lead: u32, days: u32, picked: u32, t: blood_animate.theme.Tokens, pick: |u32| -> Msg) {
+    let slot = lead + picked - 1u32
+    let x = v.spring("${id}.x", (slot % 7u32).to_f32() * 42.0, motion.MORPH)
+    let y = v.spring("${id}.y", (slot / 7u32).to_f32() * 40.0, motion.MORPH)
+    v.col(id, ui.Box { w: .Fixed { pt: 330.0 }, gap: 8.0, style: v.style(blood_animate.base.card(t, 20.0, 18.0)) }) { mut v =>
+        v.row("h", ui.Box { w: .Fill, align: .Center, justify: .SpaceBetween }) { mut v =>
+            blood_animate.base.text(mut v, "t", title, 17.0, ui.FACE_SEMIBOLD, t.paper)
+            blood_animate.base.text(mut v, "d", "${picked} chosen", 13.0, ui.FACE_MEDIUM, t.accent)
+        }
+        v.row("w", ui.Box { w: .Fill }) { mut v =>
+            for d in ["M", "T", "W", "Th", "F", "S", "Su"] {
+                v.row(d, ui.Box { w: .Fixed { pt: 42.0 }, justify: .Center }) { mut v =>
+                    blood_animate.base.text(mut v, "l", d, 12.0, ui.FACE_MEDIUM, t.paper_3)
+                }
+            }
+        }
+        v.stack("g", ui.Box { w: .Fixed { pt: 294.0 }, h: .Fixed { pt: 236.0 } }) { mut v =>
+            blood_animate.base.place(mut v, "m", x + 2.0, y) { mut v =>
+                blood_animate.base.block(mut v, "b", 38.0, 38.0, t.accent, 12.0)
+            }
+            v.col("rows", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
+                for r in 0u64..6u64 {
+                    v.row_ix(r, ui.Box { w: .Fill, h: .Fixed { pt: 38.0 } }) { mut v =>
+                        for q in 0u64..7u64 {
+                            let n = r * 7u64 + q
+                            if n >= lead.to_u64() && n < (lead + days).to_u64() {
+                                let d = (n - lead.to_u64()).to_u32() + 1u32
+                                v.row_ix(q, ui.Box { w: .Fixed { pt: 42.0 }, h: .Fixed { pt: 38.0 }, align: .Center, justify: .Center }) { mut v =>
+                                    v.on_click(pick(d))
+                                    v.describe_click_label("${d}")
+                                    blood_animate.base.text(mut v, "n", "${d}", 14.0, if d == picked { ui.FACE_BOLD } else { ui.FACE_MEDIUM }, if d == picked { t.accent_ink } else if q > 4u64 { t.paper_3 } else { t.paper })
+                                }
+                            } else { v.spacer("s${q}", .Fixed { pt: 42.0 }, .Fixed { pt: 38.0 }) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

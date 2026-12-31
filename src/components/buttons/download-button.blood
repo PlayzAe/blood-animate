@@ -1,0 +1,23 @@
+// @title Download button
+// @about One button that shows its own progress, then a finished state.
+// @init x=0.62
+// @demo blood_animate.ui.download_button(mut v, "get", s.x, t, Msg.Slide { x: if s.x >= 1.0 { 0.0 } else { s.x + 0.19 } })
+namespace blood_animate.ui
+
+/// `progress` runs 0 to 1: 0 is idle, 1 is complete.
+pub fn download_button<Msg>(mut v: ui.View<Msg>, id: str, progress: f32, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let w: f32 = 212.0
+    let k = v.spring("${id}.k", ui.clamp01(progress), motion.SETTLE)
+    let done = progress >= 1.0
+    let shell = v.style(ui.Style { bg: .Some(t.ink_2), border: .Some(t.line_2), border_w: 1.0, radius: 12.0, clip_children: true })
+    v.stack(id, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: 50.0 }, style: shell }) { mut v =>
+        v.on_click(move msg)
+        v.describe_click_label("Download")
+        blood_animate.base.block(mut v, "fill", w * k, 50.0, if done { t.good } else { t.accent }, 0.0)
+        v.row("in", ui.Box { w: .Fill, h: .Fill, gap: 10.0, align: .Center, justify: .Center }) { mut v =>
+            blood_animate.base.icon(mut v, if done { "ok" } else { "dl" }, if done { "check" } else { "download" }, 18.0, t.paper)
+            let label = if done { "Saved" } else if progress > 0.0 { "Downloading ${(k * 100.0).to_u32()}%" } else { "Download" }
+            blood_animate.base.text(mut v, "l", label, 15.0, ui.FACE_SEMIBOLD, t.paper)
+        }
+    }
+}

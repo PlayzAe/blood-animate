@@ -1,0 +1,27 @@
+// @title Voice orb
+// @about A living orb that swells as it listens.
+// @live
+// @demo blood_animate.ui.voice_orb(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn voice_orb<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 230.0, h: 230.0 }) { mut c, _ =>
+        let time: f32 = blood_animate.base.secs(c.t_ns)
+        let lv = 0.5 + 0.3 * std.f32.sin(time * 3.1) + 0.2 * std.f32.sin(time * 7.7)
+        for r in 0u64..3u64 {
+            let last = blood_animate.base.pt(0.0, 0.0)
+            for i in 0u64..61u64 {
+                let a = i.to_f32() / 60.0 * blood_animate.base.TAU
+                let g = 62.0 + r.to_f32() * 13.0 + std.f32.sin(a * (3.0 + r.to_f32()) + time * (2.2 - r.to_f32() * 0.6)) * (5.0 + 9.0 * lv) + std.f32.sin(a * 5.0 - time * 3.0) * 4.0 * lv
+                let q = blood_animate.base.pt(115.0 + std.f32.cos(a) * g, 115.0 + std.f32.sin(a) * g)
+                if i > 0u64 {
+                    if r == 0u64 { c.tri_solid(blood_animate.base.pt(115.0, 115.0), last, q, t.accent, 0u32) }
+                    c.line(last, q, blood_animate.base.pen(3.0, t.accent.with_alpha([1.0f32, 0.5, 0.25][r])))
+                }
+                last = q
+            }
+        }
+        blood_animate.base.paint_icon(mut c, "mic", 95.0, 95.0, 40.0, t.accent_ink)
+    }
+    v.describe_image("Voice orb")
+}

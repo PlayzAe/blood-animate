@@ -1,0 +1,33 @@
+// @title Select
+// @about A closed field that opens into its options.
+// @init open=true
+// @init i=1
+// @demo blood_animate.ui.select(mut v, "c", ["Small", "Medium", "Large", "Extra large"], s.i, s.open, t, if s.open { Msg.Close } else { Msg.Open }, { i => Msg.Pick { i } })
+namespace blood_animate.ui
+
+pub fn select<Msg>(mut v: ui.View<Msg>, id: str, rows: [str], active: u32, open: bool, t: blood_animate.theme.Tokens, move toggle: Msg, pick: |u32| -> Msg) {
+    let k = v.spring("${id}.k", if open { 1.0 } else { 0.0 }, motion.REFLOW)
+    v.col(id, ui.Box { w: .Fixed { pt: 270.0 }, style: v.style(ui.Style { clip_children: true, border: .Some(ui.Color.mix_srgb(t.ink_3, t.accent, k)), ..blood_animate.base.card(t, 14.0, 0.0) }) }) { mut v =>
+        v.row("h", ui.Box { w: .Fill, h: .Fixed { pt: 50.0 }, align: .Center, justify: .SpaceBetween, pad: ui.Insets.xy(16.0, 0.0) }) { mut v =>
+            v.on_click(move toggle)
+            v.describe_click_label("Choose a size")
+            blood_animate.base.text(mut v, "l", rows[active.to_u64()], 15.0, ui.FACE_SEMIBOLD, t.paper)
+            v.canvas("c", ui.Size { w: 18.0, h: 18.0 }) { mut c, _ =>
+                let y = 4.0 * k
+                blood_animate.base.line(mut c, 4.0, 7.0 + y * 1.0, 9.0, 12.0 - y * 1.25, 2.0, t.paper_2)
+                blood_animate.base.line(mut c, 9.0, 12.0 - y * 1.25, 14.0, 7.0 + y, 2.0, t.paper_2)
+            }
+        }
+        v.col("o", ui.Box { w: .Fill, h: .Fixed { pt: k * ((rows.len()).to_f32() * 42.0 + 8.0) }, gap: 2.0, style: v.style(ui.Style { clip_children: true, opacity: k, pad: ui.Insets.xy(6.0, 0.0) }) }) { mut v =>
+            for i in 0u64..rows.len() {
+                let on = i.to_u32() == active
+                v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 40.0 }, align: .Center, justify: .SpaceBetween, style: v.style(ui.Style { bg: .Some(if on { t.ink_3 } else { ui.Color.clear() }), hover_bg: .Some(t.ink_2), radius: 9.0, pad: ui.Insets.xy(11.0, 0.0) }) }) { mut v =>
+                    v.on_click(pick(i.to_u32()))
+                    v.describe_click_label(rows[i])
+                    blood_animate.base.text(mut v, "l", rows[i], 14.5, ui.FACE_MEDIUM, t.paper)
+                    if on { blood_animate.base.icon(mut v, "c", "check", 17.0, t.accent) }
+                }
+            }
+        }
+    }
+}

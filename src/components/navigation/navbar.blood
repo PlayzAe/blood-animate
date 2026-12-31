@@ -1,0 +1,33 @@
+// @title Navbar
+// @about A floating site header with a hover pill that follows the pointer.
+// @wide
+// @demo blood_animate.ui.navbar(mut v, "nav", "Fieldnote", ["Product", "Pricing", "Docs", "Blog"], s.i, t, .Toggle) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn navbar<Msg>(mut v: ui.View<Msg>, id: str, brand: str, links: [str], active: u32, t: blood_animate.theme.Tokens, move cta: Msg, pick: |u32| -> Msg) {
+    v.row(id, ui.Box { w: .Fixed { pt: 680.0 }, h: .Fixed { pt: 64.0 }, align: .Center, justify: .SpaceBetween, style: v.style(ui.Style { pad: ui.Insets { left: 20.0, top: 0.0, right: 10.0, bottom: 0.0 }, ..blood_animate.base.card(t, 999.0, 0.0) }) }) { mut v =>
+        v.row("brand", ui.Box { w: .Hug, gap: 9.0, align: .Center }) { mut v =>
+            blood_animate.base.block(mut v, "dot", 20.0, 20.0, t.accent, 6.0)
+            blood_animate.base.text(mut v, "l", brand, 16.0, ui.FACE_BOLD, t.paper)
+        }
+        let at = active
+        v.stack("links", ui.Box { w: .Fixed { pt: links.len().to_f32() * 86.0 }, h: .Fixed { pt: 38.0 } }) { mut v =>
+            for i in 0u64..links.len() { if blood_animate.base.hovering(mut v, "l${i}") { at = i.to_u32() } }
+            let x = v.spring("x", at.to_f32() * 86.0, motion.MORPH)
+            blood_animate.base.place(mut v, "glide", x, 0.0) { mut v =>
+                blood_animate.base.block(mut v, "b", 86.0, 38.0, t.ink_3, 999.0)
+            }
+            for i in 0u64..links.len() {
+                blood_animate.base.place(mut v, "p${i}", i.to_f32() * 86.0, 0.0) { mut v =>
+                    v.spacer("s", .Fixed { pt: 1.0 }, .Fixed { pt: 1.0 })
+                }
+            }
+            v.row("row", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                for i in 0u64..links.len() {
+                    v.button_box("l${i}", links[i], .Fixed { pt: 86.0 }, .Fill, v.style(ui.Style { bg: .Some(ui.Color.clear()), color: .Some(if i.to_u32() == active { t.paper } else { t.paper_2 }), hover_color: .Some(t.paper), font: ui.Font.aligned(13.5, ui.FACE_MEDIUM, .Center) }), pick(i.to_u32()))
+                }
+            }
+        }
+        v.button_box("cta", "Start free", .Fixed { pt: 112.0 }, .Fixed { pt: 44.0 }, v.style(ui.Style { bg: .Some(t.accent), hover_bg: .Some(ui.Color.mix_srgb(t.accent, t.paper, 0.15)), color: .Some(t.accent_ink), radius: 999.0, font: ui.Font.aligned(13.5, ui.FACE_SEMIBOLD, .Center) }), move cta)
+    }
+}

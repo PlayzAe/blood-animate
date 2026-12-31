@@ -1,0 +1,25 @@
+// @title Particle fountain
+// @about Drops thrown up and falling back.
+// @live
+// @demo blood_animate.ui.fountain(mut v, "c", s.view, t) { view => Msg.View { view } }
+namespace blood_animate.ui
+
+pub fn fountain<Msg>(mut v: ui.View<Msg>, id: str, view: blood_animate.base.View3, t: blood_animate.theme.Tokens, turn: |blood_animate.base.View3| -> Msg) {
+    v.stack(id, ui.Box { w: .Fixed { pt: 280.0 }, h: .Fixed { pt: 250.0 } }) { mut v =>
+        v.canvas("scene", ui.Size { w: 280.0, h: 250.0 }) { mut c, _ =>
+            let time: f32 = blood_animate.base.secs(c.t_ns) * view.speed
+            for i in 0u64..150u64 {
+                let r = i.to_f32()
+                let life = blood_animate.base.phase(c.t_ns, 1.9 + blood_animate.base.hash(r) * 0.5) + blood_animate.base.hash(r + 40.0)
+                let u = life - std.f32.floor(life)
+                let a = blood_animate.base.hash(r + 9.0) * blood_animate.base.TAU + view.yaw
+                let sp = 28.0 + 56.0 * blood_animate.base.hash(r + 77.0)
+                let x = 140.0 + std.f32.cos(a) * sp * u * 1.25
+                let y = 226.0 - (330.0 * u - 330.0 * u * u) * (0.65 + 0.35 * blood_animate.base.hash(r + 5.0)) + std.f32.sin(a) * sp * u * 0.22
+                blood_animate.base.disc(mut c, x, y, 3.4 * (1.0 - u * 0.6), ui.Color.mix_srgb(t.paper, t.accent, ui.clamp01(u * 1.6)).with_alpha(1.0 - u * u))
+            }
+        }
+        v.describe_image("Particle fountain")
+    }
+    blood_animate.base.orbit(mut v, view, turn)
+}

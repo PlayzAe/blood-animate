@@ -1,0 +1,33 @@
+// @title Contrast checker
+// @about Slide the background and see when text stops being readable.
+// @init x=0.2
+// @demo blood_animate.ui.contrast_checker(mut v, "c", s.x, t) { x => Msg.Slide { x } }
+namespace blood_animate.ui
+
+pub fn contrast_checker<Msg>(mut v: ui.View<Msg>, id: str, shade: f32, t: blood_animate.theme.Tokens, drag: |f32| -> Msg) {
+    let k = v.spring("${id}.k", shade, motion.SWIFT)
+    let bg = ui.Color.mix_srgb(ui.Color.from_rgb(0x141216u32, 1.0), ui.Color.from_rgb(0xFFFFFFu32, 1.0), k)
+    let ink = ui.Color.from_rgb(0xE5202Bu32, 1.0)
+    let la = bg.r * 0.2126 + bg.g * 0.7152 + bg.b * 0.0722
+    let lb = ink.r * 0.2126 + ink.g * 0.7152 + ink.b * 0.0722
+    let ratio = (std.num.max<f32>(la, lb) + 0.05) / (std.num.min<f32>(la, lb) + 0.05)
+    let ok = ratio >= 4.5
+    v.col(id, ui.Box { w: .Fixed { pt: 320.0 }, gap: 14.0 }) { mut v =>
+        v.col("p", ui.Box { w: .Fill, h: .Fixed { pt: 132.0 }, align: .Center, justify: .Center, gap: 4.0, style: v.style(ui.Style { border: .Some(t.line_2), border_w: 1.0, ..blood_animate.base.fill(bg, 20.0) }) }) { mut v =>
+            blood_animate.base.text_mid(mut v, "a", "Can you read this?", 25.0, ui.FACE_BOLD, ink)
+            blood_animate.base.text_mid(mut v, "b", "And this smaller line too", 14.5, ui.FACE_MEDIUM, ink)
+        }
+        v.row("r", ui.Box { w: .Fill, align: .Center, justify: .SpaceBetween }) { mut v =>
+            blood_animate.base.text(mut v, "n", "${ratio.to_u32()}.${((ratio - std.f32.floor(ratio)) * 10.0).to_u32()} to 1", 21.0, ui.FACE_BOLD, t.paper)
+            blood_animate.base.pill(mut v, "s", if ok { "Passes" } else { "Too faint" }, 13.5, (if ok { t.good } else { t.bad }).with_alpha(0.2), if ok { t.good } else { t.bad })
+        }
+        v.stack("s", ui.Box { w: .Fill, h: .Fixed { pt: 36.0 } }) { mut v =>
+            blood_animate.base.slide(mut v, 12.0, drag)
+            v.describe_label("Background")
+            v.canvas("t", ui.Size { w: 320.0, h: 36.0 }) { mut c, _ =>
+                for i in 0u64..30u64 { blood_animate.base.line(mut c, 12.0 + i.to_f32() * 10.2, 18.0, 13.0 + i.to_f32() * 10.2, 18.0, 10.0, ui.Color.mix_srgb(ui.Color.from_rgb(0x141216u32, 1.0), ui.Color.from_rgb(0xFFFFFFu32, 1.0), i.to_f32() / 29.0)) }
+                blood_animate.base.disc(mut c, 12.0 + 296.0 * k, 18.0, 13.0, t.accent)
+            }
+        }
+    }
+}

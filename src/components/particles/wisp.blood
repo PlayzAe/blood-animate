@@ -1,0 +1,212 @@
+// @title Wisp
+// @about A hood with nobody in it, made of fine dust. The light on it follows your pointer, and so do the eyes. Press to send a ripple through it.
+// @live
+// @wide
+// @demo blood_animate.ui.wisp(mut v, "c", s.i, s.px, s.py, s.since, t, { i => Msg.Pick { i } }, { x, y => Msg.Point { x, y } }, { ns => Msg.Since { ns } })
+namespace blood_animate.ui
+
+/// `mood` picks what the dust does, in the order of `names`. `poked` is when it was last pressed, on the view's clock.
+pub fn wisp<Msg>(mut v: ui.View<Msg>, id: str, mood: u32, px: f32, py: f32, poked: u64, t: blood_animate.theme.Tokens, choose: |u32| -> Msg, look: |f32, f32| -> Msg, poke: |u64| -> Msg) {
+    let names = ["Still", "Melt", "Storm", "Smoke", "Tide", "Moon", "Wind"]
+    // No bounce anywhere: dust should drift into place, never spring.
+    let slow = motion.Token { enter: motion.Spring { duration: 1.5, bounce: 0.0 }, exit: motion.Spring { duration: 1.5, bounce: 0.0 } }
+    let calm = motion.Token { enter: motion.Spring { duration: 0.7, bounce: 0.0 }, exit: motion.Spring { duration: 0.7, bounce: 0.0 } }
+    let mx = v.spring("${id}.x", px, calm)
+    let my = v.spring("${id}.y", py, calm)
+    let here = v.spring("${id}.h", if px == 0.5 && py == 0.5 { 0.0 } else { 1.0 }, slow)
+    let w: [f32; 7] = [0.0; 7]
+    for m in 0u64..7u64 { w[m] = ui.clamp01(v.spring("${id}.m${m}", if m.to_u32() == mood { 1.0 } else { 0.0 }, slow)) }
+    let since = if poked > 0u64 && v.now_ns > poked { blood_animate.base.secs(v.now_ns - poked) } else { 99.0 }
+    let time = blood_animate.base.secs(v.now_ns)
+    let sky = Weather { w, time, yaw: (mx - 0.5) * 0.7, lean: mx - 0.5 }
+    v.col(id, ui.Box { w: .Fixed { pt: 640.0 }, gap: 10.0, align: .Center }) { mut v =>
+        v.stack("body", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 420.0 } }) { mut v =>
+            v.on_click(poke(v.now_ns))
+            v.describe_click_label("Send a ripple through it")
+            for part in 0u64..16u64 {
+                v.canvas("p${part}", ui.Size { w: 640.0, h: 420.0 }) { mut c, _ =>
+                    // The light stands where the pointer is, a little in front.
+                    let lx = (mx - 0.5) * 2.0 - 0.35 * (1.0 - here)
+                    let ly = (my - 0.5) * 1.6 - 0.35 * (1.0 - here)
+                    for i in part * 250u64..part * 250u64 + 250u64 {
+                        let g = sky.grain(i)
+                        let x = 320.0 + g.at.x * 196.0 * (1.0 + g.at.z * 0.12)
+                        let y = 226.0 + g.at.y * 196.0 * (1.0 + g.at.z * 0.12)
+                        let dx = x - mx * 640.0
+                        let dy = y - my * 420.0
+                        let far = std.f32.sqrt(dx * dx + dy * dy) + 1.0
+                        // A gentle parting round the pointer, and one ring that travels out from a press.
+                        let part_way = 20.0 * here * std.f32.exp(0.0 - far * far * 0.00028)
+                        let crest = std.f32.exp(0.0 - std.f32.pow((far - since * 330.0) * 0.022, 2.0)) * std.f32.exp(0.0 - since * 1.5)
+                        let push = part_way + crest * 20.0
+                        let rim = std.f32.pow(1.0 - ui.clamp01(g.face.z), 2.4)
+                        let glow = ui.clamp01(g.face.x * lx * 0.75 + g.face.y * ly * 0.75 + g.face.z * 0.24)
+                        let lit = ui.clamp01(0.1 + 0.8 * rim + 1.15 * glow * glow + g.heat + crest * 0.8)
+                        blood_animate.base.disc(mut c, x + dx / far * push, y + dy / far * push, 1.0 + 0.6 * lit, ui.Color.mix_srgb(t.accent, t.paper, ui.clamp01(lit * 1.15 - 0.2)).with_alpha(ui.clamp01(0.24 + lit) * g.seen))
+                    }
+                }
+            }
+            v.canvas("eyes", ui.Size { w: 640.0, h: 420.0 }) { mut c, _ =>
+                // A blink every few seconds. As a moon, they are shut.
+                let b = blood_animate.base.phase(c.t_ns, 4.7)
+                let open = ui.clamp01(1.0 - w[5] * 1.6) * (1.0 - 0.94 * blood_animate.base.ease(0.0, 0.018, b) * (1.0 - blood_animate.base.ease(0.022, 0.05, b)))
+                for e in 0u64..2u64 {
+                    let side: f32 = if e == 0u64 { -1.0 } else { 1.0 }
+                    let x = 320.0 + side * 19.0 + (mx - 0.5) * 34.0 * (1.0 - w[1] * 0.4)
+                    let y = 226.0 - 86.0 + (my - 0.5) * 16.0 + std.f32.sin(time * 1.1) * 1.5 + w[1] * (150.0 + 52.0 * std.f32.sin(time * 0.6))
+                    for k in 0u64..16u64 { blood_animate.base.disc(mut c, x, y, 4.0 + k.to_f32() * 2.3, t.accent.with_alpha((0.085 - k.to_f32() * 0.005) * open)) }
+                    blood_animate.base.line(mut c, x - 4.4, y - side * 1.7, x + 4.4, y + side * 1.7, 3.6 * open + 0.4, ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0.82).with_alpha(ui.clamp01(open * 1.4)))
+                }
+            }
+            blood_animate.base.follow(mut v, 640.0, 420.0, look)
+            v.describe_image("A hooded figure made of dust: ${names[mood.to_u64()]}")
+        }
+        v.row("moods", ui.Box { w: .Hug, gap: 3.0, style: v.style(ui.Style { pad: ui.Insets.all(4.0), ..blood_animate.base.fill(t.ink_2, 15.0) }) }) { mut v =>
+            for i in 0u64..7u64 {
+                let on = i.to_u32() == mood
+                v.row_ix(i, ui.Box { w: .Hug, h: .Fixed { pt: 38.0 }, align: .Center, style: v.style(ui.Style { bg: .Some(if on { t.accent } else { ui.Color.clear() }), hover_bg: .Some(if on { t.accent } else { t.ink_3 }), radius: 12.0, pad: ui.Insets.xy(16.0, 0.0) }) }) { mut v =>
+                    v.on_click(choose(i.to_u32()))
+                    v.describe_click_label(names[i])
+                    blood_animate.base.text(mut v, "t", names[i], 14.5, ui.FACE_SEMIBOLD, if on { t.accent_ink } else { t.paper_2 })
+                }
+            }
+        }
+    }
+}
+
+/// How strongly each mood holds, the time, and which way the hood is turned.
+priv struct Weather { w: [f32; 7], time: f32, yaw: f32, lean: f32 }
+
+/// One grain: where it is, which way the cloth under it faces, its own glow, and how visible it is.
+priv struct Grain { at: blood_animate.base.P3, face: blood_animate.base.P3, heat: f32, seen: f32 }
+
+/// Half the width of the cloth at height `y`, from the peak of the hood at -0.98 to the hem at 1.
+priv fn cloth(y: f32) -> f32 {
+    let u = ui.clamp01((y + 0.98) / 0.46)
+    let hood = 0.4 * std.f32.pow(u * (2.0 - u), 0.66) * (1.0 - 0.36 * blood_animate.base.ease(-0.5, -0.06, y))
+    let cloak = 1.0 * (1.0 - std.f32.pow(1.0 - ui.clamp01((y + 0.2) / 1.2), 2.3))
+    // Whichever is wider, with the crease between them rounded off.
+    let gap = ui.clamp01(1.0 - (hood - cloak).abs() / 0.16)
+    (if hood > cloak { hood } else { cloak }) + gap * gap * 0.04
+}
+
+priv fn Weather.grain(s: Weather, i: u64) -> Grain {
+    let time = s.time
+    // Two numbers that never clump (the plastic ratio), then one that is plain noise.
+    let n = i.to_f32()
+    let u = n * 0.7548777 + 0.5
+    let q = n * 0.5698403 + 0.5
+    let r = blood_animate.base.hash(n * 1.37 + 3.0)
+    let r2 = blood_animate.base.hash(n * 2.11 + 7.0)
+    // Nudged off the grid, or the eye finds rows in it.
+    let u = ui.clamp01(u - std.f32.floor(u) + (r - 0.5) * 0.012)
+    let q = ui.clamp01(q - std.f32.floor(q) + (r2 - 0.5) * 0.016)
+    let y = if u < 0.4 { -0.98 + 0.9 * std.f32.pow(u / 0.4, 0.82) } else { -0.08 + 1.08 * std.f32.pow((u - 0.4) / 0.6, 0.72) }
+    // A little more than the half you can see, so turning it never bares an edge.
+    let a = q * (blood_animate.base.PI + 0.7) - 0.35
+    let low = blood_animate.base.ease(-0.1, 0.5, y)
+    let wide = cloth(y)
+    let slope = (cloth(y + 0.03) - wide) / 0.03
+    // Folds hang from the shoulders and sway.
+    let fold = a * 9.0 + std.f32.sin(y * 2.6 - time * 0.7) * 0.7
+    let deep = blood_animate.base.lerp(wide * 0.92, 0.42, low) + std.f32.sin(fold) * 0.045 * low
+    let ca = std.f32.cos(a)
+    let sa = std.f32.sin(a)
+    let breath = 1.0 + 0.012 * std.f32.sin(time * 1.2)
+    let p = blood_animate.base.p3(ca * wide * breath, y + 0.008 * std.f32.sin(time * 1.2), sa * deep)
+    let f = blood_animate.base.p3(ca * deep + std.f32.cos(fold) * 0.26 * low, 0.0 - slope * deep * 0.55, sa * wide)
+    let len = 1.0 / (std.f32.sqrt(f.x * f.x + f.y * f.y + f.z * f.z) + 0.0001)
+    f = f.grow(len)
+    let heat: f32 = 0.0
+    // The opening of the hood: grains that would cover it gather on its edge instead.
+    if sa > 0.0 && y < 0.0 {
+        let ox = p.x / 0.225
+        let oy = (y + 0.45) / 0.33
+        let d = std.f32.sqrt(ox * ox + oy * oy) + 0.0001
+        if d < 1.0 {
+            let to = 1.0 + 0.13 * r * r
+            p = blood_animate.base.p3(p.x / d * to, -0.45 + (y + 0.45) / d * to, p.z * 0.96)
+            heat = 0.62 * (1.0 - r)
+        }
+    }
+    p = p.turn(s.yaw, 0.0)
+    f = f.turn(s.yaw, 0.0)
+    let seen = blood_animate.base.ease(-0.25, 0.05, f.z) * (1.0 - blood_animate.base.ease(0.45, 0.98, y))
+
+    // Each grain sets off at its own moment, so a change runs through him as a wave of dust.
+    let melt = blood_animate.base.ease(r * 0.45, r * 0.45 + 0.55, s.w[1])
+    let storm = blood_animate.base.ease(r * 0.45, r * 0.45 + 0.55, s.w[2])
+    let smoke = blood_animate.base.ease(r * 0.45, r * 0.45 + 0.55, s.w[3])
+    let moon = blood_animate.base.ease(r * 0.45, r * 0.45 + 0.55, s.w[5])
+    if melt > 0.001 {
+        // He runs down like wax, lowest first, into a pool that heaves as if he might get up.
+        let wave = 0.76 + 0.24 * std.f32.sin(time * 0.6)
+        let k = blood_animate.base.ease(0.0, 1.0, wave * 1.7 - (0.95 - y) * 0.22 - r * 0.26) * melt
+        let ang = r2 * blood_animate.base.TAU
+        let out = 0.2 + 0.95 * std.f32.sqrt(q)
+        let ripple = std.f32.sin(out * 17.0 - time * 3.0) * 0.012
+        let drip = std.f32.sin(k * blood_animate.base.PI) * 0.12 * std.f32.sin(a * 14.0)
+        p = blood_animate.base.p3(blood_animate.base.lerp(p.x, std.f32.cos(ang) * out, k * k), blood_animate.base.lerp(p.y, 0.8 + std.f32.sin(ang) * out * 0.17 + ripple, k) + drip, blood_animate.base.lerp(p.z, std.f32.sin(ang) * 0.4, k))
+        f = blood_animate.base.p3(f.x * (1.0 - k), blood_animate.base.lerp(f.y, -0.6, k), blood_animate.base.lerp(f.z, 0.5, k))
+        seen = blood_animate.base.lerp(seen, 0.95 - 0.5 * q, k)
+        heat += 0.2 * k * ui.clamp01(std.f32.sin(out * 17.0 - time * 3.0))
+    }
+    if storm > 0.001 {
+        let high = u
+        let spin = q * blood_animate.base.TAU + time * (1.5 + 1.7 * (1.0 - high)) + r2 * 0.5
+        let out = 0.1 + 0.95 * std.f32.pow(high, 1.5) + 0.05 * std.f32.sin(high * 15.0 - time * 2.4) + r2 * 0.05
+        let sway = std.f32.sin(time * 0.8 + high * 2.4) * 0.16 * high + s.lean * 0.5 * high
+        p = blood_animate.base.p3(blood_animate.base.lerp(p.x, std.f32.cos(spin) * out + sway, storm), blood_animate.base.lerp(p.y, 0.92 - high * 1.8 + std.f32.sin(spin) * out * 0.16, storm), blood_animate.base.lerp(p.z, std.f32.sin(spin) * out * 0.6, storm))
+        f = blood_animate.base.p3(blood_animate.base.lerp(f.x, std.f32.cos(spin), storm), f.y * (1.0 - storm), blood_animate.base.lerp(f.z, 0.55 + 0.45 * std.f32.sin(spin), storm))
+        seen = blood_animate.base.lerp(seen, 0.35 + 0.6 * ui.clamp01(0.5 + 0.5 * std.f32.sin(spin)), storm)
+        heat += storm * 0.3 * std.f32.pow(0.5 + 0.5 * std.f32.sin(spin * 2.0 - high * 11.0), 3.0)
+    }
+    if smoke > 0.001 && r2 < 0.55 {
+        // Half of him keeps leaving upward, and keeps being replaced.
+        let trip = time * (0.13 + 0.1 * r) + r * 9.0
+        let k = trip - std.f32.floor(trip)
+        let rise = k * k * (0.5 + 0.9 * r) * smoke
+        p.x += (std.f32.sin(p.y * 3.0 + time * 0.9 + rise * 4.0) * 0.26 + s.lean * 0.7) * rise
+        p.y -= rise * 1.15
+        seen *= 1.0 - k * k * smoke
+        heat += 0.35 * smoke * k * (1.0 - k)
+    }
+    if s.w[4] > 0.001 {
+        // Light stands in him like water in a jar, and tips toward the pointer.
+        let level = -0.12 + 0.34 * std.f32.sin(time * 0.55) - p.x * s.lean * 0.9 + 0.035 * std.f32.sin(p.x * 7.0 + time * 2.6) + 0.02 * std.f32.sin(p.x * 13.0 - time * 1.9)
+        let under = blood_animate.base.ease(-0.015, 0.015, p.y - level)
+        let line = std.f32.exp(0.0 - std.f32.pow((p.y - level) * 26.0, 2.0))
+        heat = blood_animate.base.lerp(heat, heat * 0.4 + under * (0.3 + 0.16 * std.f32.sin(p.x * 9.0 + p.y * 12.0 + time * 2.0)) + line * 0.9, s.w[4])
+    }
+    if moon > 0.001 {
+        let b = blood_animate.base.on_sphere(i, 4000u64).turn(time * 0.22 + s.yaw, 0.28)
+        // Craters: shallow bowls, darker inside and bright along one lip.
+        let c = blood_animate.base.on_sphere(i, 4000u64)
+        let pit: f32 = 0.0
+        for k in 0u64..5u64 {
+            let m = blood_animate.base.on_sphere(k * 7u64 + 2u64, 37u64)
+            let d = 1.0 - (c.x * m.x + c.y * m.y + c.z * m.z)
+            pit += std.f32.exp(0.0 - std.f32.pow((d - 0.05) * 42.0, 2.0)) * 0.5 - 0.25 * blood_animate.base.ease(0.05, 0.02, d)
+        }
+        p = blood_animate.base.p3(blood_animate.base.lerp(p.x, b.x * 0.68, moon), blood_animate.base.lerp(p.y, b.y * 0.68 - 0.16, moon), blood_animate.base.lerp(p.z, b.z * 0.68, moon))
+        f = blood_animate.base.p3(blood_animate.base.lerp(f.x, b.x, moon), blood_animate.base.lerp(f.y, b.y, moon), blood_animate.base.lerp(f.z, b.z, moon))
+        seen = blood_animate.base.lerp(seen, blood_animate.base.ease(-0.1, 0.1, b.z), moon)
+        heat = blood_animate.base.lerp(heat, 0.05 + pit * ui.clamp01(b.z), moon)
+    }
+    if s.w[6] > 0.001 {
+        // The wind takes the hem first and tears some grains clean off the edge.
+        let gust = 0.6 + 0.4 * std.f32.sin(time * 0.9) + 0.2 * std.f32.sin(time * 2.3)
+        let give = blood_animate.base.ease(-0.75, 0.9, p.y) * s.w[6] * gust
+        p.x += give * (0.34 + 0.1 * std.f32.sin(p.y * 7.0 - time * 5.0 + p.x * 3.0))
+        p.y += give * 0.06 * std.f32.sin(p.x * 8.0 - time * 6.0)
+        if r2 < 0.24 {
+            let trip = time * (0.3 + 0.2 * r) + r * 7.0
+            let k = trip - std.f32.floor(trip)
+            p.x += k * k * 1.5 * s.w[6]
+            p.y -= k * (0.12 + 0.12 * std.f32.sin(time * 1.7 + r * 20.0)) * s.w[6]
+            seen *= 1.0 - k * s.w[6]
+            heat += 0.3 * s.w[6] * k * (1.0 - k)
+        }
+    }
+    Grain { at: p, face: f, heat, seen: ui.clamp01(seen) }
+}

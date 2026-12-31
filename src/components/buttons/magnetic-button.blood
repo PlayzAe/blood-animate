@@ -1,0 +1,24 @@
+// @title Magnetic button
+// @about Lifts and swells toward the pointer on a spring, then settles back.
+// @demo blood_animate.ui.magnetic_button(mut v, "go", "Get started", t, .Toggle)
+namespace blood_animate.ui
+
+pub fn magnetic_button<Msg>(mut v: ui.View<Msg>, id: str, label: str, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let over = blood_animate.base.hovering(mut v, id)
+    let k = v.spring("${id}.k", if over { 1.0 } else { 0.0 }, motion.MORPH)
+    let style = v.style(ui.Style {
+        bg: .Some(t.accent)
+        radius: 999.0
+        pad: ui.Insets.xy(26.0, 14.0)
+        scale: 1.0 + 0.07 * k
+        shadow_blur: 10.0 + 26.0 * k
+        shadow_dy: 4.0 + 12.0 * k
+        shadow_alpha: 0.2 + 0.2 * k
+    })
+    v.row(id, ui.Box { w: .Hug, gap: 8.0 + 5.0 * k, align: .Center, style }) { mut v =>
+        v.on_click(move msg)
+        v.describe_click_label(label)
+        blood_animate.base.text(mut v, "label", label, 15.0, ui.FACE_SEMIBOLD, t.accent_ink)
+        blood_animate.base.icon(mut v, "arrow", "arrow-right", 16.0, t.accent_ink)
+    }
+}

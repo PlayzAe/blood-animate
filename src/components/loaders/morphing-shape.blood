@@ -1,0 +1,33 @@
+// @title Morphing shape
+// @about A blob easing between triangle, square and circle.
+// @live
+// @small
+// @demo blood_animate.ui.morphing_shape(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn morphing_shape<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 100.0, h: 100.0 }) { mut c, _ =>
+        let time: f32 = blood_animate.base.secs(c.t_ns)
+        let k = blood_animate.base.phase(c.t_ns, 4.5) * 3.0
+        let i0 = k.to_u64() % 3u64
+        let u = blood_animate.base.ease(0.25, 0.75, k - std.f32.floor(k))
+        let sides: [f32; 3] = [3.0, 4.0, 40.0]
+        let turn = time * 0.8
+        let prev = blood_animate.base.pt(0.0, 0.0)
+        for i in 0u64..61u64 {
+            let a = i.to_f32() / 60.0 * blood_animate.base.TAU
+            let rad: [f32; 2] = [38.0, 38.0]
+            for n in 0u64..2u64 {
+                let s = sides[(i0 + n) % 3u64]
+                let seg = blood_animate.base.TAU / s
+                let g = a - seg * std.f32.floor(a / seg) - seg * 0.5
+                rad[n] = 38.0 * std.f32.cos(seg * 0.5) / std.f32.cos(g)
+            }
+            let r = blood_animate.base.lerp(rad[0], rad[1], u)
+            let q = blood_animate.base.pt(50.0 + std.f32.cos(a + turn) * r, 50.0 + std.f32.sin(a + turn) * r)
+            if i > 0u64 { c.tri_solid(blood_animate.base.pt(50.0, 50.0), prev, q, t.accent, 0u32) }
+            prev = q
+        }
+    }
+    v.describe_image("Morphing shape")
+}

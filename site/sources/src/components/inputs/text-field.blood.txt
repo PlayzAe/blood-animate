@@ -1,0 +1,22 @@
+// @title Text field
+// @about The label lifts away, the line draws across and the tick appears when it looks like an email.
+// @demo blood_animate.ui.text_field(mut v, "c", "Email address", s.text, t) { move text => Msg.Type { text } }
+namespace blood_animate.ui
+
+pub fn text_field<Msg>(mut v: ui.View<Msg>, id: str, label: str, value: str, t: blood_animate.theme.Tokens, edit: |move str| -> Msg) {
+    let k = v.spring("${id}.k", if value.is_empty() { 0.0 } else { 1.0 }, motion.SETTLE)
+    let good = value.contains("@") && value.contains(".") && !value.ends_with(".")
+    let g = v.spring("${id}.g", if good { 1.0 } else { 0.0 }, motion.POP)
+    let line = v.spring("${id}.n", ui.clamp01((value.len()).to_f32() / 16.0), motion.SETTLE)
+    let ink = ui.Color.mix_srgb(t.accent, t.good, g)
+    v.stack(id, ui.Box { w: .Fixed { pt: 360.0 }, h: .Fixed { pt: 68.0 }, style: v.style(ui.Style { bg: .Some(t.ink_1), hover_bg: .Some(t.ink_2), border: .Some(ui.Color.mix_srgb(t.ink_3, ink, k)), border_w: 1.5, radius: 17.0, clip_children: true }) }) { mut v =>
+        blood_animate.base.place(mut v, "l", 20.0, 23.0 - 12.0 * k) { mut v => blood_animate.base.text(mut v, "t", label, 16.0 - 3.5 * k, ui.FACE_MEDIUM, ui.Color.mix_srgb(t.paper_3, ink, k)) }
+        blood_animate.base.place(mut v, "f", 10.0, 15.0 + 11.0 * k) { mut v =>
+            v.field("i", "", value, ui.FieldSpec { w: .Fixed { pt: 296.0 }, h: .Fixed { pt: 37.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), color: .Some(t.paper), font: ui.Font.sized(16.5, ui.FACE_MEDIUM), pad: ui.Insets.xy(10.0, 0.0) }) }, edit)
+        }
+        blood_animate.base.place(mut v, "n", 0.0, 65.0) { mut v => blood_animate.base.block(mut v, "b", 360.0 * line, 3.0, ink, 0.0) }
+        blood_animate.base.place(mut v, "g", 316.0, 21.0) { mut v =>
+            v.row("c", ui.Box { w: .Fixed { pt: 26.0 }, h: .Fixed { pt: 26.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(t.good), radius: 99.0, scale: g, opacity: ui.clamp01(g) }) }) { mut v => blood_animate.base.icon(mut v, "i", "check", 15.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0)) }
+        }
+    }
+}

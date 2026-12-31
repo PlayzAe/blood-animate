@@ -1,0 +1,31 @@
+// @title Pull quote
+// @about A quotation with an oversized mark and a source.
+// @init on=true
+// @demo blood_animate.ui.quote_block(mut v, "c", "Make it work, then make it move.", "Rae Okafor", "Product designer", s.on, t)
+namespace blood_animate.ui
+
+pub fn quote_block<Msg>(mut v: ui.View<Msg>, id: str, quote: str, name: str, role: str, shown: bool, t: blood_animate.theme.Tokens) {
+    let grow = v.spring("${id}.enter", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.col(id, ui.Box { w: .Fixed { pt: 360.0 }, gap: 16.0 }) { mut v =>
+        v.canvas("mark", ui.Size { w: 60.0, h: 34.0 }) { mut c, _ =>
+            for i in 0u64..2u64 {
+                let x = i.to_f32() * 30.0
+                blood_animate.base.disc(mut c, x + 11.0, 23.0, 10.5, t.accent)
+                c.quad_bezier(blood_animate.base.pt(x + 3.0, 22.0), blood_animate.base.pt(x + 2.0, 6.0), blood_animate.base.pt(x + 17.0, 3.0), blood_animate.base.pen(5.0, t.accent))
+            }
+        }
+        let ls = blood_animate.base.letters(quote)
+        let s: str = ""
+        for i in 0u64..ls.len() { if i.to_f32() < grow * 1.15 * (ls.len()).to_f32() { s.push(ls[i]) } }
+        v.col("qq", ui.Box { w: .Fill, h: .Fixed { pt: 70.0 } }) { mut v =>
+            if s.len() > 0u64 { blood_animate.base.text(mut v, "q", s, 27.0, ui.FACE_SEMIBOLD, t.paper) }
+        }
+        v.row("by", ui.Box { w: .Hug, gap: 11.0, align: .Center, style: v.style(ui.Style { opacity: blood_animate.base.ease(0.7, 1.0, grow) }) }) { mut v =>
+            blood_animate.base.avatar(mut v, "a", "RO", 38.0, t.ink_3, t.paper)
+            v.col("n", ui.Box { w: .Hug }) { mut v =>
+                blood_animate.base.text(mut v, "a", name, 14.0, ui.FACE_SEMIBOLD, t.paper)
+                blood_animate.base.text(mut v, "b", role, 13.0, ui.FACE_REGULAR, t.paper_2)
+            }
+        }
+    }
+}

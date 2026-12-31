@@ -1,0 +1,22 @@
+// @title Highlighter
+// @about A marker stroke drawn behind the words that matter.
+// @init on=true
+// @demo blood_animate.ui.highlight_text(mut v, "c", "We shipped", "forty fixes", "this week", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn highlight_text<Msg>(mut v: ui.View<Msg>, id: str, before: str, mark: str, after: str, shown: bool, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let k = v.spring("${id}.k", if shown { 1.0 } else { 0.0 }, motion.DRIFT)
+    let w = (blood_animate.base.letters(mark).len()).to_f32() * 12.6 + 16.0
+    v.row(id, ui.Box { w: .Hug, h: .Fixed { pt: 48.0 }, gap: 9.0, align: .Center }) { mut v =>
+        v.on_click(move msg)
+        v.describe_click_label("Replay")
+        blood_animate.base.text(mut v, "a", before, 24.0, ui.FACE_SEMIBOLD, t.paper)
+        v.stack("m", ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: 40.0 } }) { mut v =>
+            blood_animate.base.block(mut v, "ink", w * k, 40.0, t.accent, 8.0)
+            v.row("t", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                blood_animate.base.text(mut v, "b", mark, 24.0, ui.FACE_SEMIBOLD, ui.Color.mix_srgb(t.paper, t.accent_ink, k))
+            }
+        }
+        blood_animate.base.text(mut v, "c", after, 24.0, ui.FACE_SEMIBOLD, t.paper)
+    }
+}

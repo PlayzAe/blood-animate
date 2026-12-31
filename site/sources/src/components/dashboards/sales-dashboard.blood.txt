@@ -1,0 +1,75 @@
+// @title Sales dashboard
+// @about Revenue, orders and a live chart in one panel.
+// @wide
+// @init on=true
+// @demo blood_animate.ui.sales_dashboard(mut v, "c", s.on, s.i, t, .Toggle, { i => Msg.Pick { i } })
+namespace blood_animate.ui
+
+pub fn sales_dashboard<Msg>(mut v: ui.View<Msg>, id: str, shown: bool, day: u32, t: blood_animate.theme.Tokens, move replay: Msg, pick: |u32| -> Msg) {
+    let grow = v.spring("${id}.g", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    let week: [f32; 7] = [0.42, 0.6, 0.5, 0.78, 0.94, 0.7, 0.55]
+    v.col(id, ui.Box { w: .Fixed { pt: 700.0 }, h: .Fixed { pt: 490.0 }, gap: 12.0, style: v.style(ui.Style { bg: .Some(t.ink_2), radius: 24.0, pad: ui.Insets.all(16.0) }) }) { mut v =>
+        v.row("h", ui.Box { w: .Fill, h: .Fixed { pt: 38.0 }, align: .Center, justify: .SpaceBetween }) { mut v =>
+            blood_animate.base.text(mut v, "t", "This week", 23.0, ui.FACE_BOLD, t.paper)
+            blood_animate.base.action(mut v, "r", "Refresh", false, t, move replay)
+        }
+        v.row("k", ui.Box { w: .Fill, gap: 12.0 }) { mut v =>
+            for i in 0u64..4u64 {
+                let (name, val, unit, d) = [("Revenue", 48.3f32, "k", 12.0f32), ("Orders", 384.0, "", 4.0), ("Visitors", 9.1, "k", -3.0), ("Conversion", 4.2, "%", 0.6)][i]
+                let hot = i == 0u64
+                let ink = if hot { t.accent_ink } else { t.paper }
+                v.col_ix(i, ui.Box { w: .Fill, gap: 4.0, style: v.style(blood_animate.base.arrive(grow, i, 6u64, ui.Style { pad: ui.Insets.all(15.0), ..blood_animate.base.fill(if hot { t.accent } else { t.ink_1 }, 16.0) })) }) { mut v =>
+                    blood_animate.base.text(mut v, "n", name, 13.0, ui.FACE_MEDIUM, if hot { t.accent_ink } else { t.paper_2 })
+                    let q = val * blood_animate.base.stagger(grow, i, 6u64)
+                    blood_animate.base.text(mut v, "v", if val > 100.0 { "${q.to_u32()}${unit}" } else { "${q.to_u32()}.${((q - std.f32.floor(q)) * 10.0).to_u32()}${unit}" }, 28.0, ui.FACE_BOLD, ink)
+                    blood_animate.base.text(mut v, "d", "${if d > 0.0 { "+" } else { "" }}${d}% on last week", 12.0, ui.FACE_MEDIUM, if hot { t.accent_ink } else if d > 0.0 { t.good } else { t.bad })
+                }
+            }
+        }
+        v.row("m", ui.Box { w: .Fill, h: .Fill, gap: 12.0 }) { mut v =>
+            v.col("chart", ui.Box { w: .Fixed { pt: 430.0 }, h: .Fill, justify: .SpaceBetween, style: v.style(ui.Style { pad: ui.Insets.all(16.0), ..blood_animate.base.fill(t.ink_1, 16.0) }) }) { mut v =>
+                v.row("a", ui.Box { w: .Fill, align: .Center, justify: .SpaceBetween }) { mut v =>
+                    blood_animate.base.text(mut v, "t", "Revenue by day", 14.5, ui.FACE_SEMIBOLD, t.paper)
+                    blood_animate.base.text(mut v, "v", "$$${(week[day.to_u64() % 7u64] * 9800.0).to_u32()}", 14.5, ui.FACE_SEMIBOLD, t.accent)
+                }
+                v.row("b", ui.Box { w: .Fill, h: .Fixed { pt: 214.0 }, align: .Center, justify: .SpaceBetween }) { mut v =>
+                    for i in 0u64..7u64 {
+                        let on = i.to_u32() == day
+                        let k = v.spring("s${i}", if on { 1.0 } else { 0.0 }, motion.POP)
+                        v.col_ix(i, ui.Box { w: .Fixed { pt: 44.0 }, h: .Fill, gap: 7.0, align: .Center, justify: .End }) { mut v =>
+                            v.on_click(pick(i.to_u32()))
+                            v.describe_click_label("Day ${i + 1u64}")
+                            blood_animate.base.block(mut v, "b", 34.0 + 6.0 * k, 176.0 * week[i] * blood_animate.base.stagger(grow, i + 1u64, 9u64) + 4.0, ui.Color.mix_srgb(t.ink_3, t.accent, k), 10.0)
+                            blood_animate.base.text(mut v, "l", ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"][i], 12.5, ui.FACE_MEDIUM, if on { t.paper } else { t.paper_3 })
+                        }
+                    }
+                }
+            }
+            v.col("side", ui.Box { w: .Fill, h: .Fill, gap: 12.0 }) { mut v =>
+                v.col("goal", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(t.ink_1, 16.0)) }) { mut v =>
+                    v.stack("g", ui.Box { w: .Fixed { pt: 130.0 }, h: .Fixed { pt: 130.0 } }) { mut v =>
+                        v.canvas("r", ui.Size { w: 130.0, h: 130.0 }) { mut c, _ =>
+                            blood_animate.base.ring(mut c, 65.0, 65.0, 54.0, 0.0, 1.0, 13.0, t.ink_3)
+                            blood_animate.base.ring(mut c, 65.0, 65.0, 54.0, 0.0, 0.76 * grow, 13.0, t.good)
+                        }
+                        v.col("m", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                            blood_animate.base.text_mid(mut v, "n", "${(76.0 * grow).to_u32()}%", 25.0, ui.FACE_BOLD, t.paper)
+                            blood_animate.base.text_mid(mut v, "l", "of goal", 12.0, ui.FACE_MEDIUM, t.paper_2)
+                        }
+                    }
+                }
+                v.col("top", ui.Box { w: .Fill, gap: 9.0, style: v.style(ui.Style { pad: ui.Insets.all(14.0), ..blood_animate.base.fill(t.ink_1, 16.0) }) }) { mut v =>
+                    for i in 0u64..3u64 {
+                        v.row_ix(i, ui.Box { w: .Fill, align: .Center, justify: .SpaceBetween }) { mut v =>
+                            blood_animate.base.text(mut v, "a", ["Clay mug", "Linen cloth", "Oak tray"][i], 13.0, ui.FACE_MEDIUM, t.paper)
+                            v.canvas("b", ui.Size { w: 72.0, h: 8.0 }) { mut c, _ =>
+                                blood_animate.base.bar(mut c, 0.0, 0.0, 72.0, 8.0, t.ink_3)
+                                blood_animate.base.bar(mut c, 0.0, 0.0, [66.0f32, 44.0, 26.0][i] * blood_animate.base.stagger(grow, i + 3u64, 7u64), 8.0, t.accent)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,27 @@
+// @title Notched tab bar
+// @about The active icon rises into a bump in the bar.
+// @init i=2
+// @demo blood_animate.ui.notched_bar(mut v, "c", ["home", "search", "plus", "bell", "user"], s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn notched_bar<Msg>(mut v: ui.View<Msg>, id: str, icons: [str], active: u32, t: blood_animate.theme.Tokens, pick: |u32| -> Msg) {
+    let x = v.spring("${id}.x", active.to_f32() * 68.0 + 40.0, motion.MORPH)
+    v.stack(id, ui.Box { w: .Fixed { pt: 352.0 }, h: .Fixed { pt: 104.0 } }) { mut v =>
+        v.canvas("b", ui.Size { w: 352.0, h: 104.0 }) { mut c, _ =>
+            blood_animate.base.bar(mut c, 4.0, 34.0, 344.0, 66.0, t.ink_3)
+            blood_animate.base.disc(mut c, x, 40.0, 38.0, t.ink_3)
+            blood_animate.base.disc(mut c, x, 40.0, 28.0, t.accent)
+        }
+        for i in 0u64..icons.len() {
+            let on = i.to_u32() == active
+            let k = v.spring("k${i}", if on { 1.0 } else { 0.0 }, motion.MORPH)
+            blood_animate.base.place(mut v, "p${i}", 6.0 + i.to_f32() * 68.0, 34.0 - 28.0 * k) { mut v =>
+                v.row("c", ui.Box { w: .Fixed { pt: 68.0 }, h: .Fixed { pt: 66.0 }, align: .Center, justify: .Center }) { mut v =>
+                    v.on_click(pick(i.to_u32()))
+                    v.describe_click_label(icons[i])
+                    blood_animate.base.icon(mut v, "i", icons[i], 24.0, ui.Color.mix_srgb(t.paper_2, t.accent_ink, k))
+                }
+            }
+        }
+    }
+}

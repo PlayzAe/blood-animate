@@ -1,0 +1,27 @@
+// @title Coupon
+// @about A ticket with a perforated edge that tears off when used.
+// @demo blood_animate.ui.coupon(mut v, "c", "20% off", "TIDE20", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn coupon<Msg>(mut v: ui.View<Msg>, id: str, deal: str, code: str, used: bool, t: blood_animate.theme.Tokens, move use_it: Msg) {
+    let k = v.spring("${id}.k", if used { 1.0 } else { 0.0 }, motion.MORPH)
+    v.stack(id, ui.Box { w: .Fixed { pt: 370.0 }, h: .Fixed { pt: 150.0 } }) { mut v =>
+        v.on_click(move use_it)
+        v.describe_click_label("Use coupon")
+        blood_animate.base.place(mut v, "a", 10.0, 20.0) { mut v =>
+            v.col("l", ui.Box { w: .Fixed { pt: 226.0 }, h: .Fixed { pt: 110.0 }, justify: .Center, gap: 3.0, style: v.style(ui.Style { bg: .Some(t.accent), radii: .Some(ui.CornerRadii.new(18.0, 4.0, 4.0, 18.0)), pad: ui.Insets.xy(24.0, 0.0) }) }) { mut v =>
+                blood_animate.base.text(mut v, "a", deal, 34.0, ui.FACE_BOLD, t.accent_ink)
+                blood_animate.base.text(mut v, "b", "Anything ceramic, this week", 13.5, ui.FACE_MEDIUM, t.accent_ink)
+            }
+        }
+        blood_animate.base.place(mut v, "b", 238.0 + 12.0 * k, 20.0 + 9.0 * k) { mut v =>
+            v.col("r", ui.Box { w: .Fixed { pt: 108.0 }, h: .Fixed { pt: 110.0 }, align: .Center, justify: .Center, gap: 5.0, style: v.style(ui.Style { bg: .Some(ui.Color.mix_srgb(t.accent, t.ink_3, k)), radii: .Some(ui.CornerRadii.new(4.0, 18.0, 18.0, 4.0)), rotation: 9.0 * k }) }) { mut v =>
+                blood_animate.base.text(mut v, "a", if used { "Used" } else { "Code" }, 12.5, ui.FACE_MEDIUM, ui.Color.mix_srgb(t.accent_ink, t.paper_2, k))
+                blood_animate.base.text(mut v, "c", code, 17.0, ui.FACE_MONO, ui.Color.mix_srgb(t.accent_ink, t.paper, k))
+            }
+        }
+        v.canvas("holes", ui.Size { w: 370.0, h: 150.0 }) { mut c, _ =>
+            for i in 0u64..8u64 { blood_animate.base.disc(mut c, 237.0, 29.0 + i.to_f32() * 13.2, 2.8, t.ink_0) }
+        }
+    }
+}

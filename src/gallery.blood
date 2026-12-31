@@ -1,0 +1,133 @@
+// The preview app: one component at a time, driven by a small shared demo state.
+// The same code runs in the website's Wasm build and in the desktop window (`blood run`).
+namespace blood_animate.gallery
+
+pub enum Msg {
+    Toggle
+    Open
+    Close
+    Pick { i: u32 }
+    Slide { x: f32 }
+    Type { text: str }
+    Step { by: i64 }
+    Next
+    Prev
+    Frame
+    View { view: blood_animate.base.View3 }
+    Point { x: f32, y: f32 }
+    Key { code: u32 }
+    /// A real key going down or up. Codes come from `base.key_code`.
+    Press { code: u32, down: bool }
+    Hold { i: u32 }
+    Flip { i: u32 }
+    Sub { i: u32 }
+    Add { text: str }
+    Drop { i: u32 }
+    Edit { i: u32, text: str, caret: u32 }
+    Since { ns: u64 }
+    Path { path: [f32; 12], held: u32 }
+    Cube { cube: blood_animate.ui.PuzzleCube }
+    Compose { next: blood_animate.ui.Composer }
+}
+
+pub struct State {
+    pub item: u32 = 0
+    pub dark: bool = true
+    pub accent: blood_animate.theme.Accent = .Blood
+    /// The component reads the clock, so it needs a new frame every refresh.
+    pub live: bool = false
+    pub on: bool = false
+    pub open: bool = false
+    pub i: u32 = 0
+    pub x: f32 = 0.5
+    pub n: i64 = 0
+    pub text: str = ""
+    pub ticking: bool = false
+    /// Frames left before an entrance plays, so the first frame is drawn in its hidden state.
+    pub intro: u32 = 0
+    pub view: blood_animate.base.View3 = blood_animate.base.View3 {}
+    pub px: f32 = 0.5
+    pub py: f32 = 0.5
+    pub keys: [bool; 128] = [false; 128]
+    pub held: u32 = 0
+    pub j: u32 = 0
+    pub list: Vec<str> = []
+    pub caret: u32 = 0
+    pub since: u64 = 0
+    pub path: [f32; 12] = [0.0; 12]
+    pub composer: blood_animate.ui.Composer = blood_animate.ui.Composer {}
+    pub cube: blood_animate.ui.PuzzleCube = blood_animate.ui.PuzzleCube {}
+}
+
+pub fn draw(s: State, mut v: ui.View<Msg>) {
+    let t = blood_animate.theme.palette(s.accent, s.dark)
+    let bg = v.style(ui.Style { bg: .Some(t.ink_0), pad: ui.Insets.all(20.0) })
+    v.col("stage", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: bg }) { mut v =>
+        // A new key per component resets its springs when the preview changes.
+        v.col("item${s.item}", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .Center }) { mut v =>
+            blood_animate.gallery.draw_item(s, t, mut v)
+        }
+    }
+}
+
+pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+    match move msg {
+        .Toggle => {
+            s.on = !s.on
+            s.n += 1i64
+        }
+        .Open => s.open = true
+        .Close => s.open = false
+        .Pick { i } => s.i = i
+        .Slide { x } => s.x = x
+        .Type { text } => s.text = text
+        .Step { by } => s.n += by
+        .View { view } => s.view = view
+        .Point { x, y } => {
+            s.px = x
+            s.py = y
+        }
+        .Key { code } => s.i = code
+        .Press { code, down } => if code < 128u32 { s.keys[code.to_u64()] = down }
+        .Hold { i } => s.held = i
+        .Flip { i } => s.i = s.i ^ (1u32 << i)
+        .Sub { i } => s.j = i
+        .Add { text } => {
+            if !text.is_empty() { s.list.push(move text) }
+            s.text = ""
+        }
+        .Drop { i } => if i.to_u64() < s.list.len() { let _ = s.list.remove(i.to_u64()) ?? "" }
+        .Edit { i, text, caret } => {
+            if i.to_u64() < s.list.len() { s.list[i.to_u64()] = move text }
+            s.caret = caret
+        }
+        .Cube { cube } => s.cube = cube
+        .Compose { next } => s.composer = move next
+        .Since { ns } => s.since = ns
+        .Path { path, held } => {
+            s.path = path
+            s.held = held
+        }
+        .Next => step(mut s, 1u32, mut cmds)
+        .Prev => step(mut s, blood_animate.gallery.COUNT - 1u32, mut cmds)
+        .Frame => {
+            let playing = play_intro(mut s)
+            s.ticking = s.live || playing
+            if s.ticking { cmds.after(std.time.millis(16), Msg.Frame) }
+        }
+    }
+}
+
+/// Counts down to the entrance. Returns true while another frame is needed.
+pub fn play_intro(mut s: State) -> bool {
+    if s.intro == 0u32 { return false }
+    s.intro -= 1u32
+    if s.intro == 0u32 { s.on = true }
+    true
+}
+
+priv fn step(mut s: State, by: u32, mut cmds: ui.Cmds<Msg>) {
+    blood_animate.gallery.show(mut s, (s.item + by) % blood_animate.gallery.COUNT)
+    // The desktop window sleeps between events, so a live component needs its own clock.
+    if (s.live || s.intro > 0u32) && !s.ticking { cmds.send(Msg.Frame) }
+}

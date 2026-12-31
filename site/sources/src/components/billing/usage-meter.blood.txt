@@ -1,0 +1,28 @@
+// @title Usage meter
+// @about Three allowances filling up, with a warning near the limit.
+// @init on=true
+// @demo blood_animate.ui.usage_meter(mut v, "c", [("Storage", 0.92, "46 of 50 GB"), ("Seats", 0.6, "12 of 20"), ("Builds", 0.34, "340 of 1,000")], s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn usage_meter<Msg>(mut v: ui.View<Msg>, id: str, rows: [(str, f32, str)], shown: bool, t: blood_animate.theme.Tokens, move replay: Msg) {
+    let grow = v.spring("${id}.g", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.col(id, ui.Box { w: .Fixed { pt: 340.0 }, gap: 18.0, style: v.style(blood_animate.base.card(t, 18.0, 20.0)) }) { mut v =>
+        v.on_click(move replay)
+        v.describe_click_label("Replay")
+        for i in 0u64..rows.len() {
+            let (name, value, note) = rows[i]
+            let k = value * blood_animate.base.stagger(grow, i, rows.len())
+            let ink = if k > 0.85 { t.bad } else if k > 0.7 { t.warn } else { t.accent }
+            v.col_ix(i, ui.Box { w: .Fill, gap: 8.0 }) { mut v =>
+                v.row("t", ui.Box { w: .Fill, align: .Center, justify: .SpaceBetween }) { mut v =>
+                    blood_animate.base.text(mut v, "a", name, 14.5, ui.FACE_SEMIBOLD, t.paper)
+                    blood_animate.base.text(mut v, "b", note, 13.0, ui.FACE_MEDIUM, t.paper_2)
+                }
+                v.canvas("b", ui.Size { w: 300.0, h: 9.0 }) { mut c, _ =>
+                    blood_animate.base.bar(mut c, 0.0, 0.0, 300.0, 9.0, t.ink_3)
+                    blood_animate.base.bar(mut c, 0.0, 0.0, 300.0 * k, 9.0, ink)
+                }
+            }
+        }
+    }
+}

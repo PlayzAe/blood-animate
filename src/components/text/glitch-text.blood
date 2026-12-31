@@ -1,0 +1,29 @@
+// @title Glitch text
+// @about Coloured ghosts jump out of line in short bursts.
+// @live
+// @demo blood_animate.ui.glitch_text(mut v, "c", "SIGNAL LOST", t)
+namespace blood_animate.ui
+
+pub fn glitch_text<Msg>(mut v: ui.View<Msg>, id: str, text: str, t: blood_animate.theme.Tokens) {
+    let s = blood_animate.base.secs(v.now_ns)
+    let hot = blood_animate.base.hash(std.f32.floor(s * 2.4)) > 0.45
+    let j = std.f32.floor(s * 22.0)
+    let a = if hot { blood_animate.base.hash(j) * 14.0 } else { 0.0 }
+    let b = if hot { blood_animate.base.hash(j + 50.0) * 14.0 } else { 0.0 }
+    v.stack(id, ui.Box { w: .Fixed { pt: 340.0 }, h: .Fixed { pt: 80.0 }, style: v.style(ui.Style { clip_children: true }) }) { mut v =>
+        blood_animate.base.place(mut v, "r", 14.0 - a, 14.0 + b * 0.3) { mut v =>
+            blood_animate.base.text(mut v, "t", text, 42.0, ui.FACE_BOLD, t.accent)
+        }
+        blood_animate.base.place(mut v, "c", 14.0 + b, 14.0) { mut v =>
+            blood_animate.base.text(mut v, "t", text, 42.0, ui.FACE_BOLD, ui.Color.from_rgb(0x2FD0C8u32, 1.0).with_alpha(0.85))
+        }
+        blood_animate.base.place(mut v, "w", 14.0, 14.0) { mut v =>
+            blood_animate.base.text(mut v, "t", text, 42.0, ui.FACE_BOLD, t.paper)
+        }
+        if hot {
+            blood_animate.base.place(mut v, "cut", 0.0, 14.0 + blood_animate.base.hash(j + 9.0) * 40.0) { mut v =>
+                blood_animate.base.block(mut v, "b", 340.0, 4.0, t.ink_0, 0.0)
+            }
+        }
+    }
+}

@@ -1,0 +1,53 @@
+// @title Shopping cart
+// @about Change amounts and the total rolls with them.
+// @init n=2
+// @demo blood_animate.ui.cart(mut v, "c", [("Clay mug", 18.0), ("Linen cloth", 12.0)], s.n, t) { d => Msg.Step { by: if s.n + d < 0i64 { 0i64 } else { d } } }
+namespace blood_animate.ui
+
+pub fn cart<Msg>(mut v: ui.View<Msg>, id: str, rows: [(str, f32)], first: i64, t: blood_animate.theme.Tokens, change: |i64| -> Msg) {
+    let q = v.spring("${id}.q", first.to_f32(), motion.POP)
+    let inks = [t.accent, t.warn]
+    v.col(id, ui.Box { w: .Fixed { pt: 370.0 }, gap: 13.0, style: v.style(blood_animate.base.card(t, 20.0, 18.0)) }) { mut v =>
+        for i in 0u64..rows.len() {
+            let (name, price) = rows[i]
+            v.row_ix(i, ui.Box { w: .Fill, gap: 13.0, align: .Center }) { mut v =>
+                v.canvas("p", ui.Size { w: 58.0, h: 58.0 }) { mut c, _ =>
+                    blood_animate.base.bar(mut c, 0.0, 0.0, 58.0, 58.0, t.ink_3)
+                    if i == 0u64 {
+                        blood_animate.base.bar(mut c, 17.0, 20.0, 20.0, 24.0, inks[0])
+                        blood_animate.base.ring(mut c, 39.0, 31.0, 6.0, 0.0, 1.0, 3.5, inks[0])
+                    } else {
+                        blood_animate.base.quad(mut c, blood_animate.base.pt(15.0, 18.0), blood_animate.base.pt(43.0, 14.0), blood_animate.base.pt(43.0, 40.0), blood_animate.base.pt(15.0, 44.0), inks[1])
+                        blood_animate.base.line(mut c, 19.0, 26.0, 39.0, 23.0, 2.0, t.ink_3)
+                    }
+                }
+                v.col("n", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
+                    blood_animate.base.text(mut v, "a", name, 15.0, ui.FACE_SEMIBOLD, t.paper)
+                    blood_animate.base.text(mut v, "b", "$$${price.to_u32()} each", 13.0, ui.FACE_REGULAR, t.paper_2)
+                }
+                if i == 0u64 {
+                    v.row("q", ui.Box { w: .Hug, h: .Fixed { pt: 36.0 }, gap: 4.0, align: .Center, style: v.style(ui.Style { pad: ui.Insets.all(3.0), ..blood_animate.base.fill(t.ink_3, 999.0) }) }) { mut v =>
+                        v.row("m", ui.Box { w: .Fixed { pt: 30.0 }, h: .Fixed { pt: 30.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { hover_bg: .Some(t.ink_1), bg: .Some(ui.Color.clear()), radius: 999.0 }) }) { mut v =>
+                            v.on_click(change(-1i64))
+                            v.describe_click_label("One fewer")
+                            blood_animate.base.icon(mut v, "i", "minus", 14.0, t.paper)
+                        }
+                        v.row("n", ui.Box { w: .Fixed { pt: 22.0 }, justify: .Center }) { mut v =>
+                            blood_animate.base.text(mut v, "n", "${first}", 14.0, ui.FACE_SEMIBOLD, t.paper)
+                        }
+                        v.row("p", ui.Box { w: .Fixed { pt: 30.0 }, h: .Fixed { pt: 30.0 }, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(t.accent, 999.0)) }) { mut v =>
+                            v.on_click(change(1i64))
+                            v.describe_click_label("One more")
+                            blood_animate.base.icon(mut v, "i", "plus", 14.0, t.accent_ink)
+                        }
+                    }
+                } else { blood_animate.base.text(mut v, "one", "1", 14.0, ui.FACE_SEMIBOLD, t.paper_2) }
+            }
+        }
+        v.rect("hr", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: v.style(blood_animate.base.fill(t.line_2, 0.0)) })
+        v.row("t", ui.Box { w: .Fill, align: .Center, justify: .SpaceBetween }) { mut v =>
+            blood_animate.base.text(mut v, "a", "Total", 15.0, ui.FACE_MEDIUM, t.paper_2)
+            blood_animate.base.text(mut v, "b", "$$${(q * rows[0].1 + rows[1].1 + 0.5).to_u32()}", 28.0, ui.FACE_BOLD, t.paper)
+        }
+    }
+}

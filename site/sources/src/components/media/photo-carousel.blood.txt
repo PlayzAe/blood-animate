@@ -1,0 +1,40 @@
+// @title Photo carousel
+// @about Pictures slide past; the middle one stands forward.
+// @init i=1
+// @demo blood_animate.ui.photo_carousel(mut v, "c", s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn photo_carousel<Msg>(mut v: ui.View<Msg>, id: str, at: u32, t: blood_animate.theme.Tokens, go: |u32| -> Msg) {
+    let k = v.spring("${id}.k", at.to_f32(), motion.REFLOW)
+    v.col(id, ui.Box { w: .Fixed { pt: 400.0 }, gap: 14.0, align: .Center }) { mut v =>
+        v.stack("s", ui.Box { w: .Fixed { pt: 400.0 }, h: .Fixed { pt: 210.0 }, style: v.style(ui.Style { clip_children: true }) }) { mut v =>
+            v.canvas("p", ui.Size { w: 400.0, h: 210.0 }) { mut c, _ =>
+                let sky = [ui.Color.from_rgb(0xE5672Au32, 1.0), ui.Color.from_rgb(0x2F6F8Fu32, 1.0), ui.Color.from_rgb(0x5B4A7Au32, 1.0), ui.Color.from_rgb(0x2F8F62u32, 1.0)]
+                for i in [0u64, 3u64, 1u64, 2u64] {
+                    let d = i.to_f32() - k
+                    let g = 1.0 - ui.clamp01(d.abs()) * 0.22
+                    let w0 = 220.0 * g
+                    let h0 = 190.0 * g
+                    let x = 200.0 + d * 190.0 - w0 * 0.5
+                    let y = 105.0 - h0 * 0.5
+                    if x < 400.0 && x + w0 > 0.0 {
+                        blood_animate.base.rect(mut c, x, y, w0, h0, sky[i], ui.Color.mix_srgb(sky[i], ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0.55))
+                        blood_animate.base.disc(mut c, x + w0 * 0.7, y + h0 * 0.32, 17.0 * g, ui.Color.from_rgb(0xFFF3D6u32, 1.0))
+                        c.tri_solid(blood_animate.base.pt(x, y + h0), blood_animate.base.pt(x + w0 * 0.38, y + h0 * 0.45), blood_animate.base.pt(x + w0 * 0.75, y + h0), ui.Color.mix_srgb(sky[i], ui.Color.from_rgb(0x000000u32, 1.0), 0.35), 0u32)
+                        c.tri_solid(blood_animate.base.pt(x + w0 * 0.4, y + h0), blood_animate.base.pt(x + w0 * 0.74, y + h0 * 0.58), blood_animate.base.pt(x + w0, y + h0), ui.Color.mix_srgb(sky[i], ui.Color.from_rgb(0x000000u32, 1.0), 0.5), 0u32)
+                    }
+                }
+            }
+        }
+        v.row("d", ui.Box { w: .Hug, gap: 8.0 }) { mut v =>
+            for i in 0u64..4u64 {
+                let g = ui.clamp01(1.0 - (k - i.to_f32()).abs())
+                v.row_ix(i, ui.Box { w: .Fixed { pt: 14.0 + 18.0 * g }, h: .Fixed { pt: 24.0 }, align: .Center, justify: .Center }) { mut v =>
+                    v.on_click(go(i.to_u32()))
+                    v.describe_click_label("Picture ${i + 1u64}")
+                    blood_animate.base.block(mut v, "b", 9.0 + 18.0 * g, 9.0, ui.Color.mix_srgb(t.ink_3, t.accent, g), 5.0)
+                }
+            }
+        }
+    }
+}

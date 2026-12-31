@@ -1,0 +1,36 @@
+// @title Context meter
+// @about How full the window is, and with what.
+// @init on=true
+// @demo blood_animate.ui.token_meter(mut v, "c", [("Files", 0.34), ("Chat", 0.21), ("Tools", 0.12)], s.on, t)
+namespace blood_animate.ui
+
+pub fn token_meter<Msg>(mut v: ui.View<Msg>, id: str, parts: [(str, f32)], shown: bool, t: blood_animate.theme.Tokens) {
+    let grow = v.spring("${id}.enter", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.col(id, ui.Box { w: .Fixed { pt: 350.0 }, gap: 13.0, style: v.style(blood_animate.base.card(t, 16.0, 18.0)) }) { mut v =>
+        let sum: f32 = 0.0
+        for (_, x) in parts { sum += x }
+        let inks = [t.accent, t.warn, t.good]
+        v.row("t", ui.Box { w: .Fill, align: .Center, justify: .SpaceBetween }) { mut v =>
+            blood_animate.base.text(mut v, "a", "Context used", 14.0, ui.FACE_SEMIBOLD, t.paper)
+            blood_animate.base.text(mut v, "b", "${(sum * grow * 100.0 + 0.5).to_u32()}%", 14.0, ui.FACE_SEMIBOLD, t.paper_2)
+        }
+        v.canvas("b", ui.Size { w: 314.0, h: 14.0 }) { mut c, _ =>
+            blood_animate.base.rect(mut c, 0.0, 0.0, 314.0, 14.0, t.ink_3, t.ink_3)
+            let x: f32 = 0.0
+            for i in 0u64..parts.len() {
+                let (_, p) = parts[i]
+                blood_animate.base.rect(mut c, x, 0.0, (p * 314.0 - 2.0) * grow, 14.0, inks[i % 3u64], inks[i % 3u64])
+                x += p * 314.0 * grow
+            }
+        }
+        v.row("k", ui.Box { w: .Hug, gap: 18.0 }) { mut v =>
+            for i in 0u64..parts.len() {
+                let (name, _) = parts[i]
+                v.row_ix(i, ui.Box { w: .Hug, gap: 7.0, align: .Center }) { mut v =>
+                    blood_animate.base.block(mut v, "d", 10.0, 10.0, inks[i % 3u64], 3.0)
+                    blood_animate.base.text(mut v, "l", name, 13.0, ui.FACE_MEDIUM, t.paper_2)
+                }
+            }
+        }
+    }
+}

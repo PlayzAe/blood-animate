@@ -1,0 +1,30 @@
+// @title Star rating
+// @about Stars pop in turn up to the one you press.
+// @init i=3
+// @demo blood_animate.ui.star_rating(mut v, "c", s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn star_rating<Msg>(mut v: ui.View<Msg>, id: str, value: u32, t: blood_animate.theme.Tokens, rate: |u32| -> Msg) {
+    v.row(id, ui.Box { w: .Hug, gap: 4.0 }) { mut v =>
+        for i in 0u64..5u64 {
+            let on = i.to_u32() < value
+            let k = v.spring("k${i}", if on { 1.0 } else { 0.0 }, motion.MORPH)
+            v.stack_ix(i, ui.Box { w: .Fixed { pt: 54.0 }, h: .Fixed { pt: 54.0 } }) { mut v =>
+                v.on_click(rate(i.to_u32() + 1u32))
+                v.describe_click_label("${i + 1u64} stars")
+                v.canvas("s", ui.Size { w: 54.0, h: 54.0 }) { mut c, _ =>
+                    let r = 21.0 * (0.85 + 0.15 * k)
+                    let last = blood_animate.base.pt(27.0, 27.0 - r)
+                    for n in 0u64..10u64 {
+                        let g = if n % 2u64 == 0u64 { 0.42 } else { 1.0 }
+                        let a = (n + 1u64).to_f32() / 10.0 * blood_animate.base.TAU - blood_animate.base.PI * 0.5
+                        let q = blood_animate.base.pt(27.0 + std.f32.cos(a) * r * g, 27.0 + std.f32.sin(a) * r * g)
+                        c.tri_solid(blood_animate.base.pt(27.0, 27.0), last, q, ui.Color.mix_srgb(t.ink_3, t.warn, k), 0u32)
+                        c.line(last, q, blood_animate.base.pen(3.0, ui.Color.mix_srgb(t.ink_3, t.warn, k)))
+                        last = q
+                    }
+                }
+            }
+        }
+    }
+}

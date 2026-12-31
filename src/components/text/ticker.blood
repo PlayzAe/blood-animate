@@ -1,0 +1,26 @@
+// @title Stock ticker
+// @about Prices sliding past with their change.
+// @live
+// @wide
+// @demo blood_animate.ui.ticker(mut v, "c", [("ACME", "142.10", 1.8), ("NOVA", "88.42", -0.6), ("ORBT", "310.05", 3.1), ("FERN", "19.77", -2.4), ("KITE", "64.90", 0.4), ("LUMN", "205.30", 1.1)], t)
+namespace blood_animate.ui
+
+pub fn ticker<Msg>(mut v: ui.View<Msg>, id: str, rows: [(str, str, f32)], t: blood_animate.theme.Tokens) {
+    let cell: f32 = 170.0
+    let x = blood_animate.base.phase(v.now_ns, 3.2)
+    let first = (blood_animate.base.secs(v.now_ns) / 3.2).to_u64()
+    v.stack(id, ui.Box { w: .Fixed { pt: 720.0 }, h: .Fixed { pt: 64.0 }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.card(t, 14.0, 0.0) }) }) { mut v =>
+        for i in 0u64..6u64 {
+            let (name, price, d) = rows[(i + first) % rows.len()]
+            let left = i.to_f32() * cell - x * cell
+            let cut = if left < 0.0 { -left } else { 0.0 }
+            blood_animate.base.place(mut v, "c${i}", ui.nonneg_f32(left), 0.0) { mut v =>
+                v.row("r", ui.Box { w: .Fixed { pt: cell - cut }, h: .Fixed { pt: 64.0 }, gap: 8.0, align: .Center, justify: .End, style: v.style(ui.Style { clip_children: true, pad: ui.Insets { left: 0.0, top: 0.0, right: 16.0, bottom: 0.0 }, opacity: ui.clamp01(1.0 - cut / 90.0) }) }) { mut v =>
+                    blood_animate.base.text(mut v, "a", name, 13.0, ui.FACE_BOLD, t.paper_2)
+                    blood_animate.base.text(mut v, "b", price, 15.0, ui.FACE_SEMIBOLD, t.paper)
+                    blood_animate.base.text(mut v, "d", "${if d > 0.0 { "+" } else { "" }}${d}%", 13.0, ui.FACE_SEMIBOLD, if d > 0.0 { t.good } else { t.bad })
+                }
+            }
+        }
+    }
+}

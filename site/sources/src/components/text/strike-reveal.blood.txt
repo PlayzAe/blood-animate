@@ -1,0 +1,23 @@
+// @title Strike through
+// @about Crosses out the old and fades in the new.
+// @init on=true
+// @demo blood_animate.ui.strike_reveal(mut v, "c", "$49", "$29", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn strike_reveal<Msg>(mut v: ui.View<Msg>, id: str, old: str, new: str, shown: bool, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let k = v.spring("${id}.k", if shown { 1.0 } else { 0.0 }, motion.DRIFT)
+    v.row(id, ui.Box { w: .Hug, gap: 18.0, align: .Center }) { mut v =>
+        v.on_click(move msg)
+        v.describe_click_label("Replay")
+        v.stack("o", ui.Box { w: .Fixed { pt: 92.0 }, h: .Fixed { pt: 60.0 } }) { mut v =>
+            v.row("t", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                blood_animate.base.text(mut v, "l", old, 42.0, ui.FACE_SEMIBOLD, ui.Color.mix_srgb(t.paper, t.paper_3, k))
+            }
+            v.canvas("x", ui.Size { w: 92.0, h: 60.0 }) { mut c, _ =>
+                if k > 0.02 { blood_animate.base.line(mut c, 4.0, 38.0, 4.0 + 84.0 * ui.clamp01(k * 1.6), 38.0 - 16.0 * ui.clamp01(k * 1.6), 4.5, t.accent) }
+            }
+        }
+        let u = blood_animate.base.ease(0.45, 1.0, k)
+        v.text("n", new, v.style(ui.Style { color: .Some(t.paper), font: ui.Font.sized(56.0, ui.FACE_BOLD), opacity: u, scale: 0.7 + 0.3 * u }))
+    }
+}

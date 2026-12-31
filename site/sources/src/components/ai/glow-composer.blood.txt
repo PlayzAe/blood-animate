@@ -1,0 +1,46 @@
+// @title Glowing composer
+// @about Build anything. A coloured light runs round the border, faster once there is something to send.
+// @live
+// @wide
+// @demo blood_animate.ui.glow_composer(mut v, "c", s.text, s.i, t, { move text => Msg.Type { text } }, { i => Msg.Pick { i } })
+namespace blood_animate.ui
+
+pub fn glow_composer<Msg>(mut v: ui.View<Msg>, id: str, value: str, kind: u32, t: blood_animate.theme.Tokens, edit: |move str| -> Msg, choose: |u32| -> Msg) {
+    let lit = v.spring("${id}.l", if value.is_empty() { 0.0 } else { 1.0 }, motion.SETTLE)
+    let kinds = ["Website", "Mobile app", "Deck", "Game"]
+    v.stack(id, ui.Box { w: .Fixed { pt: 540.0 }, h: .Fixed { pt: 230.0 } }) { mut v =>
+        v.canvas("glow", ui.Size { w: 540.0, h: 230.0 }) { mut c, _ =>
+            let time = blood_animate.base.secs(c.t_ns) * 0.16
+            for i in 0u64..100u64 {
+                let a = i.to_f32() / 100.0
+                let g = 0.5 + 0.5 * std.f32.sin((a - time) * blood_animate.base.TAU * 2.0)
+                let p = blood_animate.base.rim(500.0, 160.0, 26.0, a)
+                let q = blood_animate.base.rim(500.0, 160.0, 26.0, a + 0.0105)
+                let ink = blood_animate.base.hue(0.92 + 0.2 * std.f32.sin(a * blood_animate.base.TAU + time * 3.0), 0.95, 0.6)
+                c.line(blood_animate.base.pt(20.0 + p.x, 20.0 + p.y), blood_animate.base.pt(20.0 + q.x, 20.0 + q.y), blood_animate.base.pen(24.0, ink.with_alpha(0.06 * g * (0.5 + lit))))
+                c.line(blood_animate.base.pt(20.0 + p.x, 20.0 + p.y), blood_animate.base.pt(20.0 + q.x, 20.0 + q.y), blood_animate.base.pen(3.0, ink.with_alpha(0.2 + 0.8 * g)))
+            }
+        }
+        blood_animate.base.place(mut v, "c", 21.0, 21.0) { mut v =>
+            v.col("c", ui.Box { w: .Fixed { pt: 498.0 }, h: .Fixed { pt: 158.0 }, style: v.style(ui.Style { pad: ui.Insets.all(13.0), ..blood_animate.base.fill(t.ink_1, 25.0) }) }) { mut v =>
+                v.field("q", "Build a ${std.text.lower(kinds[kind.to_u64()])} that", value, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 82.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), color: .Some(t.paper), font: ui.Font.sized(19.0, ui.FACE_REGULAR), pad: ui.Insets.xy(9.0, 0.0) }) }, edit)
+                v.row("r", ui.Box { w: .Fill, h: .Fixed { pt: 46.0 }, gap: 5.0, align: .Center }) { mut v =>
+                    for i in 0u64..4u64 {
+                        let on = i.to_u32() == kind
+                        v.row_ix(i, ui.Box { w: .Hug, h: .Fixed { pt: 35.0 }, align: .Center, style: v.style(ui.Style { bg: .Some(if on { t.accent.with_alpha(0.2) } else { t.ink_2 }), hover_bg: .Some(t.ink_3), radius: 99.0, pad: ui.Insets.xy(14.0, 0.0) }) }) { mut v =>
+                            v.on_click(choose(i.to_u32()))
+                            v.describe_click_label(kinds[i])
+                            blood_animate.base.text(mut v, "t", kinds[i], 13.5, ui.FACE_SEMIBOLD, if on { t.accent } else { t.paper_2 })
+                        }
+                    }
+                    v.spacer("s", .Fill, .Fixed { pt: 1.0 })
+                    v.row("go", ui.Box { w: .Fixed { pt: 42.0 }, h: .Fixed { pt: 42.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.mix_srgb(t.ink_3, t.accent, lit)), radius: 99.0 }) }) { mut v =>
+                        v.on_click(edit(""))
+                        v.describe_click_label("Build")
+                        blood_animate.base.icon(mut v, "i", "arrow-up", 19.0, ui.Color.mix_srgb(t.paper_3, t.accent_ink, lit))
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,43 @@
+// @title Tabs
+// @about Pill, underline and boxed tabs with a marker that slides between labels.
+// @demo v.col("c", ui.Box { w: .Hug, gap: 26.0, align: .Center }) { mut v =>
+// @demo     blood_animate.ui.tabs(mut v, "a", ["Overview", "Activity", "Billing"], s.i, .Pill, t) { i => Msg.Pick { i } }
+// @demo     blood_animate.ui.tabs(mut v, "b", ["Overview", "Activity", "Billing"], s.i, .Line, t) { i => Msg.Pick { i } }
+// @demo     blood_animate.ui.tabs(mut v, "c", ["Overview", "Activity", "Billing"], s.i, .Box, t) { i => Msg.Pick { i } }
+// @demo }
+namespace blood_animate.ui
+
+@derive(Copy, Eq)
+pub enum TabKind { Pill, Line, Box }
+
+pub fn tabs<Msg>(mut v: ui.View<Msg>, id: str, labels: [str], active: u32, kind: TabKind, t: blood_animate.theme.Tokens, pick: |u32| -> Msg) {
+    let tab_w: f32 = 104.0
+    let x = v.spring("${id}.x", active.to_f32() * tab_w, motion.MORPH)
+    let shell = match kind {
+        .Pill => ui.Style { bg: .Some(t.ink_1), border: .Some(t.line), border_w: 1.0, radius: 999.0, pad: ui.Insets.all(4.0) }
+        .Box => ui.Style { bg: .Some(t.ink_2), radius: 12.0, pad: ui.Insets.all(4.0) }
+        .Line => ui.Style { pad: ui.Insets.all(4.0) }
+    }
+    let radius: f32 = if kind == .Pill { 999.0 } else { 9.0 }
+    v.stack(id, ui.Box { w: .Fixed { pt: labels.len().to_f32() * tab_w + 8.0 }, h: .Fixed { pt: 44.0 }, style: v.style(shell) }) { mut v =>
+        if kind == .Line {
+            blood_animate.base.place(mut v, "base", 0.0, 34.0) { mut v =>
+                v.rect("b", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: v.style(blood_animate.base.fill(t.line_2, 0.0)) })
+            }
+            blood_animate.base.place(mut v, "glide", x + 14.0, 33.0) { mut v =>
+                blood_animate.base.block(mut v, "b", tab_w - 28.0, 3.0, t.accent, 2.0)
+            }
+        } else {
+            blood_animate.base.place(mut v, "glide", x, 0.0) { mut v =>
+                blood_animate.base.block(mut v, "b", tab_w, 36.0, if kind == .Pill { t.accent } else { t.ink_0 }, radius)
+            }
+        }
+        v.row("row", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+            for i in 0u64..labels.len() {
+                let on = i.to_u32() == active
+                let ink = if on && kind == .Pill { t.accent_ink } else if on { t.paper } else { t.paper_2 }
+                v.button_box("t${i}", labels[i], .Fixed { pt: tab_w }, .Fixed { pt: 36.0 }, v.style(ui.Style { bg: .Some(ui.Color.clear()), color: .Some(ink), font: ui.Font.aligned(13.5, ui.FACE_SEMIBOLD, .Center) }), pick(i.to_u32()))
+            }
+        }
+    }
+}

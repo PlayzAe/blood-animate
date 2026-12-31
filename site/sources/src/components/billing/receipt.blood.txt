@@ -1,0 +1,45 @@
+// @title Receipt printer
+// @about Paper feeds out line by line, then tears along a zigzag.
+// @init on=true
+// @demo blood_animate.ui.receipt(mut v, "c", [("Flat white", "3.80"), ("Rye toast", "4.50"), ("Soft eggs", "6.20")], "14.50", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn receipt<Msg>(mut v: ui.View<Msg>, id: str, rows: [(str, str)], total: str, printed: bool, t: blood_animate.theme.Tokens, move print: Msg) {
+    let k = v.spring("${id}.k", if printed { 1.0 } else { 0.0 }, motion.CAMERA)
+    let long = 206.0 * k
+    v.stack(id, ui.Box { w: .Fixed { pt: 230.0 }, h: .Fixed { pt: 290.0 } }) { mut v =>
+        v.on_click(move print)
+        v.describe_click_label("Print")
+        blood_animate.base.place(mut v, "paper", 24.0, 52.0) { mut v =>
+            v.col("p", ui.Box { w: .Fixed { pt: 182.0 }, h: .Fixed { pt: long }, justify: .End, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.from_rgb(0xF6F1E6u32, 1.0)) }) }) { mut v =>
+                v.col("in", ui.Box { w: .Fill, gap: 7.0, pad: ui.Insets.all(15.0) }) { mut v =>
+                    blood_animate.base.text_mid(mut v, "a", "LOWER DECK", 14.0, ui.FACE_BOLD, ui.Color.from_rgb(0x1D1A18u32, 1.0))
+                    for i in 0u64..rows.len() {
+                        let (n, p) = rows[i]
+                        v.row_ix(i, ui.Box { w: .Fill, align: .Center, justify: .SpaceBetween }) { mut v =>
+                            blood_animate.base.text(mut v, "n", n, 12.5, ui.FACE_MONO, ui.Color.from_rgb(0x1D1A18u32, 1.0))
+                            blood_animate.base.text(mut v, "p", p, 12.5, ui.FACE_MONO, ui.Color.from_rgb(0x1D1A18u32, 1.0))
+                        }
+                    }
+                    v.rect("hr", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: v.style(blood_animate.base.fill(ui.Color.from_rgb(0x1D1A18u32, 1.0), 0.0)) })
+                    v.row("t", ui.Box { w: .Fill, align: .Center, justify: .SpaceBetween }) { mut v =>
+                        blood_animate.base.text(mut v, "a", "Total", 14.0, ui.FACE_BOLD, ui.Color.from_rgb(0x1D1A18u32, 1.0))
+                        blood_animate.base.text(mut v, "b", total, 14.0, ui.FACE_BOLD, ui.Color.from_rgb(0x1D1A18u32, 1.0))
+                    }
+                    v.canvas("bar", ui.Size { w: 152.0, h: 26.0 }) { mut c, _ =>
+                        for i in 0u64..38u64 { blood_animate.base.rect(mut c, i.to_f32() * 4.0, 0.0, 1.0 + 2.2 * blood_animate.base.hash(i.to_f32()), 26.0, ui.Color.from_rgb(0x1D1A18u32, 1.0), ui.Color.from_rgb(0x1D1A18u32, 1.0)) }
+                    }
+                }
+            }
+        }
+        v.canvas("zig", ui.Size { w: 230.0, h: 290.0 }) { mut c, _ =>
+            for i in 0u64..13u64 {
+                let x = 24.0 + i.to_f32() * 14.0
+                if long > 4.0 { c.tri_solid(blood_animate.base.pt(x, 51.0 + long), blood_animate.base.pt(x + 14.0, 51.0 + long), blood_animate.base.pt(x + 7.0, 60.0 + long), ui.Color.from_rgb(0xF6F1E6u32, 1.0), 0u32) }
+            }
+            blood_animate.base.bar(mut c, 4.0, 8.0, 222.0, 52.0, t.ink_3)
+            blood_animate.base.line(mut c, 22.0, 50.0, 208.0, 50.0, 5.0, ui.Color.from_rgb(0x0B0A0Cu32, 1.0))
+            blood_animate.base.disc(mut c, 200.0, 26.0, 5.0, if k > 0.02 && k < 0.98 { t.good } else { t.accent })
+        }
+    }
+}

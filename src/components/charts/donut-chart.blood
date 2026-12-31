@@ -1,0 +1,38 @@
+// @title Donut chart
+// @about Press a slice: it thickens and shows its share in the middle.
+// @demo blood_animate.ui.donut_chart(mut v, "c", [46.0, 28.0, 16.0, 10.0], ["Design", "Build", "Test", "Meet"], s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn donut_chart<Msg>(mut v: ui.View<Msg>, id: str, parts: [f32], labels: [str], active: u32, t: blood_animate.theme.Tokens, pick: |u32| -> Msg) {
+    let sum: f32 = 0.0
+    for x in parts { sum += x }
+    let inks = [t.accent, t.warn, t.good, t.paper_2, t.bad]
+    v.row(id, ui.Box { w: .Hug, gap: 26.0, align: .Center }) { mut v =>
+        v.stack("ring", ui.Box { w: .Fixed { pt: 200.0 }, h: .Fixed { pt: 200.0 } }) { mut v =>
+            let wide: [f32; 8] = [0.0; 8]
+            for i in 0u64..parts.len() { wide[i] = v.spring("w${i}", if i.to_u32() == active { 34.0 } else { 22.0 }, motion.MORPH) }
+            v.canvas("arc", ui.Size { w: 200.0, h: 200.0 }) { mut c, _ =>
+                let at: f32 = 0.0
+                for i in 0u64..parts.len() {
+                    let span = parts[i] / sum
+                    c.arc(blood_animate.base.pt(100.0, 100.0), 78.0, (at - 0.247) * blood_animate.base.TAU, (at + span - 0.253) * blood_animate.base.TAU, ui.canvas.StrokeStyle { width: wide[i], ink: inks[i % 5u64] })
+                    at += span
+                }
+            }
+            v.col("mid", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                blood_animate.base.text_mid(mut v, "n", "${(parts[active.to_u64()] / sum * 100.0 + 0.5).to_u32()}%", 30.0, ui.FACE_BOLD, t.paper)
+                blood_animate.base.text_mid(mut v, "l", labels[active.to_u64()], 13.0, ui.FACE_MEDIUM, t.paper_2)
+            }
+        }
+        v.col("key", ui.Box { w: .Hug, gap: 4.0 }) { mut v =>
+            for i in 0u64..labels.len() {
+                v.row_ix(i, ui.Box { w: .Fixed { pt: 110.0 }, h: .Fixed { pt: 34.0 }, gap: 10.0, align: .Center, style: v.style(ui.Style { bg: .Some(if i.to_u32() == active { t.ink_3 } else { ui.Color.clear() }), hover_bg: .Some(t.ink_2), radius: 8.0, pad: ui.Insets.xy(9.0, 0.0) }) }) { mut v =>
+                    v.on_click(pick(i.to_u32()))
+                    v.describe_click_label(labels[i])
+                    blood_animate.base.block(mut v, "d", 11.0, 11.0, inks[i % 5u64], 4.0)
+                    blood_animate.base.text(mut v, "l", labels[i], 14.0, ui.FACE_MEDIUM, t.paper)
+                }
+            }
+        }
+    }
+}

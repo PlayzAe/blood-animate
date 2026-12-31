@@ -1,0 +1,37 @@
+// @title Flip clock
+// @about Split cards that fold down as each second changes.
+// @live
+// @demo blood_animate.ui.flip_clock(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn flip_clock<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    let s = blood_animate.base.secs(v.now_ns)
+    let n = s.to_u64()
+    let u = s - std.f32.floor(s)
+    let digits = [(n / 600u64 + 1u64) % 6u64, n / 60u64 % 10u64, n / 10u64 % 6u64, n % 10u64]
+    let turning = [n % 600u64 == 0u64, n % 60u64 == 0u64, n % 10u64 == 0u64, true]
+    v.row(id, ui.Box { w: .Hug, gap: 8.0, align: .Center }) { mut v =>
+        for i in 0u64..4u64 {
+            if i == 2u64 {
+                v.col("c", ui.Box { w: .Hug, gap: 14.0 }) { mut v =>
+                    blood_animate.base.block(mut v, "a", 8.0, 8.0, t.accent, 4.0)
+                    blood_animate.base.block(mut v, "b", 8.0, 8.0, t.accent, 4.0)
+                }
+            }
+            let k = if turning[i] { blood_animate.base.ease(0.0, 0.3, u) } else { 1.0 }
+            v.stack_ix(i, ui.Box { w: .Fixed { pt: 74.0 }, h: .Fixed { pt: 104.0 }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.fill(t.ink_3, 13.0) }) }) { mut v =>
+                v.row("d", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                    v.text("n", "${digits[i]}", v.style(ui.Style { color: .Some(t.paper), font: ui.Font.sized(70.0, ui.FACE_BOLD), opacity: 0.35 + 0.65 * k }))
+                }
+                if k < 1.0 {
+                    blood_animate.base.place(mut v, "f", 0.0, 0.0) { mut v =>
+                        v.rect("s", ui.Box { w: .Fill, h: .Fixed { pt: ui.nonneg_f32(52.0 * std.f32.cos(k * blood_animate.base.PI * 0.5)) }, style: v.style(blood_animate.base.fill(ui.Color.mix_srgb(t.ink_3, t.paper, 0.12), 0.0)) })
+                    }
+                }
+                blood_animate.base.place(mut v, "l", 0.0, 51.0) { mut v =>
+                    blood_animate.base.block(mut v, "b", 74.0, 2.5, t.ink_0, 0.0)
+                }
+            }
+        }
+    }
+}

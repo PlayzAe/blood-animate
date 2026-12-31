@@ -1,0 +1,24 @@
+// @title Shortcut sheet
+// @about A cheat sheet of commands and their keys.
+// @init on=true
+// @demo blood_animate.ui.shortcut_sheet(mut v, "c", [("Search", "Ctrl K"), ("New file", "Ctrl N"), ("Split view", "Ctrl Shift D"), ("Close tab", "Ctrl W")], s.on, t)
+namespace blood_animate.ui
+
+pub fn shortcut_sheet<Msg>(mut v: ui.View<Msg>, id: str, rows: [(str, str)], shown: bool, t: blood_animate.theme.Tokens) {
+    let grow = v.spring("${id}.enter", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.col(id, ui.Box { w: .Fixed { pt: 340.0 }, gap: 2.0, style: v.style(blood_animate.base.card(t, 18.0, 12.0)) }) { mut v =>
+        for i in 0u64..rows.len() {
+            let (name, keys) = rows[i]
+            v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 46.0 }, align: .Center, justify: .SpaceBetween, style: v.style(blood_animate.base.arrive(grow, i, rows.len(), ui.Style { hover_bg: .Some(t.ink_2), bg: .Some(ui.Color.clear()), radius: 9.0, pad: ui.Insets.xy(10.0, 0.0) })) }) { mut v =>
+                blood_animate.base.text(mut v, "n", name, 14.5, ui.FACE_MEDIUM, t.paper)
+                v.row("k", ui.Box { w: .Hug, gap: 5.0 }) { mut v =>
+                    for key in keys.split(" ") {
+                        v.row(key, ui.Box { w: .Hug, min_w: 28.0, h: .Fixed { pt: 27.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(t.ink_3), border: .Some(t.line_2), border_w: 1.0, radius: 7.0, pad: ui.Insets.xy(8.0, 0.0), shadow_dy: 2.0, shadow_alpha: 0.4 }) }) { mut v =>
+                            blood_animate.base.text(mut v, "l", key, 12.0, ui.FACE_SEMIBOLD, t.paper)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

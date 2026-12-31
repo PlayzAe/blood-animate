@@ -1,0 +1,38 @@
+// @title One-time code
+// @about Click and type six digits. Each one lands with a bounce, and the row turns green when it is right.
+// @live
+// @demo blood_animate.ui.otp_code(mut v, "c", s.text, "407218", t) { move text => Msg.Type { text } }
+namespace blood_animate.ui
+
+/// Paste works too. Anything that is not a digit is ignored. `want` is the code that counts as right.
+pub fn otp_code<Msg>(mut v: ui.View<Msg>, id: str, code: str, want: str, t: blood_animate.theme.Tokens, edit: |move str| -> Msg) {
+    let n = code.len()
+    let full = n == 6u64
+    let right = full && code == want
+    let ok = v.spring("${id}.ok", if right { 1.0 } else { 0.0 }, motion.POP)
+    let no = v.spring("${id}.no", if full && !right { 1.0 } else { 0.0 }, motion.DRIFT)
+    let digits = blood_animate.base.letters(code)
+    v.col(id, ui.Box { w: .Hug, gap: 16.0, align: .Center }) { mut v =>
+        v.stack("b", ui.Box { w: .Fixed { pt: 362.0 }, h: .Fixed { pt: 66.0 } }) { mut v =>
+            for i in 0u64..6u64 {
+                let on = i < n
+                let now = i == n
+                let k = v.spring("k${i}", if on { 1.0 } else { 0.0 }, motion.MORPH)
+                let shake = std.f32.sin(no * 22.0) * (1.0 - no) * 9.0
+                let hop = std.f32.sin(ui.clamp01(ok * 2.0 - i.to_f32() * 0.18) * blood_animate.base.PI) * -9.0
+                blood_animate.base.place(mut v, "p${i}", i.to_f32() * 61.0 + (if i > 2u64 { 7.0 } else { 0.0 }) + shake * (if full { 1.0 } else { 0.0 }), hop + 9.0 * (if ok > 0.0 { 1.0 } else { 1.0 })) { mut v =>
+                    v.row("c", ui.Box { w: .Fixed { pt: 50.0 }, h: .Fixed { pt: 57.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.mix_srgb(t.ink_1, if right { t.good } else { t.accent }, 0.12 * k)), border: .Some(if right { t.good } else if full { t.bad } else if now { t.accent } else { ui.Color.mix_srgb(t.ink_3, t.paper_3, k) }), border_w: if now { 2.0 } else { 1.0 }, radius: 14.0 }) }) { mut v =>
+                        if on { v.text("d", digits[i], v.style(ui.Style { color: .Some(if right { t.good } else { t.paper }), font: ui.Font.sized(26.0, ui.FACE_BOLD), scale: 0.4 + 0.6 * k })) } else if now && blood_animate.base.phase(v.now_ns, 1.1) < 0.6 { blood_animate.base.block(mut v, "b", 2.0, 26.0, t.accent, 1.0) }
+                    }
+                }
+            }
+            // One real field lies over the boxes, so pasting and phone keyboards work.
+            v.field("f", "One-time code", code, ui.FieldSpec { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), color: .Some(t.paper.with_alpha(0.004)), font: ui.Font.sized(8.0, ui.FACE_REGULAR) }) }, |move s: str| -> Msg {
+                let out: str = ""
+                for ch in blood_animate.base.letters(s) { if out.len() < 6u64 && ch.len() == 1u64 && "0123456789".contains(ch) { out.push(ch) } }
+                edit(move out)
+            })
+        }
+        blood_animate.base.text(mut v, "h", if right { "That is the one" } else if full { "Not that code. Try ${want}" } else { "Sent to the number ending 42" }, 14.0, ui.FACE_MEDIUM, if right { t.good } else if full { t.bad } else { t.paper_2 })
+    }
+}

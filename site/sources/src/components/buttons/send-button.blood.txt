@@ -1,0 +1,33 @@
+// @title Send button
+// @about The plane leaves, then a tick takes its place.
+// @init n=0
+// @demo blood_animate.ui.send_button(mut v, "c", s.n, t, Msg.Step { by: 1i64 })
+namespace blood_animate.ui
+
+pub fn send_button<Msg>(mut v: ui.View<Msg>, id: str, sent: i64, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let k = v.spring("${id}.k", sent.to_f32(), motion.CAMERA)
+    let u = k - std.f32.floor(k)
+    let going = u > 0.01 && u < 0.99
+    v.stack(id, ui.Box { w: .Fixed { pt: 180.0 }, h: .Fixed { pt: 60.0 }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.fill(ui.Color.mix_srgb(t.accent, t.good, if going { blood_animate.base.ease(0.35, 0.6, u) * (1.0 - blood_animate.base.ease(0.88, 1.0, u)) } else { 0.0 }), 18.0) }) }) { mut v =>
+        v.on_click(move msg)
+        v.describe_click_label("Send")
+        v.canvas("p", ui.Size { w: 180.0, h: 60.0 }) { mut c, _ =>
+            let ink = t.accent_ink
+            let fly = if going { blood_animate.base.ease(0.0, 0.4, u) } else { 0.0 }
+            let back = if going { blood_animate.base.ease(0.88, 1.0, u) } else { 1.0 }
+            let x = if fly < 1.0 && going { 44.0 + fly * 170.0 } else { -40.0 + 84.0 * back }
+            let y = 30.0 - (if fly < 1.0 { fly * 22.0 } else { 0.0 })
+            c.tri_solid(blood_animate.base.pt(x + 14.0, y - 12.0), blood_animate.base.pt(x - 13.0, y - 1.0), blood_animate.base.pt(x - 1.0, y + 3.0), ink, 0u32)
+            c.tri_solid(blood_animate.base.pt(x + 14.0, y - 12.0), blood_animate.base.pt(x - 1.0, y + 3.0), blood_animate.base.pt(x + 3.0, y + 14.0), ink.with_alpha(0.75), 0u32)
+            if going && u > 0.45 && u < 0.88 {
+                let a = blood_animate.base.ease(0.45, 0.55, u)
+                let b = blood_animate.base.ease(0.55, 0.68, u)
+                blood_animate.base.line(mut c, 74.0, 31.0, 74.0 + 11.0 * a, 31.0 + 11.0 * a, 5.0, ink)
+                if b > 0.0 { blood_animate.base.line(mut c, 85.0, 42.0, 85.0 + 22.0 * b, 42.0 - 24.0 * b, 5.0, ink) }
+            }
+        }
+        v.row("t", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: v.style(ui.Style { opacity: if going { ui.clamp01(1.0 - u * 6.0) + blood_animate.base.ease(0.9, 1.0, u) } else { 1.0 }, pad: ui.Insets { left: 34.0, top: 0.0, right: 0.0, bottom: 0.0 } }) }) { mut v =>
+            blood_animate.base.text(mut v, "l", "Send", 18.0, ui.FACE_SEMIBOLD, t.accent_ink)
+        }
+    }
+}

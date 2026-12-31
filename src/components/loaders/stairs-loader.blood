@@ -1,0 +1,18 @@
+// @title Stairs loader
+// @about A ball hopping up an endless staircase.
+// @live
+// @small
+// @demo blood_animate.ui.stairs_loader(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn stairs_loader<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 120.0, h: 100.0 }) { mut c, _ =>
+        let k = blood_animate.base.phase(c.t_ns, 0.7)
+        for i in 0u64..6u64 {
+            let x = i.to_f32() * 26.0 - 26.0 * k - 6.0
+            blood_animate.base.bar(mut c, x, 92.0 - i.to_f32() * 14.0 + 14.0 * k, 24.0, 7.0, if i == 2u64 || i == 3u64 { t.accent } else { t.ink_3 })
+        }
+        blood_animate.base.disc(mut c, 58.0 - 0.0 * k, 50.0 - 26.0 * (k * (1.0 - k) * 4.0), 8.0, t.paper)
+    }
+    v.describe_image("Stairs loader")
+}

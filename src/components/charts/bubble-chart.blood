@@ -1,0 +1,19 @@
+// @title Bubble chart
+// @about Size carries a third number. The bubbles breathe.
+// @live
+// @demo blood_animate.ui.bubble_chart(mut v, "c", [(60.0, 130.0, 34.0), (140.0, 70.0, 48.0), (232.0, 128.0, 27.0), (288.0, 58.0, 38.0), (190.0, 172.0, 18.0), (320.0, 150.0, 14.0)], t)
+namespace blood_animate.ui
+
+pub fn bubble_chart<Msg>(mut v: ui.View<Msg>, id: str, dots: [(f32, f32, f32)], t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 350.0, h: 210.0 }) { mut c, _ =>
+        let inks = [t.accent, t.warn, t.good, t.paper_2]
+        for i in 0u64..4u64 { blood_animate.base.line(mut c, 4.0, 20.0 + i.to_f32() * 58.0, 346.0, 20.0 + i.to_f32() * 58.0, 1.0, t.ink_3) }
+        for i in 0u64..dots.len() {
+            let (x, y, r) = dots[i]
+            let k = r * (1.0 + 0.05 * std.f32.sin(blood_animate.base.secs(c.t_ns) * 1.7 + i.to_f32() * 2.0))
+            blood_animate.base.disc(mut c, x, y, k, inks[i % 4u64].with_alpha(0.32))
+            blood_animate.base.ring(mut c, x, y, k, 0.0, 1.0, 2.5, inks[i % 4u64])
+        }
+    }
+    v.describe_image("Bubble chart")
+}

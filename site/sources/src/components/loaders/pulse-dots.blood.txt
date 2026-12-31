@@ -1,0 +1,17 @@
+// @title Pulse dots
+// @about A row of dots passing a pulse along.
+// @live
+// @small
+// @demo blood_animate.ui.pulse_dots(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn pulse_dots<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 130.0, h: 40.0 }) { mut c, _ =>
+        let time: f32 = blood_animate.base.secs(c.t_ns)
+        for i in 0u64..5u64 {
+            let k = std.f32.pow(0.5 + 0.5 * std.f32.sin(time * 4.5 - i.to_f32() * 0.9), 3.0)
+            blood_animate.base.disc(mut c, 17.0 + i.to_f32() * 24.0, 20.0, 5.0 + 5.0 * k, ui.Color.mix_srgb(t.ink_3, t.accent, k))
+        }
+    }
+    v.describe_image("Pulse dots")
+}

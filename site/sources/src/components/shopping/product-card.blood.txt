@@ -1,0 +1,44 @@
+// @title Product card
+// @about Colour dots repaint the shoe; the price tag swings on hover.
+// @init i=0
+// @demo blood_animate.ui.product_card(mut v, "c", "Runner 02", "$$128", s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn product_card<Msg>(mut v: ui.View<Msg>, id: str, name: str, price: str, color: u32, t: blood_animate.theme.Tokens, pick: |u32| -> Msg) {
+    let inks = [t.accent, ui.Color.from_rgb(0x2F6FDEu32, 1.0), ui.Color.from_rgb(0xE9E4DAu32, 1.0)]
+    let r = v.spring("${id}.r", inks[color.to_u64()].r, motion.SETTLE)
+    let g = v.spring("${id}.g", inks[color.to_u64()].g, motion.SETTLE)
+    let b = v.spring("${id}.b", inks[color.to_u64()].b, motion.SETTLE)
+    let ink = ui.Color { r, g, b, a: 1.0 }
+    let over = blood_animate.base.hovering(mut v, id)
+    let h = v.spring("${id}.h", if over { 1.0 } else { 0.0 }, motion.MORPH)
+    v.col(id, ui.Box { w: .Fixed { pt: 250.0 }, gap: 12.0, style: v.style(blood_animate.base.card(t, 22.0, 14.0)) }) { mut v =>
+        v.canvas("shoe", ui.Size { w: 222.0, h: 148.0 }) { mut c, _ =>
+            blood_animate.base.rect(mut c, 0.0, 0.0, 222.0, 148.0, t.ink_3, t.ink_2)
+            let y = 4.0 - 7.0 * h
+            blood_animate.base.disc(mut c, 111.0, 122.0, 1.0, t.ink_3)
+            blood_animate.base.line(mut c, 48.0, 122.0, 176.0, 122.0, 9.0 - 3.0 * h, ui.Color.from_rgb(0x000000u32, 1.0).with_alpha(0.25))
+            blood_animate.base.line(mut c, 48.0, 106.0 + y, 180.0, 106.0 + y, 13.0, ui.Color.from_rgb(0xF4F1EAu32, 1.0))
+            blood_animate.base.quad(mut c, blood_animate.base.pt(44.0, 100.0 + y), blood_animate.base.pt(50.0, 52.0 + y), blood_animate.base.pt(92.0, 58.0 + y), blood_animate.base.pt(120.0, 100.0 + y), ink)
+            blood_animate.base.quad(mut c, blood_animate.base.pt(92.0, 58.0 + y), blood_animate.base.pt(150.0, 82.0 + y), blood_animate.base.pt(184.0, 92.0 + y), blood_animate.base.pt(120.0, 100.0 + y), ink)
+            blood_animate.base.quad(mut c, blood_animate.base.pt(120.0, 100.0 + y), blood_animate.base.pt(150.0, 80.0 + y), blood_animate.base.pt(186.0, 92.0 + y), blood_animate.base.pt(184.0, 101.0 + y), ink)
+            for i in 0u64..4u64 { blood_animate.base.line(mut c, 94.0 + i.to_f32() * 13.0, 60.0 + i.to_f32() * 5.5 + y, 86.0 + i.to_f32() * 13.0, 74.0 + i.to_f32() * 4.5 + y, 3.0, ui.Color.from_rgb(0xF4F1EAu32, 1.0)) }
+            blood_animate.base.line(mut c, 58.0, 66.0 + y, 80.0, 92.0 + y, 5.0, ui.Color.from_rgb(0xF4F1EAu32, 1.0).with_alpha(0.7))
+        }
+        v.row("t", ui.Box { w: .Fill, align: .Center, justify: .SpaceBetween }) { mut v =>
+            blood_animate.base.text(mut v, "a", name, 17.0, ui.FACE_SEMIBOLD, t.paper)
+            v.row("p", ui.Box { w: .Hug, style: v.style(ui.Style { bg: .Some(t.accent), radius: 8.0, rotation: -8.0 * h, pad: ui.Insets.xy(9.0, 4.0) }) }) { mut v =>
+                blood_animate.base.text(mut v, "p", price, 14.0, ui.FACE_BOLD, t.accent_ink)
+            }
+        }
+        v.row("d", ui.Box { w: .Hug, gap: 9.0 }) { mut v =>
+            for i in 0u64..3u64 {
+                let on = i.to_u32() == color
+                v.stack_ix(i, ui.Box { w: .Fixed { pt: 28.0 }, h: .Fixed { pt: 28.0 }, style: v.style(ui.Style { bg: .Some(inks[i]), border: .Some(if on { t.paper } else { t.line_2 }), border_w: if on { 3.0 } else { 1.0 }, radius: 999.0 }) }) { mut v =>
+                    v.on_click(pick(i.to_u32()))
+                    v.describe_click_label("Colour ${i + 1u64}")
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,28 @@
+// @title Single keycap
+// @about One heavy Escape key. Press it here or press the real one.
+// @keys
+// @small
+// @demo blood_animate.ui.key_cap(mut v, "c", "esc", 27u32, s.keys[27u64], t) { code, down => Msg.Press { code, down } }
+namespace blood_animate.ui
+
+/// `code` is the real key it stands for, as `base.key_code` gives it.
+pub fn key_cap<Msg>(mut v: ui.View<Msg>, id: str, label: str, code: u32, down: bool, t: blood_animate.theme.Tokens, press: |u32, bool| -> Msg) {
+    let k = v.spring("${id}.k", if down { 1.0 } else { 0.0 }, motion.LEAD)
+    let halo = v.spring("${id}.h", if down { 1.0 } else { 0.0 }, motion.DRIFT)
+    v.stack(id, ui.Box { w: .Fixed { pt: 200.0 }, h: .Fixed { pt: 190.0 } }) { mut v =>
+        v.on_drag { ev => match ev.kind { .Start => .Some(press(code, true)), .End => .Some(press(code, false)), .Cancel => .Some(press(code, false)), _ => .None } }
+        v.describe_label("${label} key")
+        v.canvas("glow", ui.Size { w: 200.0, h: 190.0 }) { mut c, _ => for i in 0u64..12u64 { blood_animate.base.disc(mut c, 100.0, 108.0, 52.0 + i.to_f32() * 4.0, t.accent.with_alpha(0.012 + 0.035 * halo)) } }
+        blood_animate.base.place(mut v, "skirt", 34.0, 40.0) { mut v =>
+            v.stack("b", ui.Box { w: .Fixed { pt: 132.0 }, h: .Fixed { pt: 126.0 }, style: v.style(ui.Style { gradient: .Some(ui.Gradient { from: ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x000000u32, 1.0), 0.62 - 0.3 * k), to: ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x000000u32, 1.0), 0.82), vertical: true }), radius: 26.0 }) }) { mut v => }
+        }
+        blood_animate.base.place(mut v, "cap", 34.0, 22.0 + 14.0 * k) { mut v =>
+            v.row("c", ui.Box { w: .Fixed { pt: 132.0 }, h: .Fixed { pt: 126.0 }, align: .Start, justify: .Center, style: v.style(ui.Style { gradient: .Some(ui.Gradient { from: ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0.1), to: ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x000000u32, 1.0), 0.3), vertical: true, rim_alpha: 0.35 }), border_w: 1.0, radius: 26.0, pad: ui.Insets { left: 0.0, top: 8.0, right: 0.0, bottom: 0.0 } }) }) { mut v =>
+                v.row("dish", ui.Box { w: .Fixed { pt: 98.0 }, h: .Fixed { pt: 92.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { gradient: .Some(ui.Gradient { from: ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x000000u32, 1.0), 0.14), to: ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0.16 + 0.2 * k), vertical: true }), radius: 20.0 }) }) { mut v =>
+                    blood_animate.base.text(mut v, "l", label, 25.0, ui.FACE_BOLD, t.accent_ink)
+                }
+            }
+        }
+    }
+    blood_animate.base.keys(mut v, press)
+}

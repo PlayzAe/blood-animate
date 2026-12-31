@@ -1,0 +1,47 @@
+// @title Comparison table
+// @about Ticks draw in down each column.
+// @init on=true
+// @demo blood_animate.ui.comparison_table(mut v, "c", ["Own the code", "Works offline", "Desktop windows", "No subscription"], s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn comparison_table<Msg>(mut v: ui.View<Msg>, id: str, rows: [str], shown: bool, t: blood_animate.theme.Tokens, move replay: Msg) {
+    let grow = v.spring("${id}.g", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.col(id, ui.Box { w: .Fixed { pt: 370.0 }, gap: 2.0 }) { mut v =>
+        v.on_click(move replay)
+        v.describe_click_label("Replay")
+        v.row("h", ui.Box { w: .Fill, h: .Fixed { pt: 38.0 }, align: .Center }) { mut v =>
+            v.row("a", ui.Box { w: .Fixed { pt: 190.0 } }) { mut v =>
+                blood_animate.base.text(mut v, "t", "", 13.0, ui.FACE_SEMIBOLD, t.paper)
+            }
+            v.row("b", ui.Box { w: .Fixed { pt: 90.0 }, justify: .Center }) { mut v =>
+                blood_animate.base.text(mut v, "t", "Ours", 14.5, ui.FACE_BOLD, t.accent)
+            }
+            v.row("c", ui.Box { w: .Fixed { pt: 90.0 }, justify: .Center }) { mut v =>
+                blood_animate.base.text(mut v, "t", "Others", 14.5, ui.FACE_SEMIBOLD, t.paper_2)
+            }
+        }
+        for i in 0u64..rows.len() {
+            v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 48.0 }, align: .Center, style: v.style(blood_animate.base.fill(if i % 2u64 == 0u64 { t.ink_2 } else { ui.Color.clear() }, 12.0)) }) { mut v =>
+                v.row("a", ui.Box { w: .Fixed { pt: 190.0 }, pad: ui.Insets.xy(14.0, 0.0) }) { mut v =>
+                    blood_animate.base.text(mut v, "t", rows[i], 14.5, ui.FACE_MEDIUM, t.paper)
+                }
+                for n in 0u64..2u64 {
+                    let yes = n == 0u64 || i == 1u64
+                    let u = blood_animate.base.stagger(grow, i * 2u64 + n, 9u64)
+                    v.row_ix(n, ui.Box { w: .Fixed { pt: 90.0 }, h: .Fixed { pt: 30.0 }, align: .Center, justify: .Center }) { mut v =>
+                        v.canvas("m", ui.Size { w: 24.0, h: 24.0 }) { mut c, _ =>
+                            if yes {
+                                let ink = if n == 0u64 { t.good } else { t.paper_3 }
+                                blood_animate.base.line(mut c, 4.0, 12.5, 4.0 + 6.0 * ui.clamp01(u * 2.0), 12.5 + 6.0 * ui.clamp01(u * 2.0), 3.4, ink)
+                                if u > 0.5 { blood_animate.base.line(mut c, 10.0, 18.5, 10.0 + 11.0 * (u * 2.0 - 1.0), 18.5 - 13.0 * (u * 2.0 - 1.0), 3.4, ink) }
+                            } else if u > 0.02 {
+                                blood_animate.base.line(mut c, 6.0, 6.0, 6.0 + 12.0 * u, 6.0 + 12.0 * u, 3.0, t.bad)
+                                blood_animate.base.line(mut c, 18.0, 6.0, 18.0 - 12.0 * u, 6.0 + 12.0 * u, 3.0, t.bad)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

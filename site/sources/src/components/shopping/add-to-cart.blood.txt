@@ -1,0 +1,36 @@
+// @title Add to cart
+// @about The item flies up into the basket and the badge counts.
+// @init n=1
+// @demo blood_animate.ui.add_to_cart(mut v, "c", s.n, t, Msg.Step { by: 1i64 })
+namespace blood_animate.ui
+
+pub fn add_to_cart<Msg>(mut v: ui.View<Msg>, id: str, count: i64, t: blood_animate.theme.Tokens, move add: Msg) {
+    let k = v.spring("${id}.k", count.to_f32(), motion.DRIFT)
+    let u = k - std.f32.floor(k)
+    let fly = if u > 0.01 && u < 0.99 { u } else { 0.0 }
+    v.stack(id, ui.Box { w: .Fixed { pt: 300.0 }, h: .Fixed { pt: 190.0 } }) { mut v =>
+        v.canvas("f", ui.Size { w: 300.0, h: 190.0 }) { mut c, _ =>
+            blood_animate.base.bar(mut c, 224.0, 8.0, 64.0, 64.0, t.ink_3)
+            blood_animate.base.paint_icon(mut c, "cart", 238.0, 22.0, 36.0, t.paper)
+            if fly > 0.0 {
+                let x = blood_animate.base.lerp(150.0, 256.0, fly)
+                let y = 130.0 - 96.0 * fly - 60.0 * fly * (1.0 - fly)
+                blood_animate.base.disc(mut c, x, y, 14.0 * (1.0 - fly * 0.6), t.accent)
+            }
+        }
+        blood_animate.base.place(mut v, "n", 266.0, 2.0) { mut v =>
+            let b = 1.0 + 0.35 * std.f32.sin(u * blood_animate.base.PI)
+            v.row("b", ui.Box { w: .Fixed { pt: 28.0 }, h: .Fixed { pt: 28.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(t.accent), radius: 999.0, scale: b }) }) { mut v =>
+                blood_animate.base.text(mut v, "n", "${count}", 13.0, ui.FACE_BOLD, t.accent_ink)
+            }
+        }
+        blood_animate.base.place(mut v, "btn", 40.0, 118.0) { mut v =>
+            v.row("b", ui.Box { w: .Fixed { pt: 220.0 }, h: .Fixed { pt: 56.0 }, align: .Center, justify: .Center, gap: 11.0, style: v.style(ui.Style { bg: .Some(t.accent), hover_bg: .Some(ui.Color.mix_srgb(t.accent, t.paper, 0.14)), radius: 16.0, scale: 1.0 - 0.05 * std.f32.sin(u * blood_animate.base.PI) }) }) { mut v =>
+                v.on_click(move add)
+                v.describe_click_label("Add to cart")
+                blood_animate.base.icon(mut v, "i", "plus", 18.0, t.accent_ink)
+                blood_animate.base.text(mut v, "l", "Add to cart", 16.0, ui.FACE_SEMIBOLD, t.accent_ink)
+            }
+        }
+    }
+}

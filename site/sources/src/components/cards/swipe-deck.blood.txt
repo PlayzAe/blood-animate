@@ -1,0 +1,30 @@
+// @title Swipe deck
+// @about Throw the top card aside and the next one steps up.
+// @init n=0
+// @demo blood_animate.ui.swipe_deck(mut v, "c", ["Kayak at dawn", "Night market", "Cliff walk"], s.n, t, Msg.Step { by: 1i64 })
+namespace blood_animate.ui
+
+pub fn swipe_deck<Msg>(mut v: ui.View<Msg>, id: str, titles: [str], gone: i64, t: blood_animate.theme.Tokens, move throw: Msg) {
+    let k = v.spring("${id}.k", gone.to_f32(), motion.DRIFT)
+    let base = std.f32.floor(k)
+    let u = k - base
+    let inks = [t.accent, ui.Color.from_rgb(0x2F6F8Fu32, 1.0), t.warn]
+    v.stack(id, ui.Box { w: .Fixed { pt: 330.0 }, h: .Fixed { pt: 270.0 } }) { mut v =>
+        v.on_click(move throw)
+        v.describe_click_label("Next card")
+        for n in 0u64..3u64 {
+            let i = 2u64 - n
+            let d = i.to_f32() - u
+            let which = (base.to_u64() + i) % titles.len()
+            let off = if i == 0u64 { u } else { 0.0 }
+            let s = 1.0 - 0.07 * ui.nonneg_f32(d)
+            blood_animate.base.place(mut v, "p${i}", 60.0 + 210.0 * off * off, 10.0 + 16.0 * ui.nonneg_f32(d) + 24.0 * off) { mut v =>
+                v.col("c", ui.Box { w: .Fixed { pt: 210.0 }, h: .Fixed { pt: 226.0 }, justify: .End, style: v.style(ui.Style { rotation: 24.0 * off, scale: s, opacity: 1.0 - off, pad: ui.Insets.all(18.0), shadow_blur: 24.0, shadow_dy: 9.0, shadow_alpha: 0.3, ..blood_animate.base.fill(inks[which % 3u64], 24.0) }) }) { mut v =>
+                    blood_animate.base.icon(mut v, "i", ["sun", "moon", "pin"][which % 3u64], 48.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                    v.spacer("s", .Fixed { pt: 1.0 }, .Fixed { pt: 58.0 })
+                    blood_animate.base.text(mut v, "t", titles[which], 22.0, ui.FACE_BOLD, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                }
+            }
+        }
+    }
+}

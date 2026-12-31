@@ -1,0 +1,32 @@
+// @title Box plot
+// @about Spread, middle half and median at a glance.
+// @init on=true
+// @demo blood_animate.ui.box_plot(mut v, "c", [(20.0, 58.0, 82.0, 110.0, 150.0), (44.0, 78.0, 104.0, 128.0, 168.0), (12.0, 40.0, 60.0, 96.0, 126.0), (60.0, 92.0, 120.0, 142.0, 176.0)], s.on, t, .Toggle)
+namespace blood_animate.ui
+
+/// Draws itself in when `shown` turns true. `replay` is sent when it is pressed.
+pub fn box_plot<Msg>(mut v: ui.View<Msg>, id: str, rows: [(f32, f32, f32, f32, f32)], shown: bool, t: blood_animate.theme.Tokens, move replay: Msg) {
+    let grow = v.spring("${id}.grow", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.stack(id, ui.Box { w: .Fixed { pt: 330.0 }, h: .Fixed { pt: 200.0 } }) { mut v =>
+        v.on_click(move replay)
+        v.describe_click_label("Replay")
+        v.canvas("art", ui.Size { w: 330.0, h: 200.0 }) { mut c, _ =>
+            for i in 0u64..rows.len() {
+                let u = blood_animate.base.stagger(grow, i, rows.len())
+                let (lo0, q10, md, q30, hi0) = rows[i]
+                let lo = blood_animate.base.lerp(md, lo0, u)
+                let q1 = blood_animate.base.lerp(md, q10, u)
+                let q3 = blood_animate.base.lerp(md, q30, u)
+                let hi = blood_animate.base.lerp(md, hi0, u)
+                let x = 42.0 + i.to_f32() * 82.0
+                let ink = if i == 1u64 { t.accent } else { t.paper_3 }
+                blood_animate.base.line(mut c, x, 190.0 - hi, x, 190.0 - lo, 2.0, ink)
+                blood_animate.base.line(mut c, x - 13.0, 190.0 - hi, x + 13.0, 190.0 - hi, 2.0, ink)
+                blood_animate.base.line(mut c, x - 13.0, 190.0 - lo, x + 13.0, 190.0 - lo, 2.0, ink)
+                blood_animate.base.rect(mut c, x - 24.0, 190.0 - q3, 48.0, q3 - q1, ink, ink)
+                blood_animate.base.line(mut c, x - 22.0, 190.0 - md, x + 22.0, 190.0 - md, 3.5, t.ink_0)
+            }
+        }
+        v.describe_image("Box plot")
+    }
+}

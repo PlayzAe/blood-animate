@@ -1,0 +1,28 @@
+// @title Treemap
+// @about Area shows share, nested and labelled.
+// @init on=true
+// @demo blood_animate.ui.treemap(mut v, "c", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+priv fn treemap_cell<Msg>(mut v: ui.View<Msg>, id: str, name: str, size: str, u: f32, bg: ui.Color, ink: ui.Color) {
+    v.col(id, ui.Box { w: .Fill, h: .Fill, justify: .End, gap: 2.0, style: v.style(ui.Style { pad: ui.Insets.all(12.0), opacity: u, scale: 0.7 + 0.3 * u, ..blood_animate.base.fill(bg, 10.0) }) }) { mut v =>
+        blood_animate.base.text(mut v, "a", name, 13.0, ui.FACE_MEDIUM, ink)
+        blood_animate.base.text(mut v, "b", size, 18.0, ui.FACE_BOLD, ink)
+    }
+}
+
+pub fn treemap<Msg>(mut v: ui.View<Msg>, id: str, shown: bool, t: blood_animate.theme.Tokens, move replay: Msg) {
+    let grow = v.spring("${id}.g", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.row(id, ui.Box { w: .Fixed { pt: 370.0 }, h: .Fixed { pt: 220.0 }, gap: 4.0 }) { mut v =>
+        v.on_click(move replay)
+        v.describe_click_label("Replay")
+        treemap_cell(mut v, "a", "Photos", "41 GB", blood_animate.base.stagger(grow, 0u64, 4u64), t.accent, t.accent_ink)
+        v.col("r", ui.Box { w: .Fill, h: .Fill, gap: 4.0 }) { mut v =>
+            treemap_cell(mut v, "b", "Apps", "26 GB", blood_animate.base.stagger(grow, 1u64, 4u64), t.warn, t.accent_ink)
+            v.row("s", ui.Box { w: .Fill, h: .Fill, gap: 4.0 }) { mut v =>
+                treemap_cell(mut v, "c", "Mail", "9 GB", blood_animate.base.stagger(grow, 2u64, 4u64), t.ink_3, t.paper)
+                treemap_cell(mut v, "d", "Other", "7 GB", blood_animate.base.stagger(grow, 3u64, 4u64), t.ink_2, t.paper)
+            }
+        }
+    }
+}

@@ -1,0 +1,36 @@
+// @title App launcher
+// @about A grid that bursts out from its button.
+// @init open=true
+// @demo blood_animate.ui.app_grid(mut v, "c", s.open, t, if s.open { Msg.Close } else { Msg.Open })
+namespace blood_animate.ui
+
+pub fn app_grid<Msg>(mut v: ui.View<Msg>, id: str, open: bool, t: blood_animate.theme.Tokens, move toggle: Msg) {
+    let k = v.spring("${id}.k", if open { 1.0 } else { 0.0 }, motion.MORPH)
+    let icons = ["mail", "calendar", "chart", "image", "folder", "lock", "globe", "mic", "star"]
+    v.stack(id, ui.Box { w: .Fixed { pt: 280.0 }, h: .Fixed { pt: 300.0 } }) { mut v =>
+        for i in 0u64..9u64 {
+            let tx = 34.0 + (i % 3u64).to_f32() * 74.0
+            let ty = 4.0 + (i / 3u64).to_f32() * 74.0
+            let u = blood_animate.base.stagger(k, i, 9u64)
+            if u > 0.02 {
+                blood_animate.base.place(mut v, "p${i}", blood_animate.base.lerp(108.0, tx, u), blood_animate.base.lerp(232.0, ty, u)) { mut v =>
+                    v.row("c", ui.Box { w: .Fixed { pt: 64.0 }, h: .Fixed { pt: 64.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { opacity: u, scale: 0.3 + 0.7 * u, rotation: 40.0 * (1.0 - u), ..blood_animate.base.fill([t.accent, t.ink_3, t.warn, ui.Color.from_rgb(0x6F8FE6u32, 1.0), t.good, t.ink_3, ui.Color.from_rgb(0xC06BD0u32, 1.0), t.accent, t.ink_3][i], 19.0) }) }) { mut v =>
+                        blood_animate.base.icon(mut v, "i", icons[i], 27.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                    }
+                }
+            }
+        }
+        blood_animate.base.place(mut v, "b", 108.0, 234.0) { mut v =>
+            v.row("c", ui.Box { w: .Fixed { pt: 64.0 }, h: .Fixed { pt: 64.0 }, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(t.paper, 999.0)) }) { mut v =>
+                v.on_click(move toggle)
+                v.describe_click_label("Apps")
+                v.canvas("g", ui.Size { w: 28.0, h: 28.0 }) { mut c, _ =>
+                    for n in 0u64..9u64 {
+                        let r = 2.6 + 0.7 * k
+                        blood_animate.base.disc(mut c, 5.0 + (n % 3u64).to_f32() * 9.0, 5.0 + (n / 3u64).to_f32() * 9.0, r, t.ink_0)
+                    }
+                }
+            }
+        }
+    }
+}

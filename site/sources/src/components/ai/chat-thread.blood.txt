@@ -1,0 +1,45 @@
+// @title Chat thread
+// @about Bubbles pop in one by one with a typing indicator between them, then clear away.
+// @live
+// @demo blood_animate.ui.chat_thread(mut v, "c", [(true, "Can you name three quiet cafes?"), (false, "Try Fern & Ink, Lower Deck, or the reading room at Halden."), (true, "Which one opens first?"), (false, "Lower Deck, at seven.")], (blood_animate.base.phase(v.now_ns, 11.0) * 8.0).to_u32(), t)
+namespace blood_animate.ui
+
+/// `step` plays the conversation: even steps show another message, odd steps show the other side
+/// typing. Past the end the messages leave again. Drive it from your own state as replies arrive.
+pub fn chat_thread<Msg>(mut v: ui.View<Msg>, id: str, rows: [(bool, str)], step: u32, t: blood_animate.theme.Tokens) {
+    let shown = (step / 2u32 + 1u32).to_u64()
+    let leaving = step.to_u64() >= rows.len() * 2u64 - 1u64
+    v.col(id, ui.Box { w: .Fixed { pt: 400.0 }, h: .Fixed { pt: 290.0 }, gap: 10.0, justify: .End }) { mut v =>
+        for i in 0u64..rows.len() {
+            let (mine, line) = rows[i]
+            let on = i < shown && !leaving
+            let k = v.spring("m${i}", if on { 1.0 } else { 0.0 }, motion.MORPH)
+            if k > 0.02 {
+                v.row_ix(i, ui.Box { w: .Fill, gap: 9.0, align: .End, justify: if mine { .End } else { .Start }, style: v.style(ui.Style { opacity: ui.clamp01(k), scale: 0.6 + 0.4 * k, anchor_x: if mine { 1.0 } else { 0.0 }, anchor_y: 1.0, animate: true }) }) { mut v =>
+                    if !mine {
+                        v.row("av", ui.Box { w: .Fixed { pt: 30.0 }, h: .Fixed { pt: 30.0 }, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(t.accent, 999.0)) }) { mut v =>
+                            blood_animate.base.icon(mut v, "i", "sparkle", 16.0, t.accent_ink)
+                        }
+                    }
+                    v.col("b", ui.Box { w: .Hug, max_w: 270.0, style: v.style(ui.Style { bg: .Some(if mine { t.accent } else { t.ink_3 }), radii: .Some(if mine { ui.CornerRadii.new(18.0, 18.0, 5.0, 18.0) } else { ui.CornerRadii.new(18.0, 18.0, 18.0, 5.0) }), pad: ui.Insets.xy(15.0, 11.0) }) }) { mut v =>
+                        blood_animate.base.text(mut v, "l", line, 14.5, ui.FACE_REGULAR, if mine { t.accent_ink } else { t.paper })
+                    }
+                }
+            }
+        }
+        let typing = step % 2u32 == 1u32 && !leaving && shown < rows.len()
+        let q = v.spring("typing", if typing { 1.0 } else { 0.0 }, motion.POP)
+        if q > 0.02 {
+            let mine = rows[std.num.min<u64>(shown, rows.len() - 1u64)].0
+            v.row("ty", ui.Box { w: .Fill, h: .Fixed { pt: 40.0 * q }, justify: if mine { .End } else { .Start }, style: v.style(ui.Style { opacity: q }) }) { mut v =>
+                v.canvas("d", ui.Size { w: 66.0, h: 38.0 }) { mut c, _ =>
+                    blood_animate.base.bar(mut c, 0.0, 0.0, 66.0, 38.0, if mine { t.accent } else { t.ink_3 })
+                    for n in 0u64..3u64 {
+                        let j = ui.clamp01(std.f32.sin(blood_animate.base.secs(c.t_ns) * 7.0 - n.to_f32() * 0.9))
+                        blood_animate.base.disc(mut c, 18.0 + n.to_f32() * 15.0, 21.0 - 6.0 * j, 4.0, if mine { t.accent_ink } else { t.paper_2 })
+                    }
+                }
+            }
+        }
+    }
+}

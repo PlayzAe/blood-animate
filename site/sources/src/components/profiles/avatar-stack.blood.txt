@@ -1,0 +1,37 @@
+// @title Avatar stack
+// @about Faces fan out as you move along them, and the nearest one lifts and shows its name.
+// @init x=0.5
+// @demo blood_animate.ui.avatar_stack(mut v, "c", [("MK", "Mina Kaur"), ("NK", "Noor Khan"), ("IA", "Ines Alves"), ("RO", "Rae Okafor"), ("TB", "Theo Brandt")], 12u32, s.px, t) { x => Msg.Point { x, y: 0.5 } }
+namespace blood_animate.ui
+
+/// `at` is where the pointer is, 0..1 across. Store what `point` sends.
+pub fn avatar_stack<Msg>(mut v: ui.View<Msg>, id: str, people: [(str, str)], more: u32, at: f32, t: blood_animate.theme.Tokens, point: |f32| -> Msg) {
+    let over = blood_animate.base.hovering(mut v, id)
+    let k = v.spring("${id}.k", if over { 1.0 } else { 0.0 }, motion.MORPH)
+    let x = v.spring("${id}.x", at, motion.SWIFT) * 420.0
+    let inks = [t.accent, ui.Color.from_rgb(0xE39A2Du32, 1.0), ui.Color.from_rgb(0x6F8FE6u32, 1.0), t.good, ui.Color.from_rgb(0xC06BD0u32, 1.0)]
+    let gap = 36.0 + 22.0 * k
+    let n = people.len + 1u64
+    let from = (420.0 - gap * (people.len).to_f32() - 58.0) * 0.5
+    v.stack(id, ui.Box { w: .Fixed { pt: 420.0 }, h: .Fixed { pt: 130.0 } }) { mut v =>
+        v.on_click(point(at))
+        v.describe_click_label("People")
+        for i in 0u64..n {
+            let mid = from + i.to_f32() * gap + 29.0
+            let near = k * ui.clamp01(1.0 - (x - mid).abs() / 52.0)
+            blood_animate.base.place(mut v, "p${i}", mid - 29.0, 52.0 - 16.0 * near) { mut v =>
+                v.row("r", ui.Box { w: .Fixed { pt: 58.0 }, h: .Fixed { pt: 58.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { scale: 1.0 + 0.2 * near, ..blood_animate.base.fill(t.ink_0, 999.0) }) }) { mut v =>
+                    if i < people.len { blood_animate.base.avatar(mut v, "a", people[i].0, 52.0, inks[i % 5u64], ui.Color.from_rgb(0xFFFFFFu32, 1.0)) } else { blood_animate.base.avatar(mut v, "m", "+${more}", 52.0, t.ink_3, t.paper) }
+                }
+            }
+            if near > 0.5 {
+                let name = if i < people.len { people[i].1 } else { "${more} more people" }
+                let w = blood_animate.base.text_width(mut v, name, ui.Font.sized(13.0, ui.FACE_SEMIBOLD)) + 24.0
+                blood_animate.base.place(mut v, "n", mid - w * 0.5, 4.0 - 4.0 * near) { mut v =>
+                    v.row("c", ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: 28.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(t.paper), radius: 9.0, opacity: ui.clamp01(near * 2.0 - 1.0) }) }) { mut v => blood_animate.base.text(mut v, "t", name, 13.0, ui.FACE_SEMIBOLD, t.ink_0) }
+                }
+            }
+        }
+    }
+    blood_animate.base.follow(mut v, 420.0, 130.0) { x, _ => point(x) }
+}

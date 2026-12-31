@@ -1,0 +1,27 @@
+// @title Drag to reorder
+// @about Press an arrow and the row trades places.
+// @init i=0
+// @demo blood_animate.ui.priority_list(mut v, "c", ["Fix sign in", "Reply to Noor", "Book the van", "Water the fern"], s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn priority_list<Msg>(mut v: ui.View<Msg>, id: str, names: [str], lifted: u32, t: blood_animate.theme.Tokens, lift: |u32| -> Msg) {
+    v.stack(id, ui.Box { w: .Fixed { pt: 320.0 }, h: .Fixed { pt: 242.0 } }) { mut v =>
+        for i in 0u64..names.len() {
+            let me = i.to_u32()
+            let slot = if me == lifted { 0u32 } else if me < lifted { me + 1u32 } else { me }
+            let y = v.spring("y${i}", slot.to_f32() * 60.0, motion.MORPH)
+            let k = ui.clamp01((y - slot.to_f32() * 60.0).abs() / 40.0)
+            blood_animate.base.place(mut v, "p${i}", 0.0, ui.nonneg_f32(y)) { mut v =>
+                v.row("c", ui.Box { w: .Fixed { pt: 320.0 }, h: .Fixed { pt: 52.0 }, gap: 12.0, align: .Center, style: v.style(ui.Style { pad: ui.Insets.xy(14.0, 0.0), scale: 1.0 + 0.03 * k, border: .Some(if me == lifted { t.accent } else { t.line }), ..blood_animate.base.card(t, 15.0, 0.0) }) }) { mut v =>
+                    v.on_click(lift(me))
+                    v.describe_click_label("Move ${names[i]} to the top")
+                    blood_animate.base.icon(mut v, "g", "drag", 18.0, t.paper_3)
+                    v.row("n", ui.Box { w: .Fill }) { mut v =>
+                        blood_animate.base.text(mut v, "l", names[i], 15.0, ui.FACE_SEMIBOLD, t.paper)
+                    }
+                    blood_animate.base.icon(mut v, "u", "arrow-up", 17.0, if me == lifted { t.accent } else { t.paper_3 })
+                }
+            }
+        }
+    }
+}

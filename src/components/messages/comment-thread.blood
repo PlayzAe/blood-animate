@@ -1,0 +1,35 @@
+// @title Comment thread
+// @about Replies unfold under a comment.
+// @init open=true
+// @demo blood_animate.ui.comment_thread(mut v, "c", s.open, t, if s.open { Msg.Close } else { Msg.Open })
+namespace blood_animate.ui
+
+pub fn comment_thread<Msg>(mut v: ui.View<Msg>, id: str, open: bool, t: blood_animate.theme.Tokens, move toggle: Msg) {
+    let k = v.spring("${id}.k", if open { 1.0 } else { 0.0 }, motion.REFLOW)
+    v.col(id, ui.Box { w: .Fixed { pt: 370.0 }, gap: 9.0 }) { mut v =>
+        v.row("m", ui.Box { w: .Fill, gap: 12.0 }) { mut v =>
+            blood_animate.base.avatar(mut v, "a", "MK", 40.0, t.accent, t.accent_ink)
+            v.col("t", ui.Box { w: .Fill, gap: 4.0 }) { mut v =>
+                blood_animate.base.text(mut v, "n", "Mina Kaur", 14.5, ui.FACE_SEMIBOLD, t.paper)
+                blood_animate.base.text(mut v, "b", "Could the map open where I last left it?", 14.5, ui.FACE_REGULAR, t.paper)
+                v.row("r", ui.Box { w: .Hug, h: .Fixed { pt: 30.0 }, gap: 6.0, align: .Center }) { mut v =>
+                    v.on_click(move toggle)
+                    v.describe_click_label("Show replies")
+                    blood_animate.base.icon(mut v, "i", if open { "chevron-up" } else { "chevron-down" }, 15.0, t.accent)
+                    blood_animate.base.text(mut v, "l", if open { "Hide 2 replies" } else { "2 replies" }, 13.5, ui.FACE_SEMIBOLD, t.accent)
+                }
+            }
+        }
+        v.col("rs", ui.Box { w: .Fill, h: .Fixed { pt: 132.0 * k }, gap: 11.0, style: v.style(ui.Style { clip_children: true, opacity: k, pad: ui.Insets { left: 52.0, top: 0.0, right: 0.0, bottom: 0.0 } }) }) { mut v =>
+            for i in 0u64..2u64 {
+                v.row_ix(i, ui.Box { w: .Fill, gap: 11.0, style: v.style(ui.Style { pad: ui.Insets.all(11.0), ..blood_animate.base.fill(t.ink_2, 14.0) }) }) { mut v =>
+                    blood_animate.base.avatar(mut v, "a", ["IA", "NK"][i], 32.0, [t.warn, t.ink_3][i], t.paper)
+                    v.col("t", ui.Box { w: .Fill, gap: 1.0 }) { mut v =>
+                        blood_animate.base.text(mut v, "n", ["Ines Aalto", "Noor Khan"][i], 13.5, ui.FACE_SEMIBOLD, t.paper)
+                        blood_animate.base.text(mut v, "b", ["Yes, it is on my list.", "Shipped this morning."][i], 13.5, ui.FACE_REGULAR, t.paper_2)
+                    }
+                }
+            }
+        }
+    }
+}

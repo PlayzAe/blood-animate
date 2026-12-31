@@ -1,0 +1,26 @@
+// @title Lock toggle
+// @about The shackle lifts when you unlock it.
+// @small
+// @demo blood_animate.ui.lock_toggle(mut v, "c", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn lock_toggle<Msg>(mut v: ui.View<Msg>, id: str, open: bool, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let k = v.spring("${id}.k", if open { 1.0 } else { 0.0 }, motion.MORPH)
+    let ink = ui.Color.mix_srgb(t.accent, t.good, k)
+    v.stack(id, ui.Box { w: .Fixed { pt: 110.0 }, h: .Fixed { pt: 130.0 } }) { mut v =>
+        v.on_click(move msg)
+        v.describe_switch(!open)
+        v.describe_label("Locked")
+        v.canvas("l", ui.Size { w: 110.0, h: 130.0 }) { mut c, _ =>
+            let up = -16.0 * k
+            c.arc(blood_animate.base.pt(55.0, 48.0 + up), 20.0, -blood_animate.base.PI, 0.0, blood_animate.base.pen(8.0, t.paper_2))
+            blood_animate.base.line(mut c, 35.0, 48.0 + up, 35.0, 66.0 + up * 0.2, 8.0, t.paper_2)
+            blood_animate.base.line(mut c, 75.0, 48.0 + up, 75.0, 66.0 + up, 8.0, t.paper_2)
+            blood_animate.base.rect(mut c, 22.0, 60.0, 66.0, 54.0, ink, ink)
+            blood_animate.base.line(mut c, 24.0, 62.0, 86.0, 62.0, 6.0, ink)
+            blood_animate.base.line(mut c, 24.0, 112.0, 86.0, 112.0, 6.0, ink)
+            blood_animate.base.disc(mut c, 55.0, 82.0, 6.0, t.accent_ink)
+            blood_animate.base.line(mut c, 55.0, 84.0, 55.0, 96.0, 5.0, t.accent_ink)
+        }
+    }
+}

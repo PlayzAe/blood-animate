@@ -1,0 +1,20 @@
+// @title Typewriter
+// @about Types a line, pauses, clears and types the next.
+// @live
+// @demo blood_animate.ui.typewriter(mut v, "c", ["Ship it on Friday", "Write less code", "Ask one question"], t)
+namespace blood_animate.ui
+
+pub fn typewriter<Msg>(mut v: ui.View<Msg>, id: str, lines: [str], t: blood_animate.theme.Tokens) {
+    let n = lines.len()
+    let at = blood_animate.base.secs(v.now_ns) / 3.4
+    let line = blood_animate.base.letters(lines[at.to_u64() % n])
+    let k = at - std.f32.floor(at)
+    let shown = if k < 0.8 { (k / 0.45 * (line.len()).to_f32()).to_u64() } else { ((1.0 - k) / 0.2 * (line.len()).to_f32()).to_u64() }
+    v.row(id, ui.Box { w: .Fixed { pt: 380.0 }, h: .Fixed { pt: 50.0 }, align: .Center }) { mut v =>
+        let s: str = ""
+        for i in 0u64..line.len() { if i < shown { s.push(line[i]) } }
+        if shown > 0u64 { blood_animate.base.text(mut v, "t", s, 32.0, ui.FACE_SEMIBOLD, t.paper) }
+        v.spacer("g", .Fixed { pt: 4.0 }, .Fixed { pt: 1.0 })
+        blood_animate.base.block(mut v, "caret", 3.0, 36.0, t.accent.with_alpha(if k > 0.45 && k < 0.8 && std.f32.sin(k * 60.0) < 0.0 { 0.0 } else { 1.0 }), 2.0)
+    }
+}

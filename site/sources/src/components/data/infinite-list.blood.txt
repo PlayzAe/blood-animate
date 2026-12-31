@@ -1,0 +1,29 @@
+// @title Endless list
+// @about Rows recycle as they scroll by, so it never runs out.
+// @live
+// @demo blood_animate.ui.infinite_list(mut v, "c", ["Aurora", "Basalt", "Cobalt", "Dune", "Ember", "Fjord"], t)
+namespace blood_animate.ui
+
+pub fn infinite_list<Msg>(mut v: ui.View<Msg>, id: str, names: [str], t: blood_animate.theme.Tokens) {
+    let at = blood_animate.base.secs(v.now_ns) * 0.9
+    let first = at.to_u64()
+    let u = at - std.f32.floor(at)
+    v.stack(id, ui.Box { w: .Fixed { pt: 300.0 }, h: .Fixed { pt: 270.0 }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.card(t, 22.0, 0.0) }) }) { mut v =>
+        for i in 0u64..6u64 {
+            let n = first + i
+            let y = (i.to_f32() - u) * 58.0 + 8.0
+            let edge = ui.clamp01(y / 46.0) * ui.clamp01((250.0 - y) / 46.0)
+            if y > 0.0 {
+                blood_animate.base.place(mut v, "r${i}", 10.0, y) { mut v =>
+                    v.row("c", ui.Box { w: .Fixed { pt: 280.0 }, h: .Fixed { pt: 50.0 }, gap: 13.0, align: .Center, style: v.style(ui.Style { opacity: edge, scale: 0.9 + 0.1 * edge, pad: ui.Insets.xy(13.0, 0.0), ..blood_animate.base.fill(t.ink_2, 14.0) }) }) { mut v =>
+                        blood_animate.base.block(mut v, "b", 28.0, 28.0, [t.accent, t.warn, ui.Color.from_rgb(0x6F8FE6u32, 1.0), t.good, ui.Color.from_rgb(0xC06BD0u32, 1.0), t.paper_3][n % 6u64], 9.0)
+                        v.row("n", ui.Box { w: .Fill }) { mut v =>
+                            blood_animate.base.text(mut v, "t", names[n % names.len()], 15.0, ui.FACE_SEMIBOLD, t.paper)
+                        }
+                        blood_animate.base.text(mut v, "k", "${n + 1u64}", 13.5, ui.FACE_MONO, t.paper_3)
+                    }
+                }
+            }
+        }
+    }
+}

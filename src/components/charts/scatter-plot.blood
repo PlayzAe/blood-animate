@@ -1,0 +1,27 @@
+// @title Scatter plot
+// @about Points in two groups with a trend line.
+// @init on=true
+// @demo blood_animate.ui.scatter_plot(mut v, "c", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+/// Draws itself in when `shown` turns true. `replay` is sent when it is pressed.
+pub fn scatter_plot<Msg>(mut v: ui.View<Msg>, id: str, shown: bool, t: blood_animate.theme.Tokens, move replay: Msg) {
+    let grow = v.spring("${id}.grow", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.stack(id, ui.Box { w: .Fixed { pt: 340.0 }, h: .Fixed { pt: 210.0 } }) { mut v =>
+        v.on_click(move replay)
+        v.describe_click_label("Replay")
+        v.canvas("art", ui.Size { w: 340.0, h: 210.0 }) { mut c, _ =>
+            blood_animate.base.line(mut c, 8.0, 4.0, 8.0, 202.0, 1.5, t.paper_3)
+            blood_animate.base.line(mut c, 8.0, 202.0, 336.0, 202.0, 1.5, t.paper_3)
+            blood_animate.base.line(mut c, 22.0, 176.0, 22.0 + 300.0 * grow, 176.0 - 140.0 * grow, 2.0, t.paper_3.with_alpha(0.5))
+            for i in 0u64..60u64 {
+                let r = i.to_f32()
+                let u = blood_animate.base.hash(r + 3.0)
+                let g = i % 3u64 == 0u64
+                let y = 176.0 - u * 140.0 + (blood_animate.base.hash(r + 80.0) - 0.5) * (if g { 90.0 } else { 46.0 })
+                blood_animate.base.disc(mut c, 22.0 + u * 300.0, ui.clamp01(y / 200.0) * 194.0 + 4.0, 4.5 * blood_animate.base.stagger(grow, i, 60u64), (if g { t.warn } else { t.accent }).with_alpha(0.85))
+            }
+        }
+        v.describe_image("Scatter plot")
+    }
+}

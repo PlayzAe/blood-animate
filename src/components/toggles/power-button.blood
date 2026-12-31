@@ -1,0 +1,23 @@
+// @title Power button
+// @about A round button that wakes with a ring of light.
+// @small
+// @demo blood_animate.ui.power_button(mut v, "c", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn power_button<Msg>(mut v: ui.View<Msg>, id: str, on: bool, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let k = v.spring("${id}.k", if on { 1.0 } else { 0.0 }, motion.DRIFT)
+    v.stack(id, ui.Box { w: .Fixed { pt: 130.0 }, h: .Fixed { pt: 130.0 } }) { mut v =>
+        v.on_click(move msg)
+        v.describe_switch(on)
+        v.describe_label("Power")
+        v.canvas("p", ui.Size { w: 130.0, h: 130.0 }) { mut c, _ =>
+            for i in 0u64..5u64 { blood_animate.base.disc(mut c, 65.0, 65.0, 46.0 + i.to_f32() * 4.5, t.accent.with_alpha(0.07 * k)) }
+            blood_animate.base.disc(mut c, 65.0, 65.0, 48.0, t.ink_3)
+            blood_animate.base.disc(mut c, 65.0, 65.0, 42.0, t.ink_1)
+            blood_animate.base.ring(mut c, 65.0, 65.0, 45.0, 0.0, k, 4.0, t.accent)
+            let ink = ui.Color.mix_srgb(t.paper_2, t.accent, k)
+            blood_animate.base.ring(mut c, 65.0, 65.0, 17.0, 0.12, 0.88, 5.0, ink)
+            blood_animate.base.line(mut c, 65.0, 43.0, 65.0, 62.0, 5.0, ink)
+        }
+    }
+}

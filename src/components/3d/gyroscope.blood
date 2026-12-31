@@ -1,0 +1,31 @@
+// @title Gyroscope
+// @about Three gimbal rings turning at their own pace.
+// @live
+// @demo blood_animate.ui.gyroscope(mut v, "c", s.view, t) { view => Msg.View { view } }
+namespace blood_animate.ui
+
+pub fn gyroscope<Msg>(mut v: ui.View<Msg>, id: str, view: blood_animate.base.View3, t: blood_animate.theme.Tokens, turn: |blood_animate.base.View3| -> Msg) {
+    let w: f32 = 260.0
+    v.stack(id, ui.Box { w: .Fixed { pt: 260.0 }, h: .Fixed { pt: 260.0 } }) { mut v =>
+        v.canvas("scene", ui.Size { w: 260.0, h: 260.0 }) { mut c, _ =>
+            let time: f32 = blood_animate.base.secs(c.t_ns) * view.speed
+            for r in 0u64..3u64 {
+                let rad = 0.98 - r.to_f32() * 0.24
+                let ink = [t.paper_2, t.warn, t.accent][r]
+                for k in 0u64..56u64 {
+                    let a = k.to_f32() / 56.0 * blood_animate.base.TAU
+                    let b = (k + 1u64).to_f32() / 56.0 * blood_animate.base.TAU
+                    let yaw = time * (0.5 + 0.35 * r.to_f32())
+                    let tip = time * (0.9 - 0.3 * r.to_f32()) + r.to_f32()
+                    let p = blood_animate.base.p3(std.f32.cos(a) * rad, std.f32.sin(a) * rad, 0.0).turn(yaw + view.yaw, tip + view.pitch).grow(view.zoom)
+                    let q = blood_animate.base.p3(std.f32.cos(b) * rad, std.f32.sin(b) * rad, 0.0).turn(yaw + view.yaw, tip + view.pitch).grow(view.zoom)
+                    c.line(p.flat(w), q.flat(w), blood_animate.base.pen(4.0 + 2.5 * p.z, ui.Color.mix_srgb(t.ink_3, ink, ui.clamp01(0.6 + p.z * 0.5))))
+                }
+            }
+            blood_animate.base.disc(mut c, 130.0, 130.0, 15.0, t.accent)
+            blood_animate.base.disc(mut c, 125.0, 125.0, 4.5, t.paper.with_alpha(0.7))
+        }
+        v.describe_image("Gyroscope")
+    }
+    blood_animate.base.orbit(mut v, view, turn)
+}

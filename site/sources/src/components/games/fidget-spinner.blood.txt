@@ -1,0 +1,37 @@
+// @title Fidget spinner
+// @about Flick it by dragging. It keeps its spin for a while.
+// @live
+// @init x=0.3
+// @demo blood_animate.ui.fidget_spinner(mut v, "c", s.x, t) { x => Msg.Slide { x } }
+namespace blood_animate.ui
+
+pub fn fidget_spinner<Msg>(mut v: ui.View<Msg>, id: str, push: f32, t: blood_animate.theme.Tokens, flick: |f32| -> Msg) {
+    let turn = v.spring("${id}.t", push * 60.0, motion.CAMERA) + blood_animate.base.secs(v.now_ns) * 1.4
+    v.stack(id, ui.Box { w: .Fixed { pt: 260.0 }, h: .Fixed { pt: 260.0 } }) { mut v =>
+        blood_animate.base.slide(mut v, 0.0, flick)
+        v.describe_label("Flick the spinner")
+        v.canvas("s", ui.Size { w: 260.0, h: 260.0 }) { mut c, _ =>
+            for i in 0u64..3u64 {
+                let a = i.to_f32() / 3.0 * blood_animate.base.TAU + turn
+                let x = 130.0 + std.f32.cos(a) * 78.0
+                let y = 130.0 + std.f32.sin(a) * 78.0
+                blood_animate.base.line(mut c, 130.0, 130.0, x, y, 46.0, t.accent)
+                blood_animate.base.disc(mut c, x, y, 36.0, t.accent)
+            }
+            for i in 0u64..3u64 {
+                let a = i.to_f32() / 3.0 * blood_animate.base.TAU + turn
+                let x = 130.0 + std.f32.cos(a) * 78.0
+                let y = 130.0 + std.f32.sin(a) * 78.0
+                blood_animate.base.disc(mut c, x, y, 23.0, t.ink_0)
+                blood_animate.base.ring(mut c, x, y, 17.0, 0.0, 1.0, 5.0, t.paper_2)
+                for n in 0u64..6u64 {
+                    let b = n.to_f32() / 6.0 * blood_animate.base.TAU - turn
+                    blood_animate.base.disc(mut c, x + std.f32.cos(b) * 10.0, y + std.f32.sin(b) * 10.0, 3.0, t.paper)
+                }
+            }
+            blood_animate.base.disc(mut c, 130.0, 130.0, 27.0, t.ink_3)
+            blood_animate.base.disc(mut c, 130.0, 130.0, 19.0, t.paper)
+            blood_animate.base.disc(mut c, 130.0, 130.0, 8.0, t.ink_3)
+        }
+    }
+}

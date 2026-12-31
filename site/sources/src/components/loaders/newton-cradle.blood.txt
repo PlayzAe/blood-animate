@@ -1,0 +1,23 @@
+// @title Newton's cradle
+// @about Five balls trading momentum.
+// @live
+// @small
+// @demo blood_animate.ui.newton_cradle(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn newton_cradle<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 130.0, h: 96.0 }) { mut c, _ =>
+        let time: f32 = blood_animate.base.secs(c.t_ns)
+        blood_animate.base.line(mut c, 18.0, 10.0, 112.0, 10.0, 4.0, t.paper_2)
+        let s = std.f32.sin(time * 4.2)
+        for i in 0u64..5u64 {
+            let a = if i == 0u64 && s < 0.0 { s * 0.75 } else if i == 4u64 && s > 0.0 { s * 0.75 } else { 0.0 }
+            let x0 = 33.0 + i.to_f32() * 16.0
+            let x = x0 + std.f32.sin(a) * 62.0
+            let y = 10.0 + std.f32.cos(a) * 62.0
+            blood_animate.base.line(mut c, x0, 10.0, x, y, 1.4, t.paper_3)
+            blood_animate.base.disc(mut c, x, y, 8.0, if i == 0u64 || i == 4u64 { t.accent } else { t.paper })
+        }
+    }
+    v.describe_image("Newton's cradle")
+}

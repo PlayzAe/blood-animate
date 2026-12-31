@@ -1,0 +1,27 @@
+// @title Quantity stepper
+// @about Plus and minus with a number that slides.
+// @init n=3
+// @demo blood_animate.ui.stepper_input(mut v, "c", s.n, t) { d => Msg.Step { by: if s.n + d < 0i64 { 0i64 } else { d } } }
+namespace blood_animate.ui
+
+pub fn stepper_input<Msg>(mut v: ui.View<Msg>, id: str, value: i64, t: blood_animate.theme.Tokens, step: |i64| -> Msg) {
+    let k = v.spring("${id}.k", value.to_f32(), motion.POP)
+    let part = k - std.f32.floor(k)
+    v.row(id, ui.Box { w: .Hug, h: .Fixed { pt: 60.0 }, gap: 6.0, align: .Center, style: v.style(blood_animate.base.card(t, 999.0, 7.0)) }) { mut v =>
+        v.row("m", ui.Box { w: .Fixed { pt: 46.0 }, h: .Fixed { pt: 46.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(t.ink_3), hover_bg: .Some(ui.Color.mix_srgb(t.ink_3, t.paper, 0.14)), radius: 999.0 }) }) { mut v =>
+            v.on_click(step(-1i64))
+            v.describe_click_label("Fewer")
+            blood_animate.base.icon(mut v, "i", "minus", 19.0, t.paper)
+        }
+        v.stack("n", ui.Box { w: .Fixed { pt: 64.0 }, h: .Fixed { pt: 46.0 }, style: v.style(ui.Style { clip_children: true }) }) { mut v =>
+            blood_animate.base.place(mut v, "a", 0.0, 8.0) { mut v =>
+                blood_animate.base.text_mid(mut v, "a", "${(k + 0.5).to_u32()}", 26.0, ui.FACE_BOLD, t.paper.with_alpha(1.0 - 1.4 * (part - 0.5).abs() * (if part > 0.02 && part < 0.98 { 1.0 } else { 0.0 })))
+            }
+        }
+        v.row("p", ui.Box { w: .Fixed { pt: 46.0 }, h: .Fixed { pt: 46.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { hover_bg: .Some(ui.Color.mix_srgb(t.accent, t.paper, 0.14)), ..blood_animate.base.fill(t.accent, 999.0) }) }) { mut v =>
+            v.on_click(step(1i64))
+            v.describe_click_label("More")
+            blood_animate.base.icon(mut v, "i", "plus", 19.0, t.accent_ink)
+        }
+    }
+}

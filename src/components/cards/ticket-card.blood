@@ -1,0 +1,37 @@
+// @title Boarding pass
+// @about A plane crosses the route as the details fade in.
+// @live
+// @init on=true
+// @demo blood_animate.ui.ticket_card(mut v, "c", "LIS", "OSL", "09:40", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn ticket_card<Msg>(mut v: ui.View<Msg>, id: str, from: str, to: str, time: str, shown: bool, t: blood_animate.theme.Tokens, move replay: Msg) {
+    let grow = v.spring("${id}.g", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.col(id, ui.Box { w: .Fixed { pt: 340.0 }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.card(t, 22.0, 0.0) }) }) { mut v =>
+        v.on_click(move replay)
+        v.describe_click_label("Replay")
+        v.col("top", ui.Box { w: .Fill, gap: 6.0, style: v.style(ui.Style { pad: ui.Insets.all(20.0), ..blood_animate.base.fill(t.accent, 0.0) }) }) { mut v =>
+            v.row("c", ui.Box { w: .Fill, align: .Center, justify: .SpaceBetween }) { mut v =>
+                blood_animate.base.text(mut v, "a", from, 38.0, ui.FACE_BOLD, t.accent_ink)
+                v.canvas("r", ui.Size { w: 130.0, h: 44.0 }) { mut c, _ =>
+                    for i in 0u64..12u64 { blood_animate.base.disc(mut c, 6.0 + i.to_f32() * 10.7, 28.0 - std.f32.sin(i.to_f32() / 11.0 * blood_animate.base.PI) * 16.0, 1.8, t.accent_ink.with_alpha(0.6)) }
+                    let u = blood_animate.base.phase(c.t_ns, 3.4)
+                    let x = 6.0 + u * 118.0
+                    let y = 28.0 - std.f32.sin(u * blood_animate.base.PI) * 16.0
+                    let a = -std.f32.cos(u * blood_animate.base.PI) * 0.4
+                    let m = blood_animate.base.pt(x, y)
+                    c.tri_solid(blood_animate.base.pt(x + 12.0, y).rotate(m, a), blood_animate.base.pt(x - 9.0, y - 9.0).rotate(m, a), blood_animate.base.pt(x - 9.0, y + 9.0).rotate(m, a), t.accent_ink, 0u32)
+                }
+                blood_animate.base.text(mut v, "b", to, 38.0, ui.FACE_BOLD, t.accent_ink)
+            }
+        }
+        v.row("d", ui.Box { w: .Fill, align: .Center, justify: .SpaceBetween, style: v.style(ui.Style { opacity: blood_animate.base.ease(0.3, 0.9, grow), pad: ui.Insets.xy(20.0, 16.0) }) }) { mut v =>
+            for i in 0u64..3u64 {
+                v.col_ix(i, ui.Box { w: .Hug }) { mut v =>
+                    blood_animate.base.text(mut v, "a", ["Boards", "Gate", "Seat"][i], 12.5, ui.FACE_MEDIUM, t.paper_3)
+                    blood_animate.base.text(mut v, "b", if i == 0u64 { time } else if i == 1u64 { "B12" } else { "14A" }, 19.0, ui.FACE_BOLD, t.paper)
+                }
+            }
+        }
+    }
+}

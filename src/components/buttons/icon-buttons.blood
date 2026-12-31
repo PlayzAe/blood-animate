@@ -1,0 +1,24 @@
+// @title Icon button group
+// @about A toolbar of icon buttons whose highlight glides to the active one.
+// @init i=1
+// @demo blood_animate.ui.icon_buttons(mut v, "bar", ["edit", "image", "link", "code", "more"], s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn icon_buttons<Msg>(mut v: ui.View<Msg>, id: str, icons: [str], active: u32, t: blood_animate.theme.Tokens, pick: |u32| -> Msg) {
+    let x = v.spring("${id}.x", active.to_f32() * 46.0, motion.MORPH)
+    let shell = v.style(ui.Style { bg: .Some(t.ink_1), border: .Some(t.line), border_w: 1.0, radius: 14.0, pad: ui.Insets.all(5.0) })
+    v.stack(id, ui.Box { w: .Fixed { pt: icons.len().to_f32() * 46.0 + 10.0 }, h: .Fixed { pt: 56.0 }, style: shell }) { mut v =>
+        blood_animate.base.place(mut v, "glide", x, 0.0) { mut v =>
+            blood_animate.base.block(mut v, "b", 46.0, 46.0, t.ink_3, 10.0)
+        }
+        v.row("row", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+            for i in 0u64..icons.len() {
+                v.row_ix(i, ui.Box { w: .Fixed { pt: 46.0 }, h: .Fixed { pt: 46.0 }, align: .Center, justify: .Center }) { mut v =>
+                    v.on_click(pick(i.to_u32()))
+                    v.describe_click_label(icons[i])
+                    blood_animate.base.icon(mut v, "i", icons[i], 20.0, if i.to_u32() == active { t.accent } else { t.paper_2 })
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,32 @@
+// @title Waterfall chart
+// @about How a starting number becomes the final one.
+// @init on=true
+// @demo blood_animate.ui.waterfall_chart(mut v, "c", [60.0, 24.0, -14.0, 18.0, -26.0, 12.0], s.on, t, .Toggle)
+namespace blood_animate.ui
+
+/// Draws itself in when `shown` turns true. `replay` is sent when it is pressed.
+pub fn waterfall_chart<Msg>(mut v: ui.View<Msg>, id: str, steps: [f32], shown: bool, t: blood_animate.theme.Tokens, move replay: Msg) {
+    let w: f32 = 350.0
+    let grow = v.spring("${id}.grow", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.stack(id, ui.Box { w: .Fixed { pt: 350.0 }, h: .Fixed { pt: 200.0 } }) { mut v =>
+        v.on_click(move replay)
+        v.describe_click_label("Replay")
+        v.canvas("art", ui.Size { w: 350.0, h: 200.0 }) { mut c, _ =>
+            let at: f32 = 0.0
+            let u = grow
+            let n = steps.len()
+            let sw = w / (n + 1u64).to_f32()
+            for i in 0u64..n {
+                let next = at + steps[i] * blood_animate.base.stagger(grow, i, n)
+                let hi = std.num.max<f32>(at, next)
+                let lo = std.num.min<f32>(at, next)
+                let x = i.to_f32() * sw + 6.0
+                blood_animate.base.rect(mut c, x, 190.0 - hi * 1.9, sw - 12.0, (hi - lo) * 1.9, if i == 0u64 { t.paper_2 } else if steps[i] > 0.0 { t.good } else { t.bad }, if i == 0u64 { t.paper_2 } else if steps[i] > 0.0 { t.good } else { t.bad })
+                blood_animate.base.line(mut c, x + sw - 12.0, 190.0 - next * 1.9, x + sw, 190.0 - next * 1.9, 1.4, t.paper_3)
+                at = next
+            }
+            blood_animate.base.rect(mut c, n.to_f32() * sw + 6.0, 190.0 - at * 1.9, sw - 12.0, at * 1.9, t.accent, t.accent)
+        }
+        v.describe_image("Waterfall chart")
+    }
+}

@@ -1,0 +1,21 @@
+// @title Error cross
+// @about A cross that snaps in with a shake.
+// @init on=true
+// @small
+// @demo blood_animate.ui.error_cross(mut v, "c", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn error_cross<Msg>(mut v: ui.View<Msg>, id: str, failed: bool, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let k = v.spring("${id}.k", if failed { 1.0 } else { 0.0 }, motion.DRIFT)
+    v.stack(id, ui.Box { w: .Fixed { pt: 110.0 }, h: .Fixed { pt: 96.0 } }) { mut v =>
+        v.on_click(move msg)
+        v.canvas("d", ui.Size { w: 110.0, h: 96.0 }) { mut c, _ =>
+            let x = 55.0 + std.f32.sin(k * 26.0) * 9.0 * (1.0 - k)
+            let r = 15.0 * blood_animate.base.ease(0.1, 0.5, k)
+            blood_animate.base.disc(mut c, x, 48.0, 42.0, t.bad.with_alpha(0.16))
+            blood_animate.base.ring(mut c, x, 48.0, 40.0, 0.0, blood_animate.base.ease(0.0, 0.6, k), 5.0, t.bad)
+            blood_animate.base.line(mut c, x - r, 48.0 - r, x + r, 48.0 + r, 7.0, t.bad)
+            blood_animate.base.line(mut c, x + r, 48.0 - r, x - r, 48.0 + r, 7.0, t.bad)
+        }
+    }
+}

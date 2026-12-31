@@ -1,0 +1,36 @@
+// @title Named pointer
+// @about A labelled pointer, like a teammate on a shared page.
+// @init px=0.5
+// @init py=0.4
+// @live
+// @demo blood_animate.ui.custom_pointer(mut v, "c", "Ines", s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn custom_pointer<Msg>(mut v: ui.View<Msg>, id: str, name: str, x: f32, y: f32, t: blood_animate.theme.Tokens, track: |f32, f32| -> Msg) {
+    let a = v.spring("${id}.a", x, motion.SETTLE) * 340.0
+    let b = v.spring("${id}.b", y, motion.SETTLE) * 210.0
+    let s = blood_animate.base.secs(v.now_ns)
+    v.stack(id, ui.Box { w: .Fixed { pt: 400.0 }, h: .Fixed { pt: 260.0 }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.card(t, 22.0, 0.0) }) }) { mut v =>
+        v.canvas("pg", ui.Size { w: 400.0, h: 260.0 }) { mut c, _ =>
+            for i in 0u64..5u64 { blood_animate.base.line(mut c, 34.0, 44.0 + i.to_f32() * 30.0, 34.0 + [250.0f32, 320.0, 290.0, 330.0, 170.0][i], 44.0 + i.to_f32() * 30.0, 11.0, t.ink_3) }
+        }
+        for i in 0u64..2u64 {
+            let px = if i == 0u64 { a } else { 180.0 + std.f32.sin(s * 0.7) * 120.0 }
+            let py = if i == 0u64 { b } else { 130.0 + std.f32.cos(s * 0.9) * 70.0 }
+            let ink = if i == 0u64 { t.accent } else { ui.Color.from_rgb(0x6F8FE6u32, 1.0) }
+            blood_animate.base.place(mut v, "c${i}", ui.nonneg_f32(px), ui.nonneg_f32(py)) { mut v =>
+                v.stack("s", ui.Box { w: .Fixed { pt: 120.0 }, h: .Fixed { pt: 60.0 } }) { mut v =>
+                    v.canvas("p", ui.Size { w: 30.0, h: 30.0 }) { mut c, _ =>
+                        c.tri_solid(blood_animate.base.pt(4.0, 3.0), blood_animate.base.pt(24.0, 13.0), blood_animate.base.pt(9.0, 24.0), ink, 0u32)
+                    }
+                    blood_animate.base.place(mut v, "l", 19.0, 22.0) { mut v =>
+                        v.row("t", ui.Box { w: .Hug, style: v.style(ui.Style { pad: ui.Insets.xy(11.0, 5.0), ..blood_animate.base.fill(ink, 9.0) }) }) { mut v =>
+                            blood_animate.base.text(mut v, "n", if i == 0u64 { name } else { "Noor" }, 13.5, ui.FACE_SEMIBOLD, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                        }
+                    }
+                }
+            }
+        }
+    }
+    blood_animate.base.follow(mut v, 400.0, 260.0, track)
+}

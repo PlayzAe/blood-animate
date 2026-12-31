@@ -1,0 +1,20 @@
+// @title Answer feedback
+// @about Thumbs, copy and retry under a reply.
+// @demo blood_animate.ui.feedback_bar(mut v, "c", s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn feedback_bar<Msg>(mut v: ui.View<Msg>, id: str, vote: u32, t: blood_animate.theme.Tokens, pick: |u32| -> Msg) {
+    v.row(id, ui.Box { w: .Hug, h: .Fixed { pt: 52.0 }, gap: 3.0, align: .Center, style: v.style(blood_animate.base.card(t, 999.0, 6.0)) }) { mut v =>
+        let icons = ["thumb-up", "thumb-down", "copy", "refresh"]
+        let names = ["Good answer", "Poor answer", "Copy", "Try again"]
+        for i in 0u64..4u64 {
+            let on = vote == i.to_u32() + 1u32
+            let k = v.spring("k${i}", if on { 1.0 } else { 0.0 }, motion.MORPH)
+            v.row_ix(i, ui.Box { w: .Fixed { pt: 44.0 }, h: .Fixed { pt: 40.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(t.accent.with_alpha(0.2 * k)), hover_bg: .Some(if on { t.accent.with_alpha(0.28) } else { t.ink_3 }), radius: 999.0 }) }) { mut v =>
+                v.on_click(pick(i.to_u32() + 1u32))
+                v.describe_click_label(names[i])
+                blood_animate.base.icon(mut v, "i", icons[i], 18.0 + 2.0 * k, ui.Color.mix_srgb(t.paper_2, t.accent, k))
+            }
+        }
+    }
+}

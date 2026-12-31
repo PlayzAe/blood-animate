@@ -1,0 +1,25 @@
+// @title Word rotate
+// @about The last word rolls over to the next one.
+// @live
+// @demo blood_animate.ui.word_rotate(mut v, "c", "Made for", ["designers", "gamers", "makers", "teams"], t)
+namespace blood_animate.ui
+
+pub fn word_rotate<Msg>(mut v: ui.View<Msg>, id: str, lead: str, words: [str], t: blood_animate.theme.Tokens) {
+    let at = blood_animate.base.secs(v.now_ns) / 1.9
+    let i = at.to_u64()
+    let k = blood_animate.base.ease(0.72, 1.0, at - std.f32.floor(at))
+    let n = words.len()
+    v.row(id, ui.Box { w: .Hug, h: .Fixed { pt: 56.0 }, gap: 12.0, align: .Center }) { mut v =>
+        blood_animate.base.text(mut v, "lead", lead, 34.0, ui.FACE_SEMIBOLD, t.paper)
+        v.stack("win", ui.Box { w: .Fixed { pt: 200.0 }, h: .Fixed { pt: 56.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(t.accent), radius: 12.0 }) }) { mut v =>
+            blood_animate.base.place(mut v, "now", 14.0, ui.nonneg_f32(7.0 + 56.0 * k)) { mut v =>
+                blood_animate.base.text(mut v, "a", words[i % n], 34.0, ui.FACE_SEMIBOLD, t.accent_ink.with_alpha(1.0 - k))
+            }
+            if k > 0.0 {
+                v.col("next", ui.Box { w: .Fill, h: .Fixed { pt: 56.0 * k }, justify: .End, style: v.style(ui.Style { clip_children: true, pad: ui.Insets { left: 14.0, top: 0.0, right: 0.0, bottom: 7.0 * k } }) }) { mut v =>
+                    blood_animate.base.text(mut v, "b", words[(i + 1u64) % n], 34.0, ui.FACE_SEMIBOLD, t.accent_ink)
+                }
+            }
+        }
+    }
+}

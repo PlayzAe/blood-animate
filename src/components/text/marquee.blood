@@ -1,0 +1,25 @@
+// @title Marquee
+// @about Words slide past without end.
+// @live
+// @wide
+// @demo blood_animate.ui.marquee(mut v, "c", ["New season", "Free returns", "Made to order", "Open late"], t)
+namespace blood_animate.ui
+
+pub fn marquee<Msg>(mut v: ui.View<Msg>, id: str, words: [str], t: blood_animate.theme.Tokens) {
+    let cell: f32 = 220.0
+    let x = blood_animate.base.phase(v.now_ns, 2.6)
+    let first = (blood_animate.base.secs(v.now_ns) / 2.6).to_u64()
+    v.stack(id, ui.Box { w: .Fixed { pt: 720.0 }, h: .Fixed { pt: 84.0 }, style: v.style(ui.Style { bg: .Some(t.accent), clip_children: true, rotation: -2.0 }) }) { mut v =>
+        for i in 0u64..5u64 {
+            let left = i.to_f32() * cell - x * cell
+            let cut = ui.nonneg_f32(-left)
+            blood_animate.base.place(mut v, "c${i}", ui.nonneg_f32(left), 0.0) { mut v =>
+                v.row("r", ui.Box { w: .Fixed { pt: cell - cut }, h: .Fixed { pt: 84.0 }, align: .Center, justify: .End, style: v.style(ui.Style { clip_children: true, opacity: if cut > 30.0 { 0.0 } else { 1.0 } }) }) { mut v =>
+                    blood_animate.base.text(mut v, "a", words[(i + first) % words.len()], 27.0, ui.FACE_BOLD, t.accent_ink)
+                    v.spacer("s", .Fixed { pt: 16.0 }, .Fixed { pt: 1.0 })
+                    blood_animate.base.block(mut v, "d", 9.0, 9.0, t.accent_ink, 999.0)
+                }
+            }
+        }
+    }
+}

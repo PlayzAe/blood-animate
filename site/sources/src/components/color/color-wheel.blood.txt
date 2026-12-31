@@ -1,0 +1,41 @@
+// @title Colour wheel
+// @about Drag round the ring to choose a hue.
+// @init x=0.02
+// @live
+// @demo blood_animate.ui.color_wheel(mut v, "c", s.x, t) { x => Msg.Slide { x } }
+namespace blood_animate.ui
+
+priv fn wheel_channel(u: f32) -> f32 {
+    let k = u - std.f32.floor(u)
+    ui.clamp01((k * 6.0 - 3.0).abs() - 1.0) * 0.86 + 0.09
+}
+
+priv fn wheel_hue(u: f32) -> ui.Color {
+    ui.Color.srgb((wheel_channel(u) * 255.0).to_u8(), (wheel_channel(u + 0.6666667) * 255.0).to_u8(), (wheel_channel(u + 0.3333333) * 255.0).to_u8(), 1.0)
+}
+
+pub fn color_wheel<Msg>(mut v: ui.View<Msg>, id: str, hue: f32, t: blood_animate.theme.Tokens, pick: |f32| -> Msg) {
+    let ink = wheel_hue(hue)
+    let hx = v.spring("${id}.x", std.f32.cos(hue * blood_animate.base.TAU), motion.SWIFT)
+    let hy = v.spring("${id}.y", std.f32.sin(hue * blood_animate.base.TAU), motion.SWIFT)
+    v.stack(id, ui.Box { w: .Fixed { pt: 240.0 }, h: .Fixed { pt: 240.0 } }) { mut v =>
+        v.on_drag { ev =>
+            let dx = ev.x - ev.rect.x - 120.0
+            let dy = ev.y - ev.rect.y - 120.0
+            let a = std.f32.atan2(dy, dx) / blood_animate.base.TAU
+            .Some(pick(if a < 0.0 { a + 1.0 } else { a }))
+        }
+        v.describe_label("Hue")
+        v.canvas("w", ui.Size { w: 240.0, h: 240.0 }) { mut c, _ =>
+            for i in 0u64..90u64 {
+                let a = i.to_f32() / 90.0
+                c.arc(blood_animate.base.pt(120.0, 120.0), 98.0, a * blood_animate.base.TAU, (a + 0.0135) * blood_animate.base.TAU, ui.canvas.StrokeStyle { width: 28.0, ink: wheel_hue(a) })
+            }
+            blood_animate.base.disc(mut c, 120.0, 120.0, 61.0 + 2.5 * std.f32.sin(blood_animate.base.secs(c.t_ns) * 2.0), ink)
+            let x = 120.0 + hx * 98.0
+            let y = 120.0 + hy * 98.0
+            blood_animate.base.disc(mut c, x, y, 19.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+            blood_animate.base.disc(mut c, x, y, 14.0, ink)
+        }
+    }
+}

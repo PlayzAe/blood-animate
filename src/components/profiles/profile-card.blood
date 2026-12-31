@@ -1,0 +1,33 @@
+// @title Profile card
+// @about A header, a face that lifts on hover, and a follow button that flips.
+// @demo blood_animate.ui.profile_card(mut v, "c", "Ines Aalto", "Maps of places that do not exist yet", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn profile_card<Msg>(mut v: ui.View<Msg>, id: str, name: str, about: str, following: bool, t: blood_animate.theme.Tokens, move follow: Msg) {
+    let over = blood_animate.base.hovering(mut v, id)
+    let h = v.spring("${id}.h", if over { 1.0 } else { 0.0 }, motion.MORPH)
+    let k = v.spring("${id}.k", if following { 1.0 } else { 0.0 }, motion.POP)
+    v.stack(id, ui.Box { w: .Fixed { pt: 280.0 }, h: .Fixed { pt: 286.0 }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.card(t, 24.0, 0.0) }) }) { mut v =>
+        v.canvas("b", ui.Size { w: 280.0, h: 110.0 }) { mut c, _ =>
+            blood_animate.base.rect(mut c, 0.0, 0.0, 280.0, 110.0, t.accent, ui.Color.mix_srgb(t.accent, t.ink_0, 0.4))
+            for i in 0u64..6u64 { blood_animate.base.ring(mut c, 210.0, 116.0, 24.0 + i.to_f32() * 23.0 + 9.0 * h, 0.0, 1.0, 2.0, t.accent_ink.with_alpha(0.3)) }
+        }
+        blood_animate.base.place(mut v, "a", 24.0, 66.0 - 8.0 * h) { mut v =>
+            v.row("r", ui.Box { w: .Fixed { pt: 86.0 }, h: .Fixed { pt: 86.0 }, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(t.ink_1, 999.0)) }) { mut v =>
+                blood_animate.base.avatar(mut v, "a", "IA", 76.0, t.warn, t.ink_0)
+            }
+        }
+        blood_animate.base.place(mut v, "t", 24.0, 164.0) { mut v =>
+            v.col("c", ui.Box { w: .Fixed { pt: 232.0 }, gap: 5.0 }) { mut v =>
+                blood_animate.base.text(mut v, "n", name, 20.0, ui.FACE_SEMIBOLD, t.paper)
+                blood_animate.base.text(mut v, "b", about, 14.0, ui.FACE_REGULAR, t.paper_2)
+                v.row("f", ui.Box { w: .Fill, h: .Fixed { pt: 42.0 }, align: .Center, justify: .Center, gap: 8.0, style: v.style(ui.Style { bg: .Some(ui.Color.mix_srgb(t.accent, t.ink_3, k)), radius: 12.0 }) }) { mut v =>
+                    v.on_click(move follow)
+                    v.describe_click_label("Follow")
+                    if following { blood_animate.base.icon(mut v, "i", "check", 16.0, t.good) }
+                    blood_animate.base.text(mut v, "l", if following { "Following" } else { "Follow" }, 14.5, ui.FACE_SEMIBOLD, ui.Color.mix_srgb(t.accent_ink, t.paper, k))
+                }
+            }
+        }
+    }
+}

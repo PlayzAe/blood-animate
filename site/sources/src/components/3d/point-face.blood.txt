@@ -1,0 +1,38 @@
+// @title Morphing points
+// @about A cloud that settles into a sphere, a cube, then a wave.
+// @live
+// @demo blood_animate.ui.point_face(mut v, "c", s.view, t) { view => Msg.View { view } }
+namespace blood_animate.ui
+
+pub fn point_face<Msg>(mut v: ui.View<Msg>, id: str, view: blood_animate.base.View3, t: blood_animate.theme.Tokens, turn: |blood_animate.base.View3| -> Msg) {
+    let w: f32 = 280.0
+    v.stack(id, ui.Box { w: .Fixed { pt: 280.0 }, h: .Fixed { pt: 280.0 } }) { mut v =>
+        v.canvas("scene", ui.Size { w: 280.0, h: 280.0 }) { mut c, _ =>
+            let time: f32 = blood_animate.base.secs(c.t_ns) * view.speed
+            let ph = blood_animate.base.phase(c.t_ns, 9.0) * 3.0
+            let i0 = ph.to_u64() % 3u64
+            let u = blood_animate.base.ease(0.55, 1.0, ph - std.f32.floor(ph))
+            for i in 0u64..240u64 {
+                let n = i.to_f32()
+                let y = 1.0 - (n + 0.5) / 120.0
+                let r = std.f32.sqrt(1.0 - y * y)
+                let a = n * 2.3999632
+                let ball = blood_animate.base.p3(std.f32.cos(a) * r, y, std.f32.sin(a) * r)
+                let m = std.num.max<f32>(std.num.max<f32>(ball.x.abs(), ball.y.abs()), ball.z.abs())
+                let box = blood_animate.base.p3(ball.x / m * 0.72, ball.y / m * 0.72, ball.z / m * 0.72)
+                let gx = (i % 16u64).to_f32() / 7.5 - 1.0
+                let gz = (i / 16u64).to_f32() / 7.0 - 1.0
+                let sea = blood_animate.base.p3(gx, std.f32.sin(gx * 4.0 + time * 2.0) * 0.2 + std.f32.cos(gz * 4.0 + time) * 0.16, gz)
+                let all = [ball, box, sea]
+                let f = all[i0]
+                let g = all[(i0 + 1u64) % 3u64]
+                let p = blood_animate.base.p3(blood_animate.base.lerp(f.x, g.x, u), blood_animate.base.lerp(f.y, g.y, u), blood_animate.base.lerp(f.z, g.z, u)).turn(time * 0.5 + view.yaw, 0.5 + view.pitch).grow(view.zoom)
+                let q = p.flat(w)
+                let z = ui.clamp01(0.5 + p.z * 0.5)
+                blood_animate.base.disc(mut c, q.x, q.y, 1.0 + 1.9 * z, ui.Color.mix_srgb(t.ink_3, t.accent, z))
+            }
+        }
+        v.describe_image("Morphing points")
+    }
+    blood_animate.base.orbit(mut v, view, turn)
+}

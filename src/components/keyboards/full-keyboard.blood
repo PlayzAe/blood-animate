@@ -1,0 +1,75 @@
+// @title Full keyboard
+// @about Mac, Windows and gaming layouts. Type on your own keyboard or press the keys.
+// @keys
+// @wide
+// @live
+// @demo blood_animate.ui.full_keyboard(mut v, "c", s.keys, s.i, t, { i => Msg.Pick { i } }) { code, down => Msg.Press { code, down } }
+namespace blood_animate.ui
+
+/// `held` is indexed by the codes `base.key_code` gives. `layout` is 0 for Mac, 1 for Windows
+/// and 2 for gaming. Focus the keyboard, or feed `held` from your own key handling.
+pub fn full_keyboard<Msg>(mut v: ui.View<Msg>, id: str, held: [bool], layout: u32, t: blood_animate.theme.Tokens, choose: |u32| -> Msg, press: |u32, bool| -> Msg) {
+    // One key is `label,code,width`, where the width counts in hundredths of a letter key.
+    let top = ["esc,27,100 -,0,100 F1,97,100 F2,98,100 F3,99,100 F4,100,100 -,0,50 F5,101,100 F6,102,100 F7,103,100 F8,104,100 -,0,50 F9,105,100 F10,106,100 F11,107,100 F12,108,100", "`,96,100 1,49,100 2,50,100 3,51,100 4,52,100 5,53,100 6,54,100 7,55,100 8,56,100 9,57,100 0,48,100 -,45,100 =,61,100 back,8,200", "tab,9,150 Q,81,100 W,87,100 E,69,100 R,82,100 T,84,100 Y,89,100 U,85,100 I,73,100 O,79,100 P,80,100 [,91,100 ],93,100 \\,92,150", "caps,22,175 A,65,100 S,83,100 D,68,100 F,70,100 G,71,100 H,72,100 J,74,100 K,75,100 L,76,100 ;,59,100 ',39,100 enter,13,225", "shift,14,225 Z,90,100 X,88,100 C,67,100 V,86,100 B,66,100 N,78,100 M,77,100 comma,44,100 .,46,100 /,47,100 shift,15,275"]
+    let mac = layout == 0u32
+    let game = layout == 2u32
+    let last = if mac { "fn,23,100 ctrl,16,125 opt,18,125 cmd,20,150 ,32,575 cmd,21,150 opt,19,125 ctrl,17,150" } else { "ctrl,16,125 win,20,125 alt,18,125 ,32,625 alt,19,125 win,21,125 fn,23,125 ctrl,17,125" }
+    let side = ["-,0,300", "ins,5,100 home,6,100 pgup,7,100", "del,127,100 end,11,100 pgdn,12,100", "-,0,300", "-,0,100 up,3,100 -,0,100", "left,1,100 down,4,100 right,2,100"]
+    let time = blood_animate.base.secs(v.now_ns)
+    let unit: f32 = 38.0
+    let shell = if mac { ui.Color.mix_srgb(t.ink_3, t.paper, 0.1) } else if game { ui.Color.from_rgb(0x0B0B0Eu32, 1.0) } else { ui.Color.mix_srgb(t.ink_2, t.ink_0, 0.2) }
+    v.col(id, ui.Box { w: .Hug, gap: 16.0, align: .Center }) { mut v =>
+        v.row("pick", ui.Box { w: .Hug, gap: 4.0, style: v.style(ui.Style { pad: ui.Insets.all(4.0), ..blood_animate.base.fill(t.ink_2, 12.0) }) }) { mut v =>
+            for n in 0u64..3u64 {
+                let on = layout == n.to_u32()
+                v.row_ix(n, ui.Box { w: .Hug, h: .Fixed { pt: 34.0 }, align: .Center, style: v.style(ui.Style { bg: .Some(if on { t.ink_1 } else { ui.Color.clear() }), hover_bg: .Some(t.ink_3), radius: 9.0, pad: ui.Insets.xy(16.0, 0.0) }) }) { mut v =>
+                    v.on_click(choose(n.to_u32()))
+                    v.describe_click_label(["Mac layout", "Windows layout", "Gaming layout"][n])
+                    blood_animate.base.text(mut v, "l", ["Mac", "Windows", "Gaming"][n], 13.5, ui.FACE_SEMIBOLD, if on { t.paper } else { t.paper_2 })
+                }
+            }
+        }
+        v.row("board", ui.Box { w: .Hug, gap: 12.0, style: v.style(ui.Style { bg: .Some(shell), radius: if mac { 16.0 } else { 14.0 }, pad: ui.Insets.all(13.0), border: .Some(t.paper.with_alpha(0.12)), border_w: 1.0, shadow_blur: 40.0, shadow_dy: 20.0, shadow_alpha: 0.4 }) }) { mut v =>
+            for block in 0u64..(if mac { 1u64 } else { 2u64 }) {
+                v.col_ix(block, ui.Box { w: .Hug, gap: 5.0 }) { mut v =>
+                    for r in 0u64..6u64 {
+                        v.row_ix(r, ui.Box { w: .Hug, h: .Fixed { pt: if r == 0u64 && mac { 26.0 } else { unit } }, gap: 5.0 }) { mut v =>
+                            let x: f32 = 0.0
+                            let ix = 0u64
+                            for spec in (if block == 1u64 { side[r] } else if r == 5u64 { last } else { top[r] }).split(" ") {
+                                let part = spec.split(",")
+                                let code = std.text.parse_u64(part[1]) ?? 0u64
+                                let units = (std.text.parse_u64(part[2]) ?? 100u64).to_f32() / 100.0
+                                let w = units * (unit + 5.0) - 5.0
+                                let h = if r == 0u64 && mac { 26.0 } else { unit }
+                                ix += 1u64
+                                x += units
+                                if code == 0u64 { v.spacer("g${ix}", .Fixed { pt: ui.nonneg_f32(w) }, .Fixed { pt: h }) } else {
+                                    let down = code < held.len && held[code]
+                                    let k = v.spring("k${ix}", if down { 1.0 } else { 0.0 }, motion.LEAD)
+                                    let hot = !mac && (code == 13u64 || code == 27u64)
+                                    let glow = blood_animate.base.hue(x * 0.045 + r.to_f32() * 0.03 - time * 0.12 + block.to_f32() * 0.7, 0.9, 0.6)
+                                    let base = if mac { ui.Color.mix_srgb(t.ink_1, ui.Color.from_rgb(0x000000u32, 1.0), 0.35) } else if game { ui.Color.from_rgb(0x17171Cu32, 1.0) } else if hot { t.accent } else if units > 1.0 { t.ink_3 } else { ui.Color.mix_srgb(t.ink_3, t.paper, 0.1) }
+                                    let face = ui.Color.mix_srgb(base, if game { glow } else { t.accent }, k * 0.9)
+                                    let label = if game { ui.Color.mix_srgb(glow, ui.Color.from_rgb(0xFFFFFFu32, 1.0), k) } else if hot || k > 0.5 { t.accent_ink } else if mac { ui.Color.from_rgb(0xF4F4F6u32, 1.0) } else { t.paper }
+                                    v.stack("s${ix}", ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: v.style(ui.Style { shadow_blur: if game { 10.0 } else { 0.0 }, ..blood_animate.base.fill(if game { ui.Color.mix_srgb(glow, ui.Color.from_rgb(0x000000u32, 1.0), 0.45 - 0.4 * k) } else { ui.Color.mix_srgb(face, ui.Color.from_rgb(0x000000u32, 1.0), 0.5) }, 8.0) }) }) { mut v =>
+                                        v.on_drag { ev => match ev.kind { .Start => .Some(press(code.to_u32(), true)), .End => .Some(press(code.to_u32(), false)), .Cancel => .Some(press(code.to_u32(), false)), _ => .None } }
+                                        v.describe_label(if code == 32u64 { "Space" } else { part[0] })
+                                        let rise: f32 = if mac { 1.5 } else { 4.0 }
+                                        blood_animate.base.place(mut v, "cap", 1.0, rise * k) { mut v =>
+                                            v.row("c", ui.Box { w: .Fixed { pt: w - 2.0 }, h: .Fixed { pt: h - rise }, align: .Center, justify: .Center, style: v.style(ui.Style { gradient: .Some(ui.Gradient { from: ui.Color.mix_srgb(face, ui.Color.from_rgb(0xFFFFFFu32, 1.0), if mac { 0.04 } else { 0.1 }), to: face, vertical: true }), radius: 7.0 }) }) { mut v =>
+                                                let arrow = match part[0] { "left" => "chevron-left", "right" => "chevron-right", "up" => "chevron-up", "down" => "chevron-down", _ => "" }
+                                                if arrow != "" { blood_animate.base.icon(mut v, "i", arrow, 14.0, label) } else if code != 32u64 { blood_animate.base.text(mut v, "l", if part[0] == "comma" { "," } else { part[0] }, if part[0].len() > 1u64 { 10.5 } else { 13.5 }, ui.FACE_SEMIBOLD, label) }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    blood_animate.base.keys(mut v, press)
+}

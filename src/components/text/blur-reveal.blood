@@ -1,0 +1,19 @@
+// @title Focus reveal
+// @about Ghost copies pull together into sharp text.
+// @init on=true
+// @demo blood_animate.ui.blur_reveal(mut v, "c", "Coming into focus", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn blur_reveal<Msg>(mut v: ui.View<Msg>, id: str, text: str, shown: bool, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let k = v.spring("${id}.k", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.stack(id, ui.Box { w: .Fixed { pt: 360.0 }, h: .Fixed { pt: 80.0 } }) { mut v =>
+        v.on_click(move msg)
+        v.describe_click_label("Replay")
+        for i in 0u64..7u64 {
+            let d = (i.to_f32() - 3.0) * 9.0 * (1.0 - k)
+            blood_animate.base.place(mut v, "g${i}", 40.0 + d, 20.0 + d.abs() * 0.12) { mut v =>
+                blood_animate.base.text(mut v, "t", text, 33.0, ui.FACE_SEMIBOLD, t.paper.with_alpha(if i == 3u64 { 0.18 + 0.82 * k } else { 0.16 * (1.0 - k) + 0.02 }))
+            }
+        }
+    }
+}

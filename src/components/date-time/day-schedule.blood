@@ -1,0 +1,43 @@
+// @title Day schedule
+// @about Meetings on a timeline with a line for right now.
+// @live
+// @init on=true
+// @demo blood_animate.ui.day_schedule(mut v, "c", [("Stand-up", 0.0, 0.5, 0u32), ("Map review", 1.0, 1.5, 1u32), ("Lunch", 3.0, 1.0, 2u32), ("Call with Noor", 4.5, 1.0, 0u32)], s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn day_schedule<Msg>(mut v: ui.View<Msg>, id: str, rows: [(str, f32, f32, u32)], shown: bool, t: blood_animate.theme.Tokens, move replay: Msg) {
+    let grow = v.spring("${id}.g", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    let inks = [t.accent, ui.Color.from_rgb(0x6F8FE6u32, 1.0), t.good]
+    v.stack(id, ui.Box { w: .Fixed { pt: 330.0 }, h: .Fixed { pt: 306.0 }, style: v.style(blood_animate.base.card(t, 20.0, 14.0)) }) { mut v =>
+        v.on_click(move replay)
+        v.describe_click_label("Replay")
+        for i in 0u64..7u64 {
+            blood_animate.base.place(mut v, "h${i}", 0.0, i.to_f32() * 44.0) { mut v =>
+                v.row("r", ui.Box { w: .Fill, gap: 10.0 }) { mut v =>
+                    v.row("t", ui.Box { w: .Fixed { pt: 44.0 }, justify: .End }) { mut v =>
+                        blood_animate.base.text(mut v, "t", "${i + 9u64}:00", 12.0, ui.FACE_MEDIUM, t.paper_3)
+                    }
+                    v.col("l", ui.Box { w: .Fill, pad: ui.Insets { left: 0.0, top: 8.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                        v.rect("b", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: v.style(blood_animate.base.fill(t.line, 0.0)) })
+                    }
+                }
+            }
+        }
+        for i in 0u64..rows.len() {
+            let (name, at, long, kind) = rows[i]
+            let u = blood_animate.base.stagger(grow, i, rows.len())
+            blood_animate.base.place(mut v, "e${i}", 58.0, 9.0 + at * 44.0) { mut v =>
+                v.row("c", ui.Box { w: .Fixed { pt: 238.0 * u }, h: .Fixed { pt: long * 44.0 - 3.0 }, align: .Center, style: v.style(ui.Style { opacity: u, clip_children: true, pad: ui.Insets.xy(12.0, 0.0), ..blood_animate.base.fill(inks[kind.to_u64()], 9.0) }) }) { mut v =>
+                    if u > 0.6 { blood_animate.base.text(mut v, "n", name, 13.5, ui.FACE_SEMIBOLD, if kind == 0u32 { t.accent_ink } else { ui.Color.from_rgb(0xFFFFFFu32, 1.0) }) }
+                }
+            }
+        }
+        let y = 9.0 + (1.8 + 0.4 * std.f32.sin(blood_animate.base.secs(v.now_ns) * 0.3)) * 44.0
+        blood_animate.base.place(mut v, "now", 50.0, y) { mut v =>
+            blood_animate.base.block(mut v, "l", 250.0, 2.0, t.paper, 1.0)
+        }
+        blood_animate.base.place(mut v, "dot", 46.0, y - 4.0) { mut v =>
+            blood_animate.base.block(mut v, "d", 10.0, 10.0, t.paper, 5.0)
+        }
+    }
+}

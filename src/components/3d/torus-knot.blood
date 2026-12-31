@@ -1,0 +1,26 @@
+// @title Torus knot
+// @about A single thread wound through a knot.
+// @live
+// @demo blood_animate.ui.torus_knot(mut v, "c", s.view, t) { view => Msg.View { view } }
+namespace blood_animate.ui
+
+pub fn torus_knot<Msg>(mut v: ui.View<Msg>, id: str, view: blood_animate.base.View3, t: blood_animate.theme.Tokens, turn: |blood_animate.base.View3| -> Msg) {
+    let w: f32 = 280.0
+    v.stack(id, ui.Box { w: .Fixed { pt: 280.0 }, h: .Fixed { pt: 280.0 } }) { mut v =>
+        v.canvas("scene", ui.Size { w: 280.0, h: 280.0 }) { mut c, _ =>
+            let time: f32 = blood_animate.base.secs(c.t_ns) * view.speed
+            let last = blood_animate.base.pt(0.0, 0.0)
+            for i in 0u64..181u64 {
+                let a = i.to_f32() / 180.0 * blood_animate.base.TAU
+                let r = 0.7 + 0.3 * std.f32.cos(a * 3.0)
+                let p = blood_animate.base.p3(std.f32.cos(a * 2.0) * r, std.f32.sin(a * 3.0) * 0.42, std.f32.sin(a * 2.0) * r).turn(time * 0.6 + view.yaw, 0.9 + view.pitch).grow(view.zoom)
+                let q = p.flat(w)
+                let z = ui.clamp01(0.5 + p.z * 0.6)
+                if i > 0u64 { c.line(last, q, blood_animate.base.pen(3.0 + 7.0 * z, ui.Color.mix_srgb(ui.Color.mix_srgb(t.accent, t.ink_0, 0.75), t.accent, z))) }
+                last = q
+            }
+        }
+        v.describe_image("Torus knot")
+    }
+    blood_animate.base.orbit(mut v, view, turn)
+}

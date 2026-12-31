@@ -1,0 +1,32 @@
+// @title Stacked bars
+// @about Three series in each column with rounded ends.
+// @init on=true
+// @demo blood_animate.ui.stacked_bars(mut v, "c", [(30.0, 22.0, 14.0), (38.0, 20.0, 18.0), (34.0, 30.0, 12.0), (46.0, 26.0, 20.0), (52.0, 24.0, 22.0), (44.0, 32.0, 26.0)], s.on, t, .Toggle)
+namespace blood_animate.ui
+
+/// Draws itself in when `shown` turns true. `replay` is sent when it is pressed.
+pub fn stacked_bars<Msg>(mut v: ui.View<Msg>, id: str, rows: [(f32, f32, f32)], shown: bool, t: blood_animate.theme.Tokens, move replay: Msg) {
+    let w: f32 = 340.0
+    let grow = v.spring("${id}.grow", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.stack(id, ui.Box { w: .Fixed { pt: 340.0 }, h: .Fixed { pt: 200.0 } }) { mut v =>
+        v.on_click(move replay)
+        v.describe_click_label("Replay")
+        v.canvas("art", ui.Size { w: 340.0, h: 200.0 }) { mut c, _ =>
+            let step = w / (rows.len()).to_f32()
+            for i in 0u64..rows.len() {
+                let (a, b, d) = rows[i]
+                let x = i.to_f32() * step + 9.0
+                let bw = step - 18.0
+                let y = 196.0
+                let inks = [t.accent, t.warn, t.paper_2]
+                let vals = [a, b, d]
+                for n in 0u64..3u64 {
+                    let hh = vals[n] * 1.78 * blood_animate.base.stagger(grow, i, rows.len()) + 3.0
+                    blood_animate.base.rect(mut c, x, y - hh, bw, hh - 3.0, inks[n], inks[n])
+                    y -= hh
+                }
+            }
+        }
+        v.describe_image("Stacked bars")
+    }
+}

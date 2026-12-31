@@ -1,0 +1,41 @@
+// @title Kanban board
+// @about Three columns. Press a card and it hops to the next one.
+// @wide
+// @init i=6
+// @demo blood_animate.ui.kanban(mut v, "c", ["To do", "Doing", "Done"], ["Draw the icons", "Fix the map", "Write the copy", "Test on a phone"], s.i, t) { i => Msg.Pick { i: if (s.i >> (i * 2u32)) & 3u32 == 2u32 { s.i - (2u32 << (i * 2u32)) } else { s.i + (1u32 << (i * 2u32)) } } }
+namespace blood_animate.ui
+
+/// `where_at` packs two bits per card: the column it is in.
+pub fn kanban<Msg>(mut v: ui.View<Msg>, id: str, columns: [str], cards: [str], where_at: u32, t: blood_animate.theme.Tokens, advance: |u32| -> Msg) {
+    v.stack(id, ui.Box { w: .Fixed { pt: 620.0 }, h: .Fixed { pt: 330.0 } }) { mut v =>
+        v.row("cols", ui.Box { w: .Fill, h: .Fill, gap: 12.0 }) { mut v =>
+            for i in 0u64..columns.len() {
+                let n = 0u32
+                for c0 in 0u64..cards.len() { if (where_at >> (c0.to_u32() * 2u32)) & 3u32 == i.to_u32() { n += 1u32 } }
+                v.col_ix(i, ui.Box { w: .Fixed { pt: 198.0 }, h: .Fill, style: v.style(ui.Style { pad: ui.Insets.all(14.0), ..blood_animate.base.fill(t.ink_2, 18.0) }) }) { mut v =>
+                    v.row("h", ui.Box { w: .Fill, align: .Center, justify: .SpaceBetween }) { mut v =>
+                        blood_animate.base.text(mut v, "t", columns[i], 14.5, ui.FACE_SEMIBOLD, t.paper)
+                        blood_animate.base.text(mut v, "n", "${n}", 13.0, ui.FACE_MEDIUM, t.paper_3)
+                    }
+                }
+            }
+        }
+        let seen: [u32; 4] = [0u32; 4]
+        for i in 0u64..cards.len() {
+            let col = (where_at >> (i.to_u32() * 2u32)) & 3u32
+            let slot = seen[col.to_u64()]
+            seen[col.to_u64()] = slot + 1u32
+            let x = v.spring("x${i}", col.to_f32() * 210.0 + 10.0, motion.MORPH)
+            let y = v.spring("y${i}", 46.0 + slot.to_f32() * 78.0, motion.MORPH)
+            let move_k = ui.clamp01((x - (col.to_f32() * 210.0 + 10.0)).abs() / 60.0)
+            blood_animate.base.place(mut v, "p${i}", ui.nonneg_f32(x), y) { mut v =>
+                v.col("c", ui.Box { w: .Fixed { pt: 178.0 }, h: .Fixed { pt: 68.0 }, justify: .Center, gap: 6.0, style: v.style(ui.Style { pad: ui.Insets.xy(14.0, 0.0), rotation: 5.0 * move_k, scale: 1.0 + 0.04 * move_k, ..blood_animate.base.card(t, 14.0, 0.0) }) }) { mut v =>
+                    v.on_click(advance(i.to_u32()))
+                    v.describe_click_label("Move ${cards[i]}")
+                    blood_animate.base.text(mut v, "t", cards[i], 14.0, ui.FACE_SEMIBOLD, t.paper)
+                    blood_animate.base.block(mut v, "b", [70.0f32, 44.0, 90.0, 56.0][i % 4u64], 6.0, if col == 2u32 { t.good } else { [t.accent, t.warn, ui.Color.from_rgb(0x6F8FE6u32, 1.0), t.accent][i % 4u64] }, 3.0)
+                }
+            }
+        }
+    }
+}

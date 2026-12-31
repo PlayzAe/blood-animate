@@ -1,0 +1,30 @@
+// @title Glass folder
+// @about Papers tuck into a frosted pocket. Point at it and they peek out. Press it and they fan.
+// @live
+// @demo blood_animate.ui.glass_folder(mut v, "c", "Field notes", "12 files", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn glass_folder<Msg>(mut v: ui.View<Msg>, id: str, name: str, note: str, open: bool, t: blood_animate.theme.Tokens, move toggle: Msg) {
+    let k = v.spring("${id}.k", if open { 1.0 } else if blood_animate.base.hovering(mut v, id) { 0.55 } else { 0.0 }, motion.MORPH)
+    v.stack(id, ui.Box { w: .Fixed { pt: 300.0 }, h: .Fixed { pt: 290.0 } }) { mut v =>
+        v.on_click(move toggle)
+        v.describe_click_label("Open ${name}")
+        blood_animate.base.place(mut v, "tab", 26.0, 78.0) { mut v => blood_animate.base.block(mut v, "b", 118.0, 60.0, ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x000000u32, 1.0), 0.3), 18.0) }
+        blood_animate.base.place(mut v, "back", 26.0, 100.0) { mut v => blood_animate.base.block(mut v, "b", 248.0, 164.0, ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x000000u32, 1.0), 0.3), 24.0) }
+        for i in 0u64..3u64 {
+            let f = i.to_f32() - 1.0
+            blood_animate.base.place(mut v, "p${i}", 78.0 + f * (16.0 + 44.0 * k), 70.0 - (18.0 + 44.0 * k) * (1.0 - 0.3 * f * f) + 12.0) { mut v =>
+                v.col("s", ui.Box { w: .Fixed { pt: 144.0 }, h: .Fixed { pt: 170.0 }, gap: 9.0, style: v.style(ui.Style { bg: .Some([ui.Color.from_rgb(0xFFFFFFu32, 1.0), ui.Color.from_rgb(0xF4EFE7u32, 1.0), ui.Color.from_rgb(0xFFFFFFu32, 1.0)][i]), radius: 13.0, rotation: f * (0.06 + 0.13 * k), pad: ui.Insets.all(15.0), shadow_blur: 18.0, shadow_dy: 6.0, shadow_alpha: 0.18 }) }) { mut v =>
+                    blood_animate.base.block(mut v, "a", [70.0f32, 96.0, 58.0][i], 8.0, [t.accent, ui.Color.from_rgb(0x2B2A30u32, 1.0), t.good][i], 4.0)
+                    for l in 0u64..4u64 { blood_animate.base.block(mut v, "l${l}", 112.0 - (l * 13u64 % 37u64).to_f32(), 5.0, ui.Color.from_rgb(0x000000u32, 1.0).with_alpha(0.13), 3.0) }
+                }
+            }
+        }
+        blood_animate.base.place(mut v, "front", 16.0, 136.0) { mut v =>
+            v.col("g", ui.Box { w: .Fixed { pt: 268.0 }, h: .Fixed { pt: 134.0 }, gap: 3.0, justify: .End, style: v.style(ui.Style { pad: ui.Insets.all(20.0), scale: 1.0 - 0.02 * k, anchor_y: 1.0, ..blood_animate.base.glass(ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0.45), 0.36, 26.0, 0.65) }) }) { mut v =>
+                blood_animate.base.text(mut v, "n", name, 20.0, ui.FACE_SEMIBOLD, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                blood_animate.base.text(mut v, "o", note, 14.0, ui.FACE_MEDIUM, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.82))
+            }
+        }
+    }
+}

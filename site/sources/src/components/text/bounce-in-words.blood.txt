@@ -1,0 +1,23 @@
+// @title Tumbling letters
+// @about Letters drop in and settle at angles. Press to replay.
+// @init on=true
+// @demo blood_animate.ui.bounce_in_words(mut v, "c", "Playful", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn bounce_in_words<Msg>(mut v: ui.View<Msg>, id: str, text: str, shown: bool, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let ls = blood_animate.base.letters(text)
+    let k = v.spring("${id}.k", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.row(id, ui.Box { w: .Hug, gap: 3.0 }) { mut v =>
+        v.on_click(move msg)
+        v.describe_click_label("Replay")
+        for i in 0u64..ls.len() {
+            let u = ui.clamp01((k - i.to_f32() * 0.08) / 0.45)
+            let tilt = (blood_animate.base.hash(i.to_f32() + 2.0) - 0.5) * 30.0
+            v.col_ix(i, ui.Box { w: .Hug, h: .Fixed { pt: 120.0 }, pad: ui.Insets { left: 0.0, top: 30.0 * u, right: 0.0, bottom: 0.0 } }) { mut v =>
+                v.row("b", ui.Box { w: .Hug, style: v.style(ui.Style { bg: .Some([t.accent, t.warn, t.good, t.ink_3][i % 4u64]), radius: 10.0, pad: ui.Insets.xy(9.0, 4.0), rotation: tilt * u + (1.0 - u) * 120.0, opacity: u }) }) { mut v =>
+                    blood_animate.base.text(mut v, "c", ls[i], 34.0, ui.FACE_BOLD, if i % 4u64 == 3u64 { t.paper } else { t.accent_ink })
+                }
+            }
+        }
+    }
+}

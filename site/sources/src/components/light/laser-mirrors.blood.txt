@@ -1,0 +1,62 @@
+// @title Laser mirrors
+// @about Turn the mirrors to walk the beam to the lamp. It really bounces.
+// @live
+// @init i=9
+// @demo blood_animate.ui.laser_mirrors(mut v, "c", s.i, t) { i => Msg.Flip { i } }
+namespace blood_animate.ui
+
+/// `turned` has a bit for each of the nine mirrors: 0 leans like a slash, 1 like a backslash.
+pub fn laser_mirrors<Msg>(mut v: ui.View<Msg>, id: str, turned: u32, t: blood_animate.theme.Tokens, turn: |u32| -> Msg) {
+    // Walk the beam cell by cell on a 3 by 3 board.
+    let xs: [f32; 12] = [0.0; 12]
+    let ys: [f32; 12] = [0.0; 12]
+    let n = 1u64
+    let cx: i64 = -1
+    let cy: i64 = 0
+    let dx: i64 = 1
+    let dy: i64 = 0
+    xs[0u64] = 6.0
+    ys[0u64] = 80.0
+    let won = false
+    for _ in 0u64..10u64 {
+        cx += dx
+        cy += dy
+        xs[n] = 80.0 + cx.to_f32() * 100.0
+        ys[n] = 80.0 + cy.to_f32() * 100.0
+        n += 1u64
+        if cx < 0i64 || cy < 0i64 || cx > 2i64 || cy > 2i64 { won = cx == 3i64 && cy == 2i64
+        break }
+        let back = (turned >> (cy * 3i64 + cx).to_u32()) & 1u32 == 1u32
+        let (ox, oy) = (dx, dy)
+        if back { dx = oy
+        dy = ox } else { dx = 0i64 - oy
+        dy = 0i64 - ox }
+    }
+    let win = v.spring("${id}.w", if won { 1.0 } else { 0.0 }, motion.POP)
+    v.stack(id, ui.Box { w: .Fixed { pt: 400.0 }, h: .Fixed { pt: 360.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.from_rgb(0x09080Bu32, 1.0)), radius: 28.0 }) }) { mut v =>
+        v.canvas("b", ui.Size { w: 400.0, h: 360.0 }) { mut c, _ =>
+            let time = blood_animate.base.secs(c.t_ns)
+            for i in 0u64..9u64 { blood_animate.base.disc(mut c, 80.0 + (i % 3u64).to_f32() * 100.0, 80.0 + (i / 3u64).to_f32() * 100.0, 41.0, ui.Color.from_rgb(0x17151Bu32, 1.0)) }
+            for g in 0u64..4u64 {
+                for i in 1u64..n { blood_animate.base.line(mut c, xs[i - 1u64], ys[i - 1u64], xs[i], ys[i], [15.0f32, 9.0, 5.0, 2.0][g], if g == 3u64 { ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0.75) } else { t.accent.with_alpha(0.14 + 0.05 * std.f32.sin(time * 30.0)) }) }
+            }
+            for i in 0u64..16u64 { blood_animate.base.disc(mut c, 374.0, 280.0, 6.0 + i.to_f32() * 5.0, ui.Color.from_rgb(0xFFE7A8u32, 1.0).with_alpha(0.05 * win)) }
+            blood_animate.base.disc(mut c, 374.0, 280.0, 13.0, ui.Color.mix_srgb(ui.Color.from_rgb(0x2C2930u32, 1.0), ui.Color.from_rgb(0xFFF3CFu32, 1.0), win))
+            blood_animate.base.ring(mut c, 374.0, 280.0, 18.0, 0.0, 1.0, 2.0, ui.Color.mix_srgb(ui.Color.from_rgb(0x4A4651u32, 1.0), ui.Color.from_rgb(0xFFE7A8u32, 1.0), win))
+            blood_animate.base.bar(mut c, 0.0, 68.0, 16.0, 24.0, ui.Color.from_rgb(0x55505Eu32, 1.0))
+        }
+        for i in 0u64..9u64 {
+            let a = v.spring("m${i}", if (turned >> i.to_u32()) & 1u32 == 1u32 { 0.785 } else { -0.785 }, motion.MORPH)
+            blood_animate.base.place(mut v, "p${i}", 39.0 + (i % 3u64).to_f32() * 100.0, 39.0 + (i / 3u64).to_f32() * 100.0) { mut v =>
+                v.stack("h", ui.Box { w: .Fixed { pt: 82.0 }, h: .Fixed { pt: 82.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.05)), radius: 41.0 }) }) { mut v =>
+                    v.on_click(turn(i.to_u32()))
+                    v.describe_click_label("Turn mirror ${i + 1u64}")
+                    v.canvas("m", ui.Size { w: 82.0, h: 82.0 }) { mut c, _ =>
+                        blood_animate.base.line(mut c, 41.0 - std.f32.cos(a) * 28.0, 41.0 - std.f32.sin(a) * 28.0, 41.0 + std.f32.cos(a) * 28.0, 41.0 + std.f32.sin(a) * 28.0, 7.0, ui.Color.from_rgb(0x6F7C93u32, 1.0))
+                        blood_animate.base.line(mut c, 41.0 - std.f32.cos(a) * 28.0, 41.0 - std.f32.sin(a) * 28.0, 41.0 + std.f32.cos(a) * 28.0, 41.0 + std.f32.sin(a) * 28.0, 2.6, ui.Color.from_rgb(0xE9F1FFu32, 1.0))
+                    }
+                }
+            }
+        }
+    }
+}

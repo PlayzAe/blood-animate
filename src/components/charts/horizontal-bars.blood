@@ -1,0 +1,19 @@
+// @title Horizontal bars
+// @about A ranked list where the length does the talking.
+// @demo blood_animate.ui.horizontal_bars(mut v, "c", ["Search", "Direct", "Social", "Email", "Referral"], [92.0, 71.0, 48.0, 33.0, 19.0], t)
+namespace blood_animate.ui
+
+pub fn horizontal_bars<Msg>(mut v: ui.View<Msg>, id: str, labels: [str], values: [f32], t: blood_animate.theme.Tokens) {
+    v.col(id, ui.Box { w: .Fixed { pt: 360.0 }, gap: 11.0 }) { mut v =>
+        for i in 0u64..labels.len() {
+            let k = v.spring("b${i}", values[i] / values[0], motion.DRIFT)
+            v.row_ix(i, ui.Box { w: .Fill, gap: 12.0, align: .Center }) { mut v =>
+                v.row("l", ui.Box { w: .Fixed { pt: 66.0 } }) { mut v =>
+                    blood_animate.base.text(mut v, "t", labels[i], 13.5, ui.FACE_MEDIUM, t.paper_2)
+                }
+                blood_animate.base.block(mut v, "b", 230.0 * k, 24.0, ui.Color.mix_srgb(t.accent, t.ink_3, i.to_f32() * 0.17), 7.0)
+                blood_animate.base.text(mut v, "n", "${values[i].to_u32()}", 13.5, ui.FACE_SEMIBOLD, t.paper)
+            }
+        }
+    }
+}

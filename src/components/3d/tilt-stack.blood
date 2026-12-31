@@ -1,0 +1,28 @@
+// @title Layer stack
+// @about Flat layers floating apart to show how they fit.
+// @live
+// @demo blood_animate.ui.tilt_stack(mut v, "c", s.view, t) { view => Msg.View { view } }
+namespace blood_animate.ui
+
+pub fn tilt_stack<Msg>(mut v: ui.View<Msg>, id: str, view: blood_animate.base.View3, t: blood_animate.theme.Tokens, turn: |blood_animate.base.View3| -> Msg) {
+    let w: f32 = 280.0
+    v.stack(id, ui.Box { w: .Fixed { pt: 280.0 }, h: .Fixed { pt: 270.0 } }) { mut v =>
+        v.canvas("scene", ui.Size { w: 280.0, h: 270.0 }) { mut c, _ =>
+            let time: f32 = blood_animate.base.secs(c.t_ns) * view.speed
+            let open = 0.5 + 0.5 * std.f32.sin(time * 1.3)
+            for i in 0u64..4u64 {
+                let y = 0.75 - i.to_f32() * (0.24 + 0.24 * open)
+                let p = [blood_animate.base.pt(0.0, 0.0); 4]
+                let s = [(-0.85f32, -0.85f32), (0.85, -0.85), (0.85, 0.85), (-0.85, 0.85)]
+                for k in 0u64..4u64 {
+                    let (x, z) = s[k]
+                    p[k] = blood_animate.base.p3(x, y, z).turn(0.785 + view.yaw, 0.62 + view.pitch).grow(view.zoom).flat(w)
+                }
+                let ink = ui.Color.mix_srgb(t.accent, if i % 2u64 == 0u64 { t.ink_3 } else { t.paper }, [0.75f32, 0.5, 0.25, 0.0][i])
+                blood_animate.base.quad(mut c, p[0], p[1], p[2], p[3], ink)
+            }
+        }
+        v.describe_image("Layer stack")
+    }
+    blood_animate.base.orbit(mut v, view, turn)
+}

@@ -1,0 +1,34 @@
+// @title Pie chart
+// @about Solid wedges with a gap between them.
+// @init on=true
+// @demo blood_animate.ui.pie_chart(mut v, "c", [38.0, 27.0, 18.0, 11.0, 6.0], s.on, t, .Toggle)
+namespace blood_animate.ui
+
+/// Draws itself in when `shown` turns true. `replay` is sent when it is pressed.
+pub fn pie_chart<Msg>(mut v: ui.View<Msg>, id: str, parts: [f32], shown: bool, t: blood_animate.theme.Tokens, move replay: Msg) {
+    let grow = v.spring("${id}.grow", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.stack(id, ui.Box { w: .Fixed { pt: 220.0 }, h: .Fixed { pt: 220.0 } }) { mut v =>
+        v.on_click(move replay)
+        v.describe_click_label("Replay")
+        v.canvas("art", ui.Size { w: 220.0, h: 220.0 }) { mut c, _ =>
+            let sum: f32 = 0.0
+            for x in parts { sum += x }
+            let at: f32 = 0.0
+            let inks = [t.accent, t.warn, t.good, t.paper, t.paper_3]
+            for i in 0u64..parts.len() {
+                let span = parts[i] / sum * blood_animate.base.ease(0.0, 0.95, grow)
+                let m = (at + span * 0.5 - 0.25) * blood_animate.base.TAU
+                let ox = 110.0 + std.f32.cos(m) * 3.0
+                let oy = 110.0 + std.f32.sin(m) * 3.0
+                let n = (span * 60.0).to_u64() + 1u64
+                for s in 0u64..n {
+                    let a = (at + span * s.to_f32() / n.to_f32() - 0.25) * blood_animate.base.TAU
+                    let b = (at + span * (s + 1u64).to_f32() / n.to_f32() - 0.25) * blood_animate.base.TAU
+                    c.tri_solid(blood_animate.base.pt(ox, oy), blood_animate.base.pt(ox + std.f32.cos(a) * 100.0, oy + std.f32.sin(a) * 100.0), blood_animate.base.pt(ox + std.f32.cos(b) * 100.0, oy + std.f32.sin(b) * 100.0), inks[i % 5u64], 0u32)
+                }
+                at += span
+            }
+        }
+        v.describe_image("Pie chart")
+    }
+}

@@ -1,0 +1,46 @@
+// @title Mention composer
+// @about Type @ for people or / for commands. The list narrows as you type, and Enter puts it in.
+// @init text="Ask @"
+// @demo blood_animate.ui.mention_composer(mut v, "c", s.text, [("@mina", "Design"), ("@noor", "Engineering"), ("@rae", "Support"), ("@theo", "Sales")], [("/summary", "Shorten the thread"), ("/task", "Make a to-do"), ("/image", "Draw something")], t) { move text => Msg.Type { text } }
+namespace blood_animate.ui
+
+pub fn mention_composer<Msg>(mut v: ui.View<Msg>, id: str, value: str, people: [(str, str)], commands: [(str, str)], t: blood_animate.theme.Tokens, edit: |move str| -> Msg) {
+    // The word being typed decides which list shows.
+    let last: str = ""
+    for w in value.split(" ") { last = w.clone() }
+    let start = value[0u64..value.len() - last.len()].clone()
+    let list = if last.starts_with("@") { people } else { commands }
+    let hits: Vec<u64> = []
+    if last.starts_with("@") || last.starts_with("/") { for i in 0u64..list.len { if list[i].0.starts_with(std.text.lower(last)) && list[i].0 != last { hits.push(i) } } }
+    let tall = v.spring("${id}.h", (hits.len()).to_f32() * 48.0 + (if hits.is_empty() { 0.0 } else { 14.0 }), motion.REFLOW)
+    v.col(id, ui.Box { w: .Fixed { pt: 440.0 }, h: .Fixed { pt: 300.0 }, gap: 8.0, justify: .End }) { mut v =>
+        if tall > 1.0 {
+            v.col("list", ui.Box { w: .Fixed { pt: 300.0 }, h: .Fixed { pt: tall }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.card(t, 18.0, 7.0) }) }) { mut v =>
+                for n in 0u64..hits.len() {
+                    let (name, note) = list[hits[n]]
+                    v.row(name, ui.Box { w: .Fill, h: .Fixed { pt: 48.0 }, gap: 11.0, align: .Center, style: v.style(ui.Style { bg: .Some(if n == 0u64 { t.ink_3 } else { ui.Color.clear() }), hover_bg: .Some(t.ink_2), radius: 12.0, pad: ui.Insets.xy(9.0, 0.0) }) }) { mut v =>
+                        v.on_click(edit("${start}${name} "))
+                        v.describe_click_label(name)
+                        blood_animate.base.avatar(mut v, "a", if last.starts_with("@") { std.text.upper(name[1u64..3u64]) } else { "/" }, 32.0, blood_animate.base.hue((hits[n]).to_f32() * 0.21 + 0.98, 0.6, 0.5), ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                        blood_animate.base.text(mut v, "n", name, 14.5, ui.FACE_SEMIBOLD, t.paper)
+                        blood_animate.base.text(mut v, "o", note, 13.0, ui.FACE_REGULAR, t.paper_3)
+                    }
+                }
+            }
+        }
+        v.col("box", ui.Box { w: .Fill, h: .Fixed { pt: 112.0 }, style: v.style(blood_animate.base.card(t, 20.0, 10.0)) }) { mut v =>
+            v.field("q", "Type @ or /", value, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 46.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), color: .Some(t.paper), font: ui.Font.sized(16.5, ui.FACE_REGULAR), pad: ui.Insets.xy(8.0, 0.0) }) }, edit)
+            if !hits.is_empty() { v.on_key(.Enter, ui.Mods {}, edit("${start}${list[hits[0u64]].0} ")) }
+            v.row("r", ui.Box { w: .Fill, h: .Fixed { pt: 44.0 }, gap: 6.0, align: .Center }) { mut v =>
+                for (key, name) in [("@", "People"), ("/", "Commands")] {
+                    v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 34.0 }, gap: 7.0, align: .Center, style: v.style(ui.Style { bg: .Some(t.ink_2), hover_bg: .Some(t.ink_3), radius: 11.0, pad: ui.Insets.xy(12.0, 0.0) }) }) { mut v =>
+                        v.on_click(edit("${value}${if value.is_empty() || value.ends_with(" ") { "" } else { " " }}${key}"))
+                        v.describe_click_label(name)
+                        blood_animate.base.text(mut v, "k", key, 14.0, ui.FACE_BOLD, t.accent)
+                        blood_animate.base.text(mut v, "n", name, 13.5, ui.FACE_MEDIUM, t.paper_2)
+                    }
+                }
+            }
+        }
+    }
+}

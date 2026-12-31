@@ -1,0 +1,29 @@
+// @title Pull to refresh
+// @about Drag the sheet down; the arrow winds up, then lets go.
+// @init x=0.0
+// @demo blood_animate.ui.pull_to_refresh(mut v, "c", s.x, t) { x => Msg.Slide { x } }
+namespace blood_animate.ui
+
+pub fn pull_to_refresh<Msg>(mut v: ui.View<Msg>, id: str, pull: f32, t: blood_animate.theme.Tokens, drag: |f32| -> Msg) {
+    let k = v.spring("${id}.k", pull, motion.POP)
+    v.stack(id, ui.Box { w: .Fixed { pt: 280.0 }, h: .Fixed { pt: 230.0 }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.card(t, 20.0, 0.0) }) }) { mut v =>
+        v.on_drag { ev =>
+            if ev.kind is .End { return .Some(drag(0.0)) }
+            .Some(drag(ui.clamp01((ev.y - ev.start_y) / 90.0)))
+        }
+        v.describe_label("Pull to refresh")
+        v.canvas("spin", ui.Size { w: 280.0, h: 80.0 }) { mut c, _ =>
+            blood_animate.base.ring(mut c, 140.0, 34.0, 13.0, k * 1.2, k * 1.2 + 0.1 + 0.7 * k, 4.0, t.accent.with_alpha(0.3 + 0.7 * ui.clamp01(k)))
+        }
+        blood_animate.base.place(mut v, "sheet", 0.0, 12.0 + 62.0 * k) { mut v =>
+            v.col("rows", ui.Box { w: .Fill, h: .Fixed { pt: 230.0 }, gap: 1.0, style: v.style(ui.Style { bg: .Some(t.ink_1), pad: ui.Insets.xy(16.0, 4.0) }) }) { mut v =>
+                for name in ["Ana replied to your note", "Build 214 finished", "Two files were shared"] {
+                    v.row(name, ui.Box { w: .Fill, h: .Fixed { pt: 56.0 }, gap: 12.0, align: .Center }) { mut v =>
+                        blood_animate.base.block(mut v, "d", 34.0, 34.0, t.ink_3, 999.0)
+                        blood_animate.base.text(mut v, "l", name, 14.0, ui.FACE_MEDIUM, t.paper)
+                    }
+                }
+            }
+        }
+    }
+}

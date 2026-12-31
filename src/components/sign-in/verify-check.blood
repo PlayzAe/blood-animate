@@ -1,0 +1,27 @@
+// @title Verified
+// @about A shield fills and a tick lands.
+// @init on=true
+// @demo blood_animate.ui.verify_check(mut v, "c", "Email confirmed", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn verify_check<Msg>(mut v: ui.View<Msg>, id: str, label: str, done: bool, t: blood_animate.theme.Tokens, move replay: Msg) {
+    let grow = v.spring("${id}.k", if done { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.col(id, ui.Box { w: .Fixed { pt: 230.0 }, gap: 12.0, align: .Center }) { mut v =>
+        v.on_click(move replay)
+        v.describe_click_label("Replay")
+        v.canvas("s", ui.Size { w: 130.0, h: 146.0 }) { mut c, _ =>
+            let u = blood_animate.base.ease(0.0, 0.65, grow)
+            for i in 0u64..32u64 {
+                let y = i.to_f32() / 31.0
+                let hw = if y < 0.42 { 52.0 } else { 52.0 * std.f32.sqrt(ui.nonneg_f32(1.0 - std.f32.pow((y - 0.42) / 0.58, 1.8))) }
+                let on = 1.0 - y <= u
+                blood_animate.base.line(mut c, 65.0 - hw, 14.0 + y * 122.0, 65.0 + hw, 14.0 + y * 122.0, 5.0, if on { t.good } else { t.ink_3 })
+            }
+            let a = blood_animate.base.ease(0.6, 0.78, grow)
+            let b = blood_animate.base.ease(0.76, 1.0, grow)
+            if a > 0.0 { blood_animate.base.line(mut c, 41.0, 72.0, 41.0 + 17.0 * a, 72.0 + 17.0 * a, 9.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0)) }
+            if b > 0.0 { blood_animate.base.line(mut c, 58.0, 89.0, 58.0 + 32.0 * b, 89.0 - 36.0 * b, 9.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0)) }
+        }
+        v.text("l", label, v.style(ui.Style { color: .Some(t.paper), font: ui.Font.sized(18.0, ui.FACE_SEMIBOLD), opacity: blood_animate.base.ease(0.7, 1.0, grow) }))
+    }
+}

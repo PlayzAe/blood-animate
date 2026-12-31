@@ -1,0 +1,26 @@
+// @title Podcast card
+// @about Transcript words follow along with the wave.
+// @live
+// @demo blood_animate.ui.podcast_card(mut v, "c", "Tides, explained", ["the", "moon", "pulls", "the", "water", "toward", "it"], t)
+namespace blood_animate.ui
+
+pub fn podcast_card<Msg>(mut v: ui.View<Msg>, id: str, title: str, words: [str], t: blood_animate.theme.Tokens) {
+    let at = blood_animate.base.phase(v.now_ns, 4.2) * (words.len()).to_f32()
+    v.col(id, ui.Box { w: .Fixed { pt: 360.0 }, gap: 14.0, style: v.style(ui.Style { bg: .Some(t.accent), radius: 24.0, pad: ui.Insets.all(20.0) }) }) { mut v =>
+        v.row("h", ui.Box { w: .Fill, gap: 12.0, align: .Center }) { mut v =>
+            v.row("i", ui.Box { w: .Fixed { pt: 44.0 }, h: .Fixed { pt: 44.0 }, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(t.accent_ink, 13.0)) }) { mut v =>
+                blood_animate.base.icon(mut v, "i", "mic", 22.0, t.accent)
+            }
+            blood_animate.base.text(mut v, "t", title, 18.0, ui.FACE_SEMIBOLD, t.accent_ink)
+        }
+        v.canvas("w", ui.Size { w: 320.0, h: 46.0 }) { mut c, _ =>
+            for i in 0u64..54u64 {
+                let q = 5.0 + 36.0 * (0.5 + 0.5 * std.f32.sin(i.to_f32() * 0.7 + blood_animate.base.secs(c.t_ns) * 5.0)) * blood_animate.base.hash(i.to_f32() + 2.0)
+                blood_animate.base.bar(mut c, i.to_f32() * 6.0, 23.0 - q * 0.5, 3.6, q, t.accent_ink.with_alpha(if i.to_f32() / 54.0 < at / (words.len()).to_f32() { 1.0 } else { 0.4 }))
+            }
+        }
+        v.row("t2", ui.Box { w: .Hug, gap: 6.0 }) { mut v =>
+            for i in 0u64..words.len() { blood_animate.base.text(mut v, "w${i}", words[i], 16.0, ui.FACE_SEMIBOLD, t.accent_ink.with_alpha(if i.to_f32() <= at { 1.0 } else { 0.42 })) }
+        }
+    }
+}

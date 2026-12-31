@@ -1,0 +1,22 @@
+// @title Deep type
+// @about A word built from thirty sheets. Lean to either side and look round it.
+// @wide
+// @demo blood_animate.ui.depth_type(mut v, "c", "DEPTH", s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn depth_type<Msg>(mut v: ui.View<Msg>, id: str, word: str, px: f32, py: f32, t: blood_animate.theme.Tokens, point: |f32, f32| -> Msg) {
+    let ex = v.spring("${id}.x", px - 0.5, motion.TRAIL)
+    let ey = v.spring("${id}.y", py - 0.5, motion.TRAIL)
+    let size: f32 = 148.0
+    let w = blood_animate.base.text_width(mut v, word, ui.Font.sized(size, ui.FACE_BOLD))
+    v.stack(id, ui.Box { w: .Fixed { pt: 620.0 }, h: .Fixed { pt: 320.0 } }) { mut v =>
+        for i in 0u64..30u64 {
+            let d = 1.0 - i.to_f32() / 29.0
+            let k = 1.0 - d * 0.24
+            let ink = if i == 29u64 { t.paper } else { ui.Color.mix_srgb(t.accent, t.ink_0, 0.12 + d * 0.8) }
+            let _ = v.paint_text(word, ui.PaintText { at: ui.Rect { x: 310.0 - w * k * 0.5 - ex * 110.0 * d, y: 160.0 - size * k * 0.62 - ey * 80.0 * d, w: w + 20.0, h: size * 1.3 }, color: ink, font: ui.Font.sized(size * k, ui.FACE_BOLD) })
+        }
+        v.describe_label(word)
+    }
+    blood_animate.base.follow(mut v, 620.0, 320.0, point)
+}

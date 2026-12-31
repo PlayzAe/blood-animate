@@ -1,0 +1,24 @@
+// @title Circular text
+// @about Words set round a turning circle.
+// @live
+// @demo blood_animate.ui.curved_text(mut v, "c", "KEEP MOVING  *  KEEP MOVING  *  ", t)
+namespace blood_animate.ui
+
+pub fn curved_text<Msg>(mut v: ui.View<Msg>, id: str, text: str, t: blood_animate.theme.Tokens) {
+    let ls = blood_animate.base.letters(text)
+    let s = blood_animate.base.secs(v.now_ns) * 0.5
+    let n = (ls.len()).to_f32()
+    v.stack(id, ui.Box { w: .Fixed { pt: 230.0 }, h: .Fixed { pt: 230.0 } }) { mut v =>
+        for i in 0u64..ls.len() {
+            let a = i.to_f32() / n * blood_animate.base.TAU + s
+            blood_animate.base.place(mut v, "l${i}", 105.0 + std.f32.cos(a) * 92.0, 100.0 + std.f32.sin(a) * 92.0) { mut v =>
+                v.text("c", ls[i], v.style(ui.Style { color: .Some(t.paper), font: ui.Font.sized(18.0, ui.FACE_BOLD), rotation: (a + blood_animate.base.PI * 0.5) * 57.29578 }))
+            }
+        }
+        v.row("mid", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+            v.row("d", ui.Box { w: .Fixed { pt: 78.0 }, h: .Fixed { pt: 78.0 }, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(t.accent, 999.0)) }) { mut v =>
+                blood_animate.base.icon(mut v, "i", "arrow-down", 32.0, t.accent_ink)
+            }
+        }
+    }
+}

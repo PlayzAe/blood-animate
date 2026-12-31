@@ -1,0 +1,36 @@
+// @title Vortex
+// @about A thousand specks circling a drain. The pointer is the drain. Press to blow it all outward.
+// @live
+// @wide
+// @demo blood_animate.ui.vortex(mut v, "c", s.px, s.py, s.since, t, { x, y => Msg.Point { x, y } }, { ns => Msg.Since { ns } })
+namespace blood_animate.ui
+
+pub fn vortex<Msg>(mut v: ui.View<Msg>, id: str, px: f32, py: f32, since: u64, t: blood_animate.theme.Tokens, point: |f32, f32| -> Msg, burst: |u64| -> Msg) {
+    let mx = v.spring("${id}.x", px, motion.DRIFT) * 600.0
+    let my = v.spring("${id}.y", py, motion.DRIFT) * 360.0
+    let age = if since > 0u64 && v.now_ns > since { blood_animate.base.secs(v.now_ns - since) } else { 9.0 }
+    let blow = age * 5.0 * std.f32.exp(0.0 - age * 1.8)
+    v.stack(id, ui.Box { w: .Fixed { pt: 600.0 }, h: .Fixed { pt: 360.0 }, style: v.style(ui.Style { clip_children: true, radius: 28.0 }) }) { mut v =>
+        v.on_click(burst(v.now_ns))
+        v.describe_click_label("Blow it outward")
+        for part in 0u64..4u64 {
+            v.canvas("p${part}", ui.Size { w: 600.0, h: 360.0 }) { mut c, _ =>
+                let time = blood_animate.base.secs(c.t_ns)
+                for i in part * 250u64..part * 250u64 + 250u64 {
+                    let r = blood_animate.base.hash(i.to_f32())
+                    let fall = time * 0.07 * (0.6 + r) + blood_animate.base.hash(i.to_f32() * 1.9)
+                    let u = 1.0 - (fall - std.f32.floor(fall))
+                    let far = (8.0 + std.f32.pow(u, 1.5) * 330.0) * (1.0 + blow * (0.5 + r))
+                    let a = i.to_f32() * 2.4 + 9.0 / (u + 0.18) * 0.55 + time * 0.5
+                    let hot = 1.0 - u
+                    let x = mx + std.f32.cos(a) * far
+                    let y = my + std.f32.sin(a) * far * 0.62
+                    let t0 = 0.05 + 0.05 * hot
+                    let k = ui.clamp01(u * 8.0) * ui.clamp01((1.0 - u) * 6.0)
+                    blood_animate.base.line(mut c, x, y, mx + std.f32.cos(a - t0) * far, my + std.f32.sin(a - t0) * far * 0.62, 1.0 + 1.6 * r, ui.Color.mix_srgb(ui.Color.mix_srgb(t.ink_3, t.accent, 0.4 + 0.6 * hot), t.paper, std.f32.pow(hot, 5.0)).with_alpha(k))
+                }
+            }
+        }
+    }
+    blood_animate.base.follow(mut v, 600.0, 360.0, point)
+}

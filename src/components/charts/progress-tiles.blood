@@ -1,0 +1,22 @@
+// @title Dot percentage
+// @about A hundred dots, coloured to the value.
+// @init on=true
+// @demo blood_animate.ui.progress_tiles(mut v, "c", 0.63, s.on, t, .Toggle)
+namespace blood_animate.ui
+
+/// Draws itself in when `shown` turns true. `replay` is sent when it is pressed.
+pub fn progress_tiles<Msg>(mut v: ui.View<Msg>, id: str, value: f32, shown: bool, t: blood_animate.theme.Tokens, move replay: Msg) {
+    let grow = v.spring("${id}.grow", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.stack(id, ui.Box { w: .Fixed { pt: 210.0 }, h: .Fixed { pt: 210.0 } }) { mut v =>
+        v.on_click(move replay)
+        v.describe_click_label("Replay")
+        v.canvas("art", ui.Size { w: 210.0, h: 210.0 }) { mut c, _ =>
+            for i in 0u64..100u64 {
+                let x = 10.0 + (i % 10u64).to_f32() * 21.0
+                let y = 10.0 + (9u64 - i / 10u64).to_f32() * 21.0
+                blood_animate.base.disc(mut c, x, y, 5.0 + 2.6 * blood_animate.base.stagger(grow, i, 100u64), if i.to_f32() < value * 100.0 * grow { t.accent } else { t.ink_3 })
+            }
+        }
+        v.describe_image("Dot percentage")
+    }
+}

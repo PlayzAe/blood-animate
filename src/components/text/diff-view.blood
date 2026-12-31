@@ -1,0 +1,22 @@
+// @title Diff view
+// @about Removed and added lines, marked in colour.
+// @init on=true
+// @demo blood_animate.ui.diff_view(mut v, "c", [(0u32, "let speed = 0.4"), (1u32, "let ease = LINEAR"), (2u32, "let ease = motion.POP"), (2u32, "let bounce = 0.15"), (0u32, "play(speed, ease)")], s.on, t)
+namespace blood_animate.ui
+
+/// Each line is `(kind, text)`: 0 unchanged, 1 removed, 2 added.
+pub fn diff_view<Msg>(mut v: ui.View<Msg>, id: str, lines: [(u32, str)], shown: bool, t: blood_animate.theme.Tokens) {
+    let grow = v.spring("${id}.enter", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.col(id, ui.Box { w: .Fixed { pt: 370.0 }, style: v.style(ui.Style { clip_children: true, pad: ui.Insets.xy(0.0, 10.0), ..blood_animate.base.card(t, 14.0, 0.0) }) }) { mut v =>
+        for i in 0u64..lines.len() {
+            let (kind, line) = lines[i]
+            let ink = if kind == 1u32 { t.bad } else if kind == 2u32 { t.good } else { t.paper_3 }
+            v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 32.0 }, gap: 12.0, align: .Center, style: v.style(blood_animate.base.arrive(grow, i, lines.len(), ui.Style { bg: .Some(if kind == 0u32 { ui.Color.clear() } else { ink.with_alpha(0.14) }), pad: ui.Insets.xy(16.0, 0.0) })) }) { mut v =>
+                v.row("s", ui.Box { w: .Fixed { pt: 12.0 } }) { mut v =>
+                    blood_animate.base.text(mut v, "s", if kind == 1u32 { "-" } else if kind == 2u32 { "+" } else { " " }, 14.0, ui.FACE_MONO, ink)
+                }
+                blood_animate.base.text(mut v, "l", line, 14.0, ui.FACE_MONO, if kind == 1u32 { t.paper_2 } else { t.paper })
+            }
+        }
+    }
+}

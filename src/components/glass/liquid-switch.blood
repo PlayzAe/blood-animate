@@ -1,0 +1,27 @@
+// @title Liquid switch
+// @about A bead of glass that stretches as it crosses and squashes when it lands.
+// @small
+// @demo blood_animate.ui.liquid_switch(mut v, "c", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn liquid_switch<Msg>(mut v: ui.View<Msg>, id: str, on: bool, t: blood_animate.theme.Tokens, move toggle: Msg) {
+    let a = v.spring("${id}.a", if on { 1.0 } else { 0.0 }, motion.LEAD)
+    let b = v.spring("${id}.b", if on { 1.0 } else { 0.0 }, motion.MORPH)
+    let x0 = 36.0 + 68.0 * (if a < b { a } else { b })
+    let x1 = 36.0 + 68.0 * (if a < b { b } else { a })
+    let thin = ui.clamp01((x1 - x0) / 68.0)
+    v.stack(id, ui.Box { w: .Fixed { pt: 140.0 }, h: .Fixed { pt: 72.0 } }) { mut v =>
+        v.on_click(move toggle)
+        v.describe_click_label(if on { "On" } else { "Off" })
+        v.canvas("s", ui.Size { w: 140.0, h: 72.0 }) { mut c, _ =>
+            blood_animate.base.line(mut c, 36.0, 36.0, 104.0, 36.0, 72.0, ui.Color.mix_srgb(t.ink_3, t.accent, ui.clamp01(b)))
+            blood_animate.base.line(mut c, 36.0, 32.0, 104.0, 32.0, 56.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.06))
+            let r = 29.0 - 9.0 * thin
+            for i in 0u64..5u64 { blood_animate.base.line(mut c, x0, 40.0 + i.to_f32(), x1, 40.0 + i.to_f32(), r * 2.0 + 6.0 - i.to_f32(), ui.Color.from_rgb(0x000000u32, 1.0).with_alpha(0.06)) }
+            blood_animate.base.line(mut c, x0, 36.0, x1, 36.0, r * 2.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.5))
+            blood_animate.base.line(mut c, x0, 37.0, x1, 37.0, r * 2.0 - 5.0, ui.Color.mix_srgb(ui.Color.from_rgb(0xFFFFFFu32, 1.0), t.accent, 0.1 * b).with_alpha(0.75))
+            blood_animate.base.line(mut c, x0 - r * 0.3, 36.0 - r * 0.5, x1 + r * 0.1, 36.0 - r * 0.5, r * 0.34, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+            blood_animate.base.line(mut c, x0 - r * 0.1, 36.0 + r * 0.72, x1 + r * 0.3, 36.0 + r * 0.72, r * 0.1, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.9))
+        }
+    }
+}

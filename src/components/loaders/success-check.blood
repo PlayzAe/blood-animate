@@ -1,0 +1,22 @@
+// @title Success check
+// @about The ring closes, then the tick draws itself.
+// @init on=true
+// @small
+// @demo blood_animate.ui.success_check(mut v, "c", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn success_check<Msg>(mut v: ui.View<Msg>, id: str, done: bool, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let k = v.spring("${id}.k", if done { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.stack(id, ui.Box { w: .Fixed { pt: 96.0 }, h: .Fixed { pt: 96.0 } }) { mut v =>
+        v.on_click(move msg)
+        v.canvas("d", ui.Size { w: 96.0, h: 96.0 }) { mut c, _ =>
+            let a = blood_animate.base.ease(0.0, 0.5, k)
+            let b = blood_animate.base.ease(0.4, 0.7, k)
+            let e = blood_animate.base.ease(0.6, 1.0, k)
+            blood_animate.base.ring(mut c, 48.0, 48.0, 40.0, 0.0, 1.0, 6.0, t.ink_3)
+            blood_animate.base.ring(mut c, 48.0, 48.0, 40.0, 0.0, a, 6.0, t.good)
+            c.line(blood_animate.base.pt(30.0, 50.0), blood_animate.base.pt(43.0, 62.0), ui.canvas.StrokeStyle { s1: b, ..blood_animate.base.pen(7.0, t.good) })
+            if b >= 1.0 { c.line(blood_animate.base.pt(43.0, 62.0), blood_animate.base.pt(67.0, 35.0), ui.canvas.StrokeStyle { s1: e, ..blood_animate.base.pen(7.0, t.good) }) }
+        }
+    }
+}

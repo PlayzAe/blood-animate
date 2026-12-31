@@ -1,0 +1,36 @@
+// @title Tilt card
+// @about A card that leans toward your pointer as you drag across it.
+// @init x=0.7
+// @demo blood_animate.ui.tilt_card(mut v, "c", s.x, t) { x => Msg.Slide { x } }
+namespace blood_animate.ui
+
+pub fn tilt_card<Msg>(mut v: ui.View<Msg>, id: str, at: f32, t: blood_animate.theme.Tokens, drag: |f32| -> Msg) {
+    let k = v.spring("${id}.k", at - 0.5, motion.MORPH)
+    v.stack(id, ui.Box { w: .Fixed { pt: 300.0 }, h: .Fixed { pt: 210.0 } }) { mut v =>
+        blood_animate.base.slide(mut v, 0.0, drag)
+        v.describe_label("Tilt the card")
+        v.canvas("face", ui.Size { w: 300.0, h: 210.0 }) { mut c, _ =>
+            let p = [blood_animate.base.pt(0.0, 0.0); 4]
+            let s = [(-1.1f32, -0.68f32), (1.1, -0.68), (1.1, 0.68), (-1.1, 0.68)]
+            for i in 0u64..4u64 {
+                let (x, y) = s[i]
+                let q = blood_animate.base.p3(x, y, 0.0).turn(k * 1.5, -0.12).flat(270.0)
+                p[i] = blood_animate.base.pt(q.x + 15.0, q.y - 30.0)
+            }
+            c.tri(p[0], p[1], p[2], t.accent, t.warn, t.warn, 0u32)
+            c.tri(p[0], p[2], p[3], t.accent, t.warn, t.accent, 0u32)
+            for i in 0u64..9u64 {
+                let u = i.to_f32() / 9.0 * 1.6 - 0.8 + k
+                let a = blood_animate.base.p3(u * 1.1 - 0.2, 0.68, 0.0).turn(k * 1.5, -0.12).flat(270.0)
+                let b = blood_animate.base.p3(u * 1.1 + 0.2, -0.68, 0.0).turn(k * 1.5, -0.12).flat(270.0)
+                if u.abs() < 0.78 { c.line(blood_animate.base.pt(a.x + 15.0, a.y - 30.0), blood_animate.base.pt(b.x + 15.0, b.y - 30.0), blood_animate.base.pen(9.0, t.paper.with_alpha(0.05 + 0.12 * std.f32.exp(-u * u * 14.0)))) }
+            }
+            let chip = blood_animate.base.p3(-0.72, -0.2, 0.0).turn(k * 1.5, -0.12).flat(270.0)
+            blood_animate.base.bar(mut c, chip.x, chip.y - 30.0, 34.0, 26.0, t.accent_ink.with_alpha(0.75))
+            for i in 0u64..4u64 {
+                let q = blood_animate.base.p3(-0.72 + i.to_f32() * 0.42, 0.32, 0.0).turn(k * 1.5, -0.12).flat(270.0)
+                blood_animate.base.bar(mut c, q.x, q.y - 30.0, 30.0, 6.0, t.accent_ink.with_alpha(0.75))
+            }
+        }
+    }
+}

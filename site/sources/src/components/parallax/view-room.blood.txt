@@ -1,0 +1,66 @@
+// @title Room with a view
+// @about A room drawn from where you stand. Move, and the walls, the table and the window all shift in true perspective.
+// @live
+// @wide
+// @demo blood_animate.ui.view_room(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn view_room<Msg>(mut v: ui.View<Msg>, id: str, px: f32, py: f32, t: blood_animate.theme.Tokens, point: |f32, f32| -> Msg) {
+    let ex = v.spring("${id}.x", (px - 0.5) * 1.5, motion.TRAIL)
+    let ey = v.spring("${id}.y", (py - 0.5) * 0.9, motion.TRAIL)
+    v.stack(id, ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 400.0 }, style: v.style(ui.Style { clip_children: true, radius: 28.0 }) }) { mut v =>
+        v.canvas("r", ui.Size { w: 640.0, h: 400.0 }) { mut c, _ =>
+            let time = blood_animate.base.secs(c.t_ns)
+            // The frame is the front opening. Depth 0 is the glass, 2.4 is the back wall.
+            let eye = Eye { x: ex, y: ey }
+            let wall = ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0xF2D9C4u32, 1.0), 0.55)
+            blood_animate.base.quad(mut c, eye.at(-1.6, 1.0, 0.0), eye.at(1.6, 1.0, 0.0), eye.at(1.6, 1.0, 2.4), eye.at(-1.6, 1.0, 2.4), ui.Color.from_rgb(0x8A5A3Cu32, 1.0))
+            blood_animate.base.quad(mut c, eye.at(-1.6, -1.0, 0.0), eye.at(1.6, -1.0, 0.0), eye.at(1.6, -1.0, 2.4), eye.at(-1.6, -1.0, 2.4), ui.Color.mix_srgb(wall, ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0.35))
+            blood_animate.base.quad(mut c, eye.at(-1.6, -1.0, 0.0), eye.at(-1.6, -1.0, 2.4), eye.at(-1.6, 1.0, 2.4), eye.at(-1.6, 1.0, 0.0), ui.Color.mix_srgb(wall, ui.Color.from_rgb(0x000000u32, 1.0), 0.24))
+            blood_animate.base.quad(mut c, eye.at(1.6, -1.0, 0.0), eye.at(1.6, -1.0, 2.4), eye.at(1.6, 1.0, 2.4), eye.at(1.6, 1.0, 0.0), ui.Color.mix_srgb(wall, ui.Color.from_rgb(0x000000u32, 1.0), 0.12))
+            blood_animate.base.quad(mut c, eye.at(-1.6, -1.0, 2.4), eye.at(1.6, -1.0, 2.4), eye.at(1.6, 1.0, 2.4), eye.at(-1.6, 1.0, 2.4), wall)
+            // The view outside sits far behind the wall, so it slides the other way.
+            blood_animate.base.quad(mut c, eye.at(-0.8, -0.66, 2.4), eye.at(0.5, -0.66, 2.4), eye.at(0.5, 0.2, 2.4), eye.at(-0.8, 0.2, 2.4), ui.Color.from_rgb(0xBFE3F2u32, 1.0))
+            let far = eye.at(-0.1, 0.1, 9.0)
+            let lo = eye.at(-0.8, -0.66, 2.4)
+            let hi = eye.at(0.5, 0.2, 2.4)
+            for i in 0u64..9u64 { let x = far.x - 160.0 + i.to_f32() * 40.0
+            if x > lo.x + 12.0 && x < hi.x - 12.0 { c.tri_solid(blood_animate.base.pt(x - 12.0, hi.y), blood_animate.base.pt(x, hi.y - 26.0 - 22.0 * blood_animate.base.hash(i.to_f32())), blood_animate.base.pt(x + 12.0, hi.y), ui.Color.mix_srgb(ui.Color.from_rgb(0x5E9BA8u32, 1.0), ui.Color.from_rgb(0x2F6B5Bu32, 1.0), blood_animate.base.hash(i.to_f32() * 3.0)), 0u32) } }
+            // Sun on the floor, through the window.
+            c.tri(eye.at(-0.6, 0.998, 2.0), eye.at(0.5, 0.998, 2.0), eye.at(0.9, 0.998, 0.9), ui.Color.from_rgb(0xFFE9B8u32, 1.0).with_alpha(0.42), ui.Color.from_rgb(0xFFE9B8u32, 1.0).with_alpha(0.42), ui.Color.from_rgb(0xFFE9B8u32, 1.0).with_alpha(0.2), 0u32)
+            c.tri(eye.at(-0.6, 0.998, 2.0), eye.at(0.9, 0.998, 0.9), eye.at(-0.3, 0.998, 0.9), ui.Color.from_rgb(0xFFE9B8u32, 1.0).with_alpha(0.42), ui.Color.from_rgb(0xFFE9B8u32, 1.0).with_alpha(0.2), ui.Color.from_rgb(0xFFE9B8u32, 1.0).with_alpha(0.2), 0u32)
+            // A box table, back faces first.
+            blood_animate.base.quad(mut c, eye.at(0.35, 0.52, 1.5), eye.at(1.15, 0.52, 1.5), eye.at(1.15, 1.0, 1.5), eye.at(0.35, 1.0, 1.5), ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x000000u32, 1.0), 0.4))
+            if ex < 0.35 { blood_animate.base.quad(mut c, eye.at(0.35, 0.52, 0.9), eye.at(0.35, 0.52, 1.5), eye.at(0.35, 1.0, 1.5), eye.at(0.35, 1.0, 0.9), ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x000000u32, 1.0), 0.5)) } else if ex > 1.15 { blood_animate.base.quad(mut c, eye.at(1.15, 0.52, 0.9), eye.at(1.15, 0.52, 1.5), eye.at(1.15, 1.0, 1.5), eye.at(1.15, 1.0, 0.9), ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x000000u32, 1.0), 0.5)) }
+            blood_animate.base.quad(mut c, eye.at(0.35, 0.52, 0.9), eye.at(1.15, 0.52, 0.9), eye.at(1.15, 1.0, 0.9), eye.at(0.35, 1.0, 0.9), ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x000000u32, 1.0), 0.22))
+            if ey < 0.52 { blood_animate.base.quad(mut c, eye.at(0.35, 0.52, 0.9), eye.at(1.15, 0.52, 0.9), eye.at(1.15, 0.52, 1.5), eye.at(0.35, 0.52, 1.5), ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0.2)) }
+            // Strokes: window bars, skirting and a lamp hanging near the front.
+            let bar_ink = blood_animate.base.pen(5.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+            for i in 0u64..3u64 { let x = -0.8 + i.to_f32() * 0.65
+            c.line(eye.at(x, -0.66, 2.4), eye.at(x, 0.2, 2.4), bar_ink)
+            let y = -0.66 + i.to_f32() * 0.43
+            c.line(eye.at(-0.8, y, 2.4), eye.at(0.5, y, 2.4), bar_ink) }
+            let sway = std.f32.sin(time * 0.9) * 0.03
+            let hook = eye.at(-0.95, -1.0, 0.7)
+            let bulb = eye.at(-0.95 + sway, -0.3, 0.7)
+            blood_animate.base.line(mut c, hook.x, hook.y, bulb.x, bulb.y, 2.4, ui.Color.from_rgb(0x3B2A26u32, 1.0))
+            for i in 0u64..12u64 { blood_animate.base.disc(mut c, bulb.x, bulb.y, 14.0 + i.to_f32() * 7.0, ui.Color.from_rgb(0xFFE7B0u32, 1.0).with_alpha(0.03)) }
+            blood_animate.base.disc(mut c, bulb.x, bulb.y, 17.0, ui.Color.from_rgb(0xFFF3D2u32, 1.0))
+            let pot = eye.at(0.75, 0.42, 1.2)
+            for i in 0u64..9u64 { let a = -2.6 + i.to_f32() * 0.26
+            let r = 34.0 + 12.0 * blood_animate.base.hash(i.to_f32())
+            c.quad_bezier(pot, blood_animate.base.pt(pot.x + std.f32.cos(a) * r * 0.5, pot.y - r), blood_animate.base.pt(pot.x + std.f32.cos(a) * r * 1.2, pot.y + std.f32.sin(a) * r), blood_animate.base.pen(6.0, ui.Color.mix_srgb(ui.Color.from_rgb(0x2F7A4Au32, 1.0), ui.Color.from_rgb(0x79B96Au32, 1.0), blood_animate.base.hash(i.to_f32() * 2.0)))) }
+            blood_animate.base.line(mut c, pot.x - 8.0, pot.y + 8.0, pot.x + 8.0, pot.y + 8.0, 21.0, ui.Color.from_rgb(0xF6EFE4u32, 1.0))
+        }
+        v.describe_image("A room seen through a window frame")
+    }
+    blood_animate.base.follow(mut v, 640.0, 400.0, point)
+}
+
+/// Where the viewer stands. `at` projects a point in the room onto the window frame; `z` is metres behind the glass.
+pub struct Eye { pub x: f32, pub y: f32 }
+
+pub fn Eye.at(e: Eye, x: f32, y: f32, z: f32) -> ui.canvas.Pt {
+    let k = 1.4 / (1.4 + z)
+    blood_animate.base.pt(320.0 + (e.x + (x - e.x) * k) * 200.0, 200.0 + (e.y + (y - e.y) * k) * 200.0)
+}

@@ -1,0 +1,20 @@
+// @title Progress ring
+// @about A ring that fills on a spring, with the value inside.
+// @init x=0.72
+// @demo blood_animate.ui.progress_ring(mut v, "c", s.x, t, Msg.Slide { x: if s.x >= 1.0 { 0.1 } else { s.x + 0.14 } })
+namespace blood_animate.ui
+
+pub fn progress_ring<Msg>(mut v: ui.View<Msg>, id: str, value: f32, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let k = v.spring("${id}.k", ui.clamp01(value), motion.DRIFT)
+    v.stack(id, ui.Box { w: .Fixed { pt: 150.0 }, h: .Fixed { pt: 150.0 } }) { mut v =>
+        v.on_click(move msg)
+        v.canvas("ring", ui.Size { w: 150.0, h: 150.0 }) { mut c, _ =>
+            blood_animate.base.ring(mut c, 75.0, 75.0, 64.0, 0.0, 1.0, 13.0, t.ink_3)
+            blood_animate.base.ring(mut c, 75.0, 75.0, 64.0, 0.0, k, 13.0, t.accent)
+        }
+        v.col("mid", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+            blood_animate.base.text_mid(mut v, "n", "${(k * 100.0).to_u32()}%", 30.0, ui.FACE_BOLD, t.paper)
+            blood_animate.base.text_mid(mut v, "l", "complete", 13.0, ui.FACE_MEDIUM, t.paper_2)
+        }
+    }
+}

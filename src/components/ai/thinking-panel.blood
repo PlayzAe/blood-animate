@@ -1,0 +1,35 @@
+// @title Thinking panel
+// @about Folds open to show the thoughts as they come, with the seconds counting. It says so when a thought is taking a while.
+// @live
+// @demo blood_animate.ui.thinking_panel(mut v, "c", ["Two bulges, so two high tides a day.", "The near one is larger, because the moon is closer.", "Check whether the sun matters. It does, about half as much."], s.on, s.since, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn thinking_panel<Msg>(mut v: ui.View<Msg>, id: str, thoughts: [str], shut: bool, since: u64, t: blood_animate.theme.Tokens, move toggle: Msg) {
+    let at = blood_animate.base.clock(v.now_ns, since, 14.0)
+    let over = at > 10.0
+    let k = v.spring("${id}.k", if shut { 0.0 } else { 1.0 }, motion.REFLOW)
+    v.col(id, ui.Box { w: .Fixed { pt: 440.0 }, h: .Fixed { pt: 230.0 }, gap: 6.0 }) { mut v =>
+        v.row("h", ui.Box { w: .Hug, h: .Fixed { pt: 38.0 }, gap: 9.0, align: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(t.ink_2), radius: 12.0, pad: ui.Insets.xy(9.0, 0.0) }) }) { mut v =>
+            v.on_click(move toggle)
+            v.describe_click_label("Show thinking")
+            v.canvas("i", ui.Size { w: 20.0, h: 20.0 }) { mut c, _ =>
+                let time = blood_animate.base.secs(c.t_ns)
+                for i in 0u64..8u64 { let a = i.to_f32() / 8.0 * blood_animate.base.TAU + (if over { 0.0 } else { time })
+                let r = 6.0 + (if over { 0.0 } else { 2.0 * std.f32.sin(time * 3.0 + i.to_f32()) })
+                blood_animate.base.disc(mut c, 10.0 + std.f32.cos(a) * r, 10.0 + std.f32.sin(a) * r, 1.8, t.accent) }
+            }
+            if over { blood_animate.base.text(mut v, "t", "Thought for 10 s", 15.5, ui.FACE_SEMIBOLD, t.paper_2) } else { blood_animate.base.shimmer(mut v, "t", if at > 6.0 { "Still thinking, worth the wait" } else { "Thinking" }, 15.5, ui.FACE_SEMIBOLD, t.paper_3, t.paper) }
+            if !over { blood_animate.base.text(mut v, "s", "${at.to_u64()} s", 13.5, ui.FACE_MONO, t.paper_3) }
+            blood_animate.base.icon(mut v, "c", if shut { "chevron-right" } else { "chevron-down" }, 14.0, t.paper_3)
+        }
+        v.row("b", ui.Box { w: .Fill, h: .Fixed { pt: 174.0 * k }, gap: 14.0, style: v.style(ui.Style { clip_children: true, opacity: ui.clamp01(k), pad: ui.Insets { left: 18.0, top: 4.0, right: 0.0, bottom: 0.0 } }) }) { mut v =>
+            v.col("r", ui.Box { w: .Fixed { pt: 2.0 }, h: .Fill, style: v.style(blood_animate.base.fill(t.ink_3, 1.0)) }) { mut v => }
+            v.col("t", ui.Box { w: .Fill, gap: 10.0 }) { mut v =>
+                for i in 0u64..thoughts.len {
+                    let into = at - i.to_f32() * 3.0
+                    if into > 0.0 { v.text("t${i}", blood_animate.base.first_words(thoughts[i], into * 0.6), v.style(ui.Style { color: .Some(if into < 3.0 && !over { t.paper } else { t.paper_3 }), font: ui.Font.sized(15.5, ui.FACE_REGULAR) })) }
+                }
+            }
+        }
+    }
+}

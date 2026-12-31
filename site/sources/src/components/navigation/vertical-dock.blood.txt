@@ -1,0 +1,31 @@
+// @title Tool rail
+// @about A slim rail whose labels slide out on hover.
+// @init i=1
+// @demo blood_animate.ui.vertical_dock(mut v, "c", ["edit", "image", "tag", "grid", "settings"], ["Draw", "Picture", "Label", "Grid", "Options"], s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn vertical_dock<Msg>(mut v: ui.View<Msg>, id: str, icons: [str], labels: [str], active: u32, t: blood_animate.theme.Tokens, pick: |u32| -> Msg) {
+    let over = blood_animate.base.hovering(mut v, id)
+    let k = v.spring("${id}.k", if over { 1.0 } else { 0.0 }, motion.REFLOW)
+    let y = v.spring("${id}.y", active.to_f32() * 50.0, motion.MORPH)
+    v.stack(id, ui.Box { w: .Fixed { pt: 64.0 + 96.0 * k }, h: .Fixed { pt: (icons.len()).to_f32() * 50.0 + 14.0 }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.card(t, 22.0, 8.0) }) }) { mut v =>
+        blood_animate.base.place(mut v, "g", 0.0, y) { mut v =>
+            blood_animate.base.block(mut v, "b", 48.0 + 96.0 * k, 48.0, t.accent, 15.0)
+        }
+        v.col("c", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
+            for i in 0u64..icons.len() {
+                let on = i.to_u32() == active
+                v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 48.0 }, gap: 13.0, align: .Center, pad: ui.Insets.xy(13.0, 0.0) }) { mut v =>
+                    v.on_click(pick(i.to_u32()))
+                    v.describe_click_label(labels[i])
+                    blood_animate.base.icon(mut v, "i", icons[i], 22.0, if on { t.accent_ink } else { t.paper_2 })
+                    if k > 0.5 {
+                        v.row("n", ui.Box { w: .Hug, style: v.style(ui.Style { opacity: k * 2.0 - 1.0 }) }) { mut v =>
+                            blood_animate.base.text(mut v, "t", labels[i], 14.5, ui.FACE_SEMIBOLD, if on { t.accent_ink } else { t.paper })
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

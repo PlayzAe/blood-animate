@@ -1,0 +1,15 @@
+// Desktop viewer: `blood run` opens every component in a native window.
+// Left and right arrow keys step through the library.
+namespace blood_animate
+
+fn draw(s: blood_animate.gallery.State, mut v: ui.View<blood_animate.gallery.Msg>) {
+    v.key(.Right, ui.Mods {}, .Next)
+    v.key(.Left, ui.Mods {}, .Prev)
+    blood_animate.gallery.draw(s, mut v)
+}
+
+pub fn main() -> u8 {
+    let s = blood_animate.gallery.State {}
+    blood_animate.gallery.show(mut s, 0u32)
+    provide { ui.WindowHost } { ui.app.run("Blood Animate", 960.0, 640.0, move s, draw, blood_animate.gallery.on) }
+}

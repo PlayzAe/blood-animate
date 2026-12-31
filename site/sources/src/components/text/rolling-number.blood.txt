@@ -1,0 +1,32 @@
+// @title Rolling number
+// @about Digits roll like an odometer to the new value.
+// @init n=1284
+// @demo blood_animate.ui.rolling_number(mut v, "c", s.n, t, Msg.Step { by: 137i64 })
+namespace blood_animate.ui
+
+pub fn rolling_number<Msg>(mut v: ui.View<Msg>, id: str, value: i64, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let k = v.spring("${id}.k", value.to_f32(), motion.DRIFT)
+    v.row(id, ui.Box { w: .Hug, h: .Fixed { pt: 84.0 }, gap: 3.0, align: .Center, style: v.style(ui.Style { clip_children: true }) }) { mut v =>
+        v.on_click(move msg)
+        v.describe_click_label("Add")
+        let div: f32 = 1000.0
+        for i in 0u64..4u64 {
+            let at = k / div
+            let whole = std.f32.floor(at)
+            let part = at - whole
+            let roll = if i == 3u64 { part } else { ui.nonneg_f32((k / div * 10.0 - std.f32.floor(k / div) * 10.0) - 9.0) }
+            let d = (whole % 10.0).to_u64()
+            v.stack_ix(i, ui.Box { w: .Fixed { pt: 52.0 }, h: .Fixed { pt: 84.0 }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.fill(t.ink_2, 12.0) }) }) { mut v =>
+                v.col("now", ui.Box { w: .Fill, h: .Fixed { pt: 84.0 * (1.0 - roll) }, justify: .End, style: v.style(ui.Style { clip_children: true, pad: ui.Insets { left: 0.0, top: 0.0, right: 0.0, bottom: 11.0 * (1.0 - roll) } }) }) { mut v =>
+                    if roll < 0.75 { blood_animate.base.text_mid(mut v, "a", "${d}", 50.0, ui.FACE_BOLD, t.paper.with_alpha(1.0 - roll)) }
+                }
+                if roll > 0.25 {
+                    blood_animate.base.place(mut v, "n", 0.0, 84.0 * (1.0 - roll) + 11.0) { mut v =>
+                        blood_animate.base.text_mid(mut v, "b", "${(d + 1u64) % 10u64}", 50.0, ui.FACE_BOLD, t.paper.with_alpha(roll))
+                    }
+                }
+            }
+            div = div / 10.0
+        }
+    }
+}

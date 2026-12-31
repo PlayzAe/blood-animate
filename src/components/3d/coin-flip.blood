@@ -1,0 +1,36 @@
+// @title Spinning coin
+// @about A coin with real edge thickness.
+// @live
+// @demo blood_animate.ui.coin_flip(mut v, "c", s.view, t) { view => Msg.View { view } }
+namespace blood_animate.ui
+
+pub fn coin_flip<Msg>(mut v: ui.View<Msg>, id: str, view: blood_animate.base.View3, t: blood_animate.theme.Tokens, turn: |blood_animate.base.View3| -> Msg) {
+    v.stack(id, ui.Box { w: .Fixed { pt: 200.0 }, h: .Fixed { pt: 210.0 } }) { mut v =>
+        v.canvas("scene", ui.Size { w: 200.0, h: 210.0 }) { mut c, _ =>
+            let time: f32 = blood_animate.base.secs(c.t_ns) * view.speed
+            let a = time * 2.2 + view.yaw * 2.0
+            let k = std.f32.cos(a)
+            let edge = std.f32.sin(a) * 13.0
+            let side = if k > 0.0 { 1.0 } else { -1.0 }
+            for i in 0u64..13u64 {
+                let o = (i.to_f32() / 12.0 - 0.5) * edge * side
+                let ink = if i == 12u64 { t.warn } else { ui.Color.mix_srgb(t.warn, t.ink_0, 0.55) }
+                let last = blood_animate.base.pt(100.0 + o + 80.0 * k.abs(), 100.0)
+                for n in 0u64..18u64 {
+                    let g = (n + 1u64).to_f32() / 18.0 * blood_animate.base.TAU
+                    let q = blood_animate.base.pt(100.0 + o + std.f32.cos(g) * 80.0 * k.abs(), 100.0 + std.f32.sin(g) * 80.0)
+                    c.line(last, q, blood_animate.base.pen(5.0, ink))
+                    last = q
+                }
+            }
+            for i in 0u64..32u64 {
+                let y = i.to_f32() / 31.0 * 2.0 - 1.0
+                let hw = std.f32.sqrt(ui.nonneg_f32(1.0 - y * y)) * 78.0 * k.abs()
+                let o = 0.5 * edge * side
+                if c.len() < 250u64 && c.tri_len() < 126u64 { blood_animate.base.quad(mut c, blood_animate.base.pt(100.0 + o - hw, 98.0 + y * 78.0), blood_animate.base.pt(100.0 + o + hw, 98.0 + y * 78.0), blood_animate.base.pt(100.0 + o + hw, 103.5 + y * 78.0), blood_animate.base.pt(100.0 + o - hw, 103.5 + y * 78.0), t.warn) }
+            }
+        }
+        v.describe_image("Spinning coin")
+    }
+    blood_animate.base.orbit(mut v, view, turn)
+}

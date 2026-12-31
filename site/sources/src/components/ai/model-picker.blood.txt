@@ -1,0 +1,39 @@
+// @title Model picker
+// @about Choose by speed and depth, with small meters.
+// @init i=1
+// @demo blood_animate.ui.model_picker(mut v, "c", [("Swift", "Quick answers", 0.95, 0.4), ("Sage", "Everyday work", 0.65, 0.7), ("Atlas", "Hard problems", 0.35, 0.98)], s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn model_picker<Msg>(mut v: ui.View<Msg>, id: str, rows: [(str, str, f32, f32)], active: u32, t: blood_animate.theme.Tokens, pick: |u32| -> Msg) {
+    let y = v.spring("${id}.y", active.to_f32() * 66.0, motion.MORPH)
+    v.stack(id, ui.Box { w: .Fixed { pt: 350.0 }, h: .Fixed { pt: (rows.len()).to_f32() * 66.0 + 12.0 }, style: v.style(blood_animate.base.card(t, 18.0, 6.0)) }) { mut v =>
+        blood_animate.base.place(mut v, "glide", 0.0, y) { mut v =>
+            v.rect("b", ui.Box { w: .Fill, h: .Fixed { pt: 64.0 }, style: v.style(blood_animate.base.fill(t.ink_3, 13.0)) })
+        }
+        v.col("rows", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
+            for i in 0u64..rows.len() {
+                let (name, about, speed, depth) = rows[i]
+                v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 64.0 }, align: .Center, justify: .SpaceBetween, pad: ui.Insets.xy(14.0, 0.0) }) { mut v =>
+                    v.on_click(pick(i.to_u32()))
+                    v.describe_click_label(name)
+                    v.col("n", ui.Box { w: .Hug, gap: 1.0 }) { mut v =>
+                        blood_animate.base.text(mut v, "a", name, 15.5, ui.FACE_SEMIBOLD, t.paper)
+                        blood_animate.base.text(mut v, "b", about, 13.0, ui.FACE_REGULAR, t.paper_2)
+                    }
+                    v.row("m", ui.Box { w: .Hug, gap: 9.0, align: .Center }) { mut v =>
+                        blood_animate.base.icon(mut v, "s", "bolt", 14.0, t.paper_2)
+                        v.canvas("a", ui.Size { w: 42.0, h: 8.0 }) { mut c, _ =>
+                            blood_animate.base.bar(mut c, 0.0, 1.0, 42.0, 6.0, t.ink_0)
+                            blood_animate.base.bar(mut c, 0.0, 1.0, 42.0 * speed, 6.0, t.accent)
+                        }
+                        blood_animate.base.icon(mut v, "d", "sparkle", 14.0, t.paper_2)
+                        v.canvas("b", ui.Size { w: 42.0, h: 8.0 }) { mut c, _ =>
+                            blood_animate.base.bar(mut c, 0.0, 1.0, 42.0, 6.0, t.ink_0)
+                            blood_animate.base.bar(mut c, 0.0, 1.0, 42.0 * depth, 6.0, t.warn)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

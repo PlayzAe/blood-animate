@@ -1,0 +1,26 @@
+// @title Drum pads
+// @about Sixteen pads that flash and ripple when hit.
+// @demo blood_animate.ui.drum_pads(mut v, "c", s.i, t) { i, down => if down { Msg.Key { code: i } } else { Msg.Key { code: 0u32 } } }
+namespace blood_animate.ui
+
+pub fn drum_pads<Msg>(mut v: ui.View<Msg>, id: str, held: u32, t: blood_animate.theme.Tokens, press: |u32, bool| -> Msg) {
+    let inks = [t.accent, t.warn, t.good, ui.Color.from_rgb(0x4C7DF0u32, 1.0)]
+    v.col(id, ui.Box { w: .Hug, gap: 8.0, style: v.style(blood_animate.base.card(t, 22.0, 12.0)) }) { mut v =>
+        for r in 0u64..4u64 {
+            v.row_ix(r, ui.Box { w: .Hug, gap: 8.0 }) { mut v =>
+                for q in 0u64..4u64 {
+                    let me = (r * 4u64 + q).to_u32() + 1u32
+                    let k = v.spring("p${me}", if held == me { 1.0 } else { 0.0 }, if held == me { motion.LEAD } else { motion.DRIFT })
+                    let ink = inks[(r + q) % 4u64]
+                    v.stack_ix(q, ui.Box { w: .Fixed { pt: 60.0 }, h: .Fixed { pt: 60.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.mix_srgb(ui.Color.mix_srgb(ink, t.ink_1, 0.72), ink, k)), radius: 13.0, border: .Some(ink.with_alpha(0.5 + 0.5 * k)), border_w: 1.5, scale: 1.0 - 0.05 * k, clip_children: true }) }) { mut v =>
+                        v.on_drag { ev => match ev.kind { .Start => .Some(press(me, true)), .End => .Some(press(me, false)), .Cancel => .Some(press(me, false)), _ => .None } }
+                        v.describe_label("Pad ${me}")
+                        v.canvas("r", ui.Size { w: 60.0, h: 60.0 }) { mut c, _ =>
+                            if k > 0.02 { blood_animate.base.ring(mut c, 30.0, 30.0, 34.0 * (1.0 - k) + 3.0, 0.0, 1.0, 3.0, t.paper.with_alpha(k)) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

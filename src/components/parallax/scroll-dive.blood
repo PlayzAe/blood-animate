@@ -1,0 +1,50 @@
+// @title Scroll dive
+// @about Scroll to sink from the surface to the sea floor. Near things pass quickly, far things drift.
+// @live
+// @wide
+// @demo blood_animate.ui.scroll_dive(mut v, "c", s.x - 0.5, t) { x => Msg.Slide { x: x + 0.5 } }
+namespace blood_animate.ui
+
+/// `depth` runs 0..1 and the wheel moves it.
+pub fn scroll_dive<Msg>(mut v: ui.View<Msg>, id: str, depth: f32, t: blood_animate.theme.Tokens, dive: |f32| -> Msg) {
+    let d = v.spring("${id}.d", ui.clamp01(depth), motion.DRIFT)
+    v.stack(id, ui.Box { w: .Fixed { pt: 520.0 }, h: .Fixed { pt: 420.0 }, style: v.style(ui.Style { clip_children: true, radius: 28.0, gradient: .Some(ui.Gradient { from: ui.Color.mix_srgb(ui.Color.from_rgb(0x5CC8E8u32, 1.0), ui.Color.from_rgb(0x041426u32, 1.0), ui.clamp01(d * 1.15)), to: ui.Color.mix_srgb(ui.Color.from_rgb(0x1579A8u32, 1.0), ui.Color.from_rgb(0x01050Cu32, 1.0), ui.clamp01(d * 1.3)), vertical: true }) }) }) { mut v =>
+        v.canvas("far", ui.Size { w: 520.0, h: 420.0 }) { mut c, _ =>
+            let time = blood_animate.base.secs(c.t_ns)
+            for i in 0u64..7u64 { let x = 40.0 + i.to_f32() * 76.0 + std.f32.sin(time * 0.3 + i.to_f32()) * 18.0
+            c.tri(blood_animate.base.pt(x, -30.0), blood_animate.base.pt(x - 60.0, 440.0), blood_animate.base.pt(x + 20.0, 440.0), ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.16 * (1.0 - d)), ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.0), ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.0), 0u32) }
+            for i in 0u64..60u64 { let y = blood_animate.base.hash(i.to_f32() * 3.0) * 900.0 - d * 480.0 - time * 5.0
+            let w = y / 460.0
+            blood_animate.base.disc(mut c, blood_animate.base.hash(i.to_f32()) * 520.0, (w - std.f32.floor(w)) * 460.0 - 20.0, 1.0 + blood_animate.base.hash(i.to_f32() * 9.0) * 1.6, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.25)) }
+            // A school far off, then a whale a third of the way down.
+            for i in 0u64..22u64 { let x = 560.0 - (time * 22.0 + i.to_f32() * 13.0) % 640.0
+            let y = 330.0 - d * 520.0 + std.f32.sin(i.to_f32() * 2.4) * 26.0
+            blood_animate.base.line(mut c, x, y, x + 8.0, y, 4.0, ui.Color.from_rgb(0x0E4F70u32, 1.0).with_alpha(0.7))
+            blood_animate.base.line(mut c, x + 9.0, y - 3.0, x + 9.0, y + 3.0, 2.0, ui.Color.from_rgb(0x0E4F70u32, 1.0).with_alpha(0.7)) }
+            let wx = 380.0 - std.f32.sin(time * 0.12) * 110.0
+            let wy = 640.0 - d * 900.0
+            for i in 0u64..26u64 { let u = i.to_f32() / 25.0
+            blood_animate.base.disc(mut c, wx - 90.0 + u * 190.0, wy + std.f32.sin(time * 1.1 + u * 3.0) * 5.0 * u, 34.0 * std.f32.sin(std.f32.pow(u, 0.55) * blood_animate.base.PI * 0.94 + 0.12), ui.Color.from_rgb(0x0B2F49u32, 1.0)) }
+            c.tri_solid(blood_animate.base.pt(wx + 90.0, wy), blood_animate.base.pt(wx + 128.0, wy - 26.0), blood_animate.base.pt(wx + 122.0, wy + 22.0), ui.Color.from_rgb(0x0B2F49u32, 1.0), 0u32)
+        }
+        v.canvas("near", ui.Size { w: 520.0, h: 420.0 }) { mut c, _ =>
+            let time = blood_animate.base.secs(c.t_ns)
+            for i in 0u64..9u64 { let y = 1500.0 - d * 1330.0 - (i % 3u64).to_f32() * 60.0
+            let x = i.to_f32() * 66.0 - 6.0
+            for j in 0u64..9u64 { blood_animate.base.disc(mut c, x + std.f32.sin(time * 0.8 + i.to_f32() + j.to_f32() * 0.5) * j.to_f32() * 2.4, y + 190.0 - j.to_f32() * 20.0, 9.0 - j.to_f32() * 0.7, ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x1B0A2Bu32, 1.0), 0.35 + 0.05 * (i % 3u64).to_f32())) } }
+            for i in 0u64..5u64 { let u = time * 0.35 + i.to_f32() * 1.7
+            let x = 90.0 + i.to_f32() * 90.0 + std.f32.sin(u) * 20.0
+            let y = 1120.0 - d * 1000.0 + (i * 7u64 % 5u64).to_f32() * 34.0 - std.f32.sin(u * 2.0).abs() * 14.0
+            c.arc(blood_animate.base.pt(x, y), 14.0, blood_animate.base.PI, blood_animate.base.TAU, blood_animate.base.pen(17.0, ui.Color.from_rgb(0xE9B7FFu32, 1.0).with_alpha(0.75)))
+            for k in 0u64..4u64 { c.quad_bezier(blood_animate.base.pt(x - 12.0 + k.to_f32() * 8.0, y + 4.0), blood_animate.base.pt(x - 16.0 + k.to_f32() * 10.0 + std.f32.sin(u * 3.0 + k.to_f32()) * 8.0, y + 26.0), blood_animate.base.pt(x - 12.0 + k.to_f32() * 8.0, y + 48.0), blood_animate.base.pen(2.4, ui.Color.from_rgb(0xE9B7FFu32, 1.0).with_alpha(0.5))) } }
+        }
+        blood_animate.base.place(mut v, "n", 26.0, 24.0) { mut v =>
+            v.col("t", ui.Box { w: .Fixed { pt: 300.0 }, gap: 0.0 }) { mut v =>
+                blood_animate.base.text(mut v, "m", "${(d * 3800.0).to_u64()} m", 40.0, ui.FACE_BOLD, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                blood_animate.base.text(mut v, "z", ["Sunlit water", "Twilight zone", "Midnight zone", "Sea floor"][(d * 3.99).to_u64()], 16.0, ui.FACE_MEDIUM, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.8))
+            }
+        }
+        blood_animate.base.place(mut v, "bar", 500.0, 24.0) { mut v => v.stack("b", ui.Box { w: .Fixed { pt: 5.0 }, h: .Fixed { pt: 372.0 }, style: v.style(blood_animate.base.fill(ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.2), 3.0)) }) { mut v => blood_animate.base.place(mut v, "k", 0.0, 312.0 * d) { mut v => blood_animate.base.block(mut v, "b", 5.0, 60.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0), 3.0) } } }
+        blood_animate.base.wheel(mut v, depth, 1500.0, dive)
+    }
+}

@@ -1,0 +1,33 @@
+// @title Stopwatch
+// @about A hand that sweeps, with laps underneath. Press to stop and start.
+// @live
+// @init on=true
+// @demo blood_animate.ui.stopwatch(mut v, "c", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn stopwatch<Msg>(mut v: ui.View<Msg>, id: str, running: bool, t: blood_animate.theme.Tokens, move toggle: Msg) {
+    let s = if running { blood_animate.base.secs(v.now_ns) % 60.0 } else { 24.6 }
+    v.col(id, ui.Box { w: .Hug, gap: 14.0, align: .Center }) { mut v =>
+        v.stack("d", ui.Box { w: .Fixed { pt: 200.0 }, h: .Fixed { pt: 200.0 } }) { mut v =>
+            v.on_click(move toggle)
+            v.describe_click_label(if running { "Stop" } else { "Start" })
+            v.canvas("c", ui.Size { w: 200.0, h: 200.0 }) { mut c, _ =>
+                for i in 0u64..60u64 {
+                    let a = (i.to_f32() / 60.0 - 0.25) * blood_animate.base.TAU
+                    let hot = i.to_f32() <= s
+                    blood_animate.base.line(mut c, 100.0 + std.f32.cos(a) * 82.0, 100.0 + std.f32.sin(a) * 82.0, 100.0 + std.f32.cos(a) * 95.0, 100.0 + std.f32.sin(a) * 95.0, 4.0, if hot { t.accent } else { t.ink_3 })
+                }
+                let a = (s / 60.0 - 0.25) * blood_animate.base.TAU
+                blood_animate.base.disc(mut c, 100.0 + std.f32.cos(a) * 68.0, 100.0 + std.f32.sin(a) * 68.0, 5.0, t.paper)
+            }
+            v.col("t", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                blood_animate.base.text_mid(mut v, "n", "${s.to_u32()}.${((s - std.f32.floor(s)) * 10.0).to_u32()}", 46.0, ui.FACE_TABULAR_MONO, t.paper)
+                blood_animate.base.text_mid(mut v, "l", if running { "Press to stop" } else { "Stopped" }, 13.0, ui.FACE_MEDIUM, t.paper_2)
+            }
+        }
+        v.row("laps", ui.Box { w: .Hug, gap: 8.0 }) { mut v =>
+            blood_animate.base.pill(mut v, "a", "Lap 1  18.2", 13.0, t.ink_3, t.paper)
+            blood_animate.base.pill(mut v, "b", "Lap 2  17.9", 13.0, t.good.with_alpha(0.2), t.good)
+        }
+    }
+}

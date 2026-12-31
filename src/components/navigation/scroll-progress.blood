@@ -1,0 +1,53 @@
+// @title Reading progress
+// @about An article with a progress bar and an outline. Scroll it with the wheel or drag it.
+// @init x=0.0
+// @demo blood_animate.ui.scroll_progress(mut v, "c", [("Intro", "Ink dries from the edges in. That is why a brush line has a dark rim."), ("Method", "We drew the same line forty times and timed how long they took to set."), ("Results", "Thin paper dried twice as fast. Warm rooms made little difference."), ("Notes", "Try it with your own paper. Write down the weight before you start.")], s.x, t) { x => Msg.Slide { x } }
+namespace blood_animate.ui
+
+pub fn scroll_progress<Msg>(mut v: ui.View<Msg>, id: str, parts: [(str, str)], at: f32, t: blood_animate.theme.Tokens, scroll: |f32| -> Msg) {
+    let k = v.spring("${id}.k", at, motion.SETTLE)
+    let step: f32 = 168.0
+    let view: f32 = 270.0
+    let far = (parts.len()).to_f32() * step + 30.0 - view
+    v.row(id, ui.Box { w: .Fixed { pt: 460.0 }, h: .Fixed { pt: view }, gap: 22.0 }) { mut v =>
+        v.stack("page", ui.Box { w: .Fixed { pt: 310.0 }, h: .Fill, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.card(t, 20.0, 0.0) }) }) { mut v =>
+            for i in 0u64..parts.len() {
+                let (head, body) = parts[i]
+                let y = 30.0 + i.to_f32() * step - k * far
+                let u = ui.clamp01(1.0 - (y - 70.0).abs() / 260.0)
+                if y > -150.0 && y < view {
+                    // A negative inset cannot push a child up, so rows above the top are shifted instead.
+                    let _ = v.paint_text(head, ui.PaintText { at: ui.Rect { x: 26.0, y, w: 260.0, h: 28.0 }, color: t.paper, font: ui.Font.sized(21.0, ui.FACE_BOLD) })
+                    let line = 0u64
+                    let words: str = ""
+                    for word in "${body} ${body}".split(" ") {
+                        if words.len() + word.len() > 34u64 {
+                            let _ = v.paint_text(words, ui.PaintText { at: ui.Rect { x: 26.0, y: y + 40.0 + line.to_f32() * 23.0, w: 264.0, h: 20.0 }, color: ui.Color.mix_srgb(t.paper_3, t.paper_2, u), font: ui.Font.sized(14.5, ui.FACE_REGULAR) })
+                            line += 1u64
+                            words = ""
+                        }
+                        if !words.is_empty() { words.push(" ") }
+                        words.push(word)
+                    }
+                    let _ = v.paint_text(words, ui.PaintText { at: ui.Rect { x: 26.0, y: y + 40.0 + line.to_f32() * 23.0, w: 264.0, h: 20.0 }, color: ui.Color.mix_srgb(t.paper_3, t.paper_2, u), font: ui.Font.sized(14.5, ui.FACE_REGULAR) })
+                }
+            }
+            v.col("bar", ui.Box { w: .Fill, h: .Fixed { pt: 5.0 }, style: v.style(blood_animate.base.fill(t.ink_3, 0.0)) }) { mut v => blood_animate.base.block(mut v, "f", 310.0 * k, 5.0, t.accent, 0.0) }
+            v.describe_label("Article")
+        }
+        blood_animate.base.wheel(mut v, at, far, scroll)
+        v.col("d", ui.Box { w: .Fill, h: .Fill, justify: .Center, gap: 6.0 }) { mut v =>
+            for i in 0u64..parts.len() {
+                let (head, _) = parts[i]
+                let mark = i.to_f32() / std.num.max<f32>((parts.len() - 1u64).to_f32(), 1.0)
+                let u = ui.clamp01(1.0 - (k - mark).abs() * (parts.len() - 1u64).to_f32())
+                v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 38.0 }, gap: 11.0, align: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(t.ink_2), radius: 9.0, pad: ui.Insets.xy(8.0, 0.0) }) }) { mut v =>
+                    v.on_click(scroll(mark))
+                    v.describe_click_label("Go to ${head}")
+                    blood_animate.base.block(mut v, "b", 7.0 + 17.0 * u, 7.0, ui.Color.mix_srgb(t.ink_3, t.accent, u), 4.0)
+                    blood_animate.base.text(mut v, "t", head, 14.5, ui.FACE_SEMIBOLD, ui.Color.mix_srgb(t.paper_3, t.paper, u))
+                }
+            }
+        }
+    }
+}

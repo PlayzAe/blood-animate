@@ -1,0 +1,25 @@
+// @title Activity heatmap
+// @about Weeks of days, darker where more happened.
+// @init on=true
+// @demo blood_animate.ui.heatmap(mut v, "c", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+/// Draws itself in when `shown` turns true. `replay` is sent when it is pressed.
+pub fn heatmap<Msg>(mut v: ui.View<Msg>, id: str, shown: bool, t: blood_animate.theme.Tokens, move replay: Msg) {
+    let grow = v.spring("${id}.grow", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.stack(id, ui.Box { w: .Fixed { pt: 380.0 }, h: .Fixed { pt: 126.0 } }) { mut v =>
+        v.on_click(move replay)
+        v.describe_click_label("Replay")
+        v.canvas("art", ui.Size { w: 380.0, h: 126.0 }) { mut c, _ =>
+            for x in 0u64..21u64 {
+                for y in 0u64..7u64 {
+                    let u = blood_animate.base.stagger(grow, x, 21u64)
+                    let n = u * blood_animate.base.hash(x.to_f32() * 7.0 + y.to_f32()) * (0.5 + 0.5 * std.f32.sin(x.to_f32() * 0.4 + 1.0))
+                    let k = std.f32.floor(n * 5.0) / 4.0
+                    if c.len() < 250u64 { blood_animate.base.bar(mut c, x.to_f32() * 18.0 + 8.0 - 7.2 * u, y.to_f32() * 18.0 + 7.0 - 7.0 * u, 14.5 * u, 14.0 * u, ui.Color.mix_srgb(t.ink_3, t.accent, ui.clamp01(k))) }
+                }
+            }
+        }
+        v.describe_image("Activity heatmap")
+    }
+}

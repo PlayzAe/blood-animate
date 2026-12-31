@@ -1,0 +1,33 @@
+// @title Habit tracker
+// @about A month of dots. Press a day to fill it.
+// @init i=1896879
+// @demo blood_animate.ui.habit_tracker(mut v, "c", "Read before bed", s.i, t) { i => Msg.Pick { i: s.i ^ (1u32 << i) } }
+namespace blood_animate.ui
+
+/// `mask` holds one bit per day, up to 28.
+pub fn habit_tracker<Msg>(mut v: ui.View<Msg>, id: str, name: str, mask: u32, t: blood_animate.theme.Tokens, flip: |u32| -> Msg) {
+    let n = 0u32
+    for i in 0u64..28u64 { if (mask >> i.to_u32()) & 1u32 == 1u32 { n += 1u32 } }
+    v.col(id, ui.Box { w: .Hug, gap: 13.0, style: v.style(blood_animate.base.card(t, 22.0, 20.0)) }) { mut v =>
+        v.row("h", ui.Box { w: .Fixed { pt: 290.0 }, align: .Center, justify: .SpaceBetween }) { mut v =>
+            blood_animate.base.text(mut v, "t", name, 16.5, ui.FACE_SEMIBOLD, t.paper)
+            blood_animate.base.text(mut v, "n", "${n} days", 14.0, ui.FACE_SEMIBOLD, t.accent)
+        }
+        for r in 0u64..4u64 {
+            v.row_ix(r, ui.Box { w: .Hug, gap: 8.0 }) { mut v =>
+                for q in 0u64..7u64 {
+                    let i = r * 7u64 + q
+                    let on = (mask >> i.to_u32()) & 1u32 == 1u32
+                    let k = v.spring("k${i}", if on { 1.0 } else { 0.0 }, motion.MORPH)
+                    v.stack_ix(q, ui.Box { w: .Fixed { pt: 34.0 }, h: .Fixed { pt: 34.0 }, style: v.style(blood_animate.base.fill(t.ink_3, 999.0)) }) { mut v =>
+                        v.on_click(flip(i.to_u32()))
+                        v.describe_click_label("Day ${i + 1u64}")
+                        v.canvas("d", ui.Size { w: 34.0, h: 34.0 }) { mut c, _ =>
+                            if k > 0.02 { blood_animate.base.disc(mut c, 17.0, 17.0, 17.0 * k, t.accent) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

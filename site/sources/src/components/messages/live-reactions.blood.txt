@@ -1,0 +1,37 @@
+// @title Live reactions
+// @about Press a reaction and it floats up the screen.
+// @live
+// @init n=2
+// @demo blood_animate.ui.live_reactions(mut v, "c", s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn live_reactions<Msg>(mut v: ui.View<Msg>, id: str, last: u32, t: blood_animate.theme.Tokens, send: |u32| -> Msg) {
+    v.stack(id, ui.Box { w: .Fixed { pt: 270.0 }, h: .Fixed { pt: 280.0 } }) { mut v =>
+        let names = ["heart", "star", "bolt", "thumb-up"]
+        let inks = [t.accent, t.warn, ui.Color.from_rgb(0x6F8FE6u32, 1.0), t.good]
+        v.canvas("f", ui.Size { w: 270.0, h: 280.0 }) { mut c, _ =>
+            for i in 0u64..12u64 {
+                let r = i.to_f32()
+                let u = blood_animate.base.phase(c.t_ns + (blood_animate.base.hash(r) * 3000000000.0).to_u64(), 2.6)
+                let x = 135.0 + (blood_animate.base.hash(r + 5.0) - 0.5) * 150.0 + std.f32.sin(u * 7.0 + r) * 13.0
+                let n = if i % 3u64 == 0u64 { last.to_u64() } else { (i + last.to_u64()) % 4u64 }
+                c.set_alpha(ui.clamp01(u * 6.0) * (1.0 - u))
+                blood_animate.base.paint_icon(mut c, names[n], x - 14.0, 200.0 - 200.0 * u, 20.0 + 13.0 * u, inks[n])
+            }
+            c.set_alpha(1.0)
+        }
+        blood_animate.base.place(mut v, "b", 15.0, 222.0) { mut v =>
+            v.row("r", ui.Box { w: .Hug, gap: 6.0, style: v.style(blood_animate.base.card(t, 999.0, 6.0)) }) { mut v =>
+                for i in 0u64..4u64 {
+                    let on = i.to_u32() == last
+                    let k = v.spring("k${i}", if on { 1.0 } else { 0.0 }, motion.MORPH)
+                    v.row_ix(i, ui.Box { w: .Fixed { pt: 52.0 }, h: .Fixed { pt: 44.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(inks[i].with_alpha(0.22 * k)), hover_bg: .Some(t.ink_3), radius: 999.0, scale: 1.0 + 0.08 * k }) }) { mut v =>
+                        v.on_click(send(i.to_u32()))
+                        v.describe_click_label(names[i])
+                        blood_animate.base.icon(mut v, "i", names[i], 22.0, inks[i])
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,23 @@
+// @title Streaming answer
+// @about Words arrive one at a time with a glowing cursor.
+// @live
+// @demo blood_animate.ui.streaming_answer(mut v, "c", ["The", "tide", "turns", "twice", "a", "day", "because", "the", "Earth", "spins", "under", "two", "bulges", "of", "water."], t)
+namespace blood_animate.ui
+
+pub fn streaming_answer<Msg>(mut v: ui.View<Msg>, id: str, words: [str], t: blood_animate.theme.Tokens) {
+    let at = blood_animate.base.phase(v.now_ns, 5.0) * (words.len() + 5u64).to_f32()
+    let s: str = ""
+    for i in 0u64..words.len() {
+        if i.to_f32() < at {
+            if i > 0u64 { s.push(" ") }
+            s.push(words[i])
+        }
+    }
+    v.col(id, ui.Box { w: .Fixed { pt: 370.0 }, h: .Fixed { pt: 150.0 }, gap: 12.0, style: v.style(blood_animate.base.card(t, 18.0, 18.0)) }) { mut v =>
+        v.row("who", ui.Box { w: .Hug, gap: 8.0, align: .Center }) { mut v =>
+            blood_animate.base.icon(mut v, "i", "sparkle", 18.0, t.accent)
+            blood_animate.base.text(mut v, "l", if at < (words.len()).to_f32() { "Writing" } else { "Done" }, 13.5, ui.FACE_SEMIBOLD, t.paper_2)
+        }
+        if s.len() > 0u64 { blood_animate.base.text(mut v, "t", s, 18.0, ui.FACE_REGULAR, t.paper) }
+    }
+}

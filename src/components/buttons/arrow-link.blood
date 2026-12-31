@@ -1,0 +1,20 @@
+// @title Arrow link
+// @about A text link whose arrow stretches out on hover.
+// @demo blood_animate.ui.arrow_link(mut v, "c", "Read the story", t, .Toggle)
+namespace blood_animate.ui
+
+pub fn arrow_link<Msg>(mut v: ui.View<Msg>, id: str, label: str, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let over = blood_animate.base.hovering(mut v, id)
+    let k = v.spring("${id}.k", if over { 1.0 } else { 0.0 }, motion.POP)
+    v.row(id, ui.Box { w: .Hug, h: .Fixed { pt: 50.0 }, gap: 12.0, align: .Center }) { mut v =>
+        v.on_click(move msg)
+        v.describe_click_label(label)
+        blood_animate.base.text(mut v, "l", label, 24.0, ui.FACE_SEMIBOLD, ui.Color.mix_srgb(t.paper, t.accent, k))
+        v.canvas("a", ui.Size { w: 64.0, h: 24.0 }) { mut c, _ =>
+            let x = 20.0 + 38.0 * k
+            blood_animate.base.line(mut c, 2.0, 12.0, x, 12.0, 3.0, t.accent)
+            blood_animate.base.line(mut c, x - 8.0, 4.0, x, 12.0, 3.0, t.accent)
+            blood_animate.base.line(mut c, x - 8.0, 20.0, x, 12.0, 3.0, t.accent)
+        }
+    }
+}

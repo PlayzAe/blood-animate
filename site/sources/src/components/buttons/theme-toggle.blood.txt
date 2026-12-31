@@ -1,0 +1,27 @@
+// @title Theme toggle
+// @about A switch where the sun rolls across and becomes a moon.
+// @init on=true
+// @demo blood_animate.ui.theme_toggle(mut v, "theme", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn theme_toggle<Msg>(mut v: ui.View<Msg>, id: str, night: bool, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let k = v.spring("${id}.k", if night { 1.0 } else { 0.0 }, motion.REFLOW)
+    let sky = ui.Color.mix_srgb(ui.Color.from_rgb(0x7CC4F5u32, 1.0), ui.Color.from_rgb(0x1B2140u32, 1.0), k)
+    let disc = ui.Color.mix_srgb(ui.Color.from_rgb(0xFFC93Cu32, 1.0), ui.Color.from_rgb(0xE8EAF2u32, 1.0), k)
+    v.stack(id, ui.Box { w: .Fixed { pt: 128.0 }, h: .Fixed { pt: 60.0 }, style: v.style(ui.Style { bg: .Some(sky), radius: 999.0, border: .Some(t.line_2), border_w: 1.0, clip_children: true }) }) { mut v =>
+        v.on_click(move msg)
+        v.describe_switch(night)
+        v.describe_label("Dark theme")
+        v.canvas("sky", ui.Size { w: 128.0, h: 60.0 }) { mut c, _ =>
+            let white = ui.Color.from_rgb(0xFFFFFFu32, 1.0)
+            for i in 0u64..9u64 { blood_animate.base.disc(mut c, 14.0 + blood_animate.base.hash(i.to_f32()) * 60.0, 8.0 + blood_animate.base.hash(i.to_f32() + 40.0) * 44.0, 0.8 + blood_animate.base.hash(i.to_f32() + 9.0), white.with_alpha(k)) }
+            for i in 0u64..4u64 { blood_animate.base.disc(mut c, 72.0 + i.to_f32() * 15.0, 52.0 + 40.0 * k - (i % 2u64).to_f32() * 7.0, 13.0, white.with_alpha(0.9)) }
+            let x = 30.0 + 68.0 * k
+            blood_animate.base.disc(mut c, x, 30.0, 22.0, disc)
+            let crater = ui.Color.from_rgb(0xB9BED0u32, 1.0).with_alpha(k)
+            blood_animate.base.disc(mut c, x - 6.0, 24.0, 5.0, crater)
+            blood_animate.base.disc(mut c, x + 8.0, 33.0, 3.6, crater)
+            blood_animate.base.disc(mut c, x - 3.0, 40.0, 2.8, crater)
+        }
+    }
+}

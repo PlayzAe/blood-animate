@@ -1,0 +1,22 @@
+// @title Striped progress
+// @about Diagonal stripes march along the filled part.
+// @live
+// @demo blood_animate.ui.striped_progress(mut v, "c", 0.7, t)
+namespace blood_animate.ui
+
+pub fn striped_progress<Msg>(mut v: ui.View<Msg>, id: str, value: f32, t: blood_animate.theme.Tokens) {
+    let w: f32 = 320.0
+    let h: f32 = 26.0
+    v.canvas(id, ui.Size { w: 320.0, h: 26.0 }) { mut c, _ =>
+        blood_animate.base.bar(mut c, 0.0, 0.0, w, h, t.ink_3)
+        let fw = w * ui.clamp01(value)
+        blood_animate.base.bar(mut c, 0.0, 0.0, fw, h, t.accent)
+        c.set_clip(ui.Rect.new(6.0, 3.0, fw - 12.0, h - 6.0))
+        let shift = blood_animate.base.phase(c.t_ns, 0.9) * 28.0
+        for i in 0u64..14u64 {
+            let x = i.to_f32() * 28.0 - 28.0 + shift
+            c.line(blood_animate.base.pt(x, h + 4.0), blood_animate.base.pt(x + 26.0, -4.0), ui.canvas.StrokeStyle { width: 10.0, ink: t.accent_ink.with_alpha(0.25) })
+        }
+    }
+    v.describe_image("Striped progress")
+}

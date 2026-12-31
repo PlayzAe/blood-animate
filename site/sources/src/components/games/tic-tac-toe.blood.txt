@@ -1,0 +1,37 @@
+// @title Tic-tac-toe
+// @about Marks draw themselves as you take turns.
+// @init i=1041
+// @demo blood_animate.ui.tic_tac_toe(mut v, "c", s.i, s.n, t) { i => Msg.Pick { i: s.i | 1u32 << (i + (if blood_animate.base.count_bits(s.i) % 2u32 == 0u32 { 0u32 } else { 9u32 })) } }
+namespace blood_animate.ui
+
+/// `cells` holds nine bits for crosses, then nine for noughts.
+pub fn tic_tac_toe<Msg>(mut v: ui.View<Msg>, id: str, cells: u32, games: i64, t: blood_animate.theme.Tokens, play: |u32| -> Msg) {
+    let turn = blood_animate.base.count_bits(cells) % 2u32
+    v.col(id, ui.Box { w: .Hug, gap: 13.0, align: .Center }) { mut v =>
+        blood_animate.base.text(mut v, "t", if blood_animate.base.count_bits(cells) == 9u32 { "Board full" } else if turn == 0u32 { "Crosses to play" } else { "Noughts to play" }, 15.0, ui.FACE_SEMIBOLD, if turn == 0u32 { t.accent } else { t.warn })
+        v.col("g", ui.Box { w: .Hug, gap: 7.0 }) { mut v =>
+            for r in 0u64..3u64 {
+                v.row_ix(r, ui.Box { w: .Hug, gap: 7.0 }) { mut v =>
+                    for q in 0u64..3u64 {
+                        let n = (r * 3u64 + q).to_u32()
+                        let x = (cells >> n) & 1u32 == 1u32
+                        let o = (cells >> (n + 9u32)) & 1u32 == 1u32
+                        let k = v.spring("k${n}", if x || o { 1.0 } else { 0.0 }, motion.REFLOW)
+                        v.stack_ix(q, ui.Box { w: .Fixed { pt: 76.0 }, h: .Fixed { pt: 76.0 }, style: v.style(ui.Style { bg: .Some(t.ink_3), hover_bg: .Some(if x || o { t.ink_3 } else { ui.Color.mix_srgb(t.ink_3, t.paper, 0.12) }), radius: 16.0 }) }) { mut v =>
+                            if !x && !o { v.on_click(play(n)) }
+                            v.describe_label("Square ${n + 1u32}")
+                            v.canvas("m", ui.Size { w: 76.0, h: 76.0 }) { mut c, _ =>
+                                if x {
+                                    let a = ui.clamp01(k * 2.0)
+                                    let b = ui.clamp01(k * 2.0 - 1.0)
+                                    blood_animate.base.line(mut c, 22.0, 22.0, 22.0 + 32.0 * a, 22.0 + 32.0 * a, 9.0, t.accent)
+                                    if b > 0.0 { blood_animate.base.line(mut c, 54.0, 22.0, 54.0 - 32.0 * b, 22.0 + 32.0 * b, 9.0, t.accent) }
+                                } else if o { blood_animate.base.ring(mut c, 38.0, 38.0, 18.0, 0.0, k, 9.0, t.warn) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "blood-animate",
+  "displayName": "Blood Animate",
+  "tagline": "Animated UI components, 3D and shaders for Blood.",
+  "githubRepo": "PlayzAe/blood-animate",
+  "bloodVersion": "0.0.28"
+}

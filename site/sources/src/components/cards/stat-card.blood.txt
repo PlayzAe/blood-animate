@@ -1,0 +1,31 @@
+// @title Stat card
+// @about A figure that counts with its line drawing beneath.
+// @init on=true
+// @demo blood_animate.ui.stat_card(mut v, "c", "Active users", 12840.0, 8.4, s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn stat_card<Msg>(mut v: ui.View<Msg>, id: str, label: str, value: f32, change: f32, shown: bool, t: blood_animate.theme.Tokens, move replay: Msg) {
+    let grow = v.spring("${id}.g", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    let n = (value * blood_animate.base.ease(0.0, 0.8, grow)).to_u32()
+    v.col(id, ui.Box { w: .Fixed { pt: 290.0 }, gap: 5.0, style: v.style(blood_animate.base.card(t, 24.0, 22.0)) }) { mut v =>
+        v.on_click(move replay)
+        v.describe_click_label("Replay")
+        v.row("h", ui.Box { w: .Fill, align: .Center, justify: .SpaceBetween }) { mut v =>
+            blood_animate.base.text(mut v, "l", label, 14.5, ui.FACE_MEDIUM, t.paper_2)
+            blood_animate.base.pill(mut v, "c", "+${change}%", 12.5, t.good.with_alpha(0.18), t.good)
+        }
+        blood_animate.base.text(mut v, "v", if n >= 1000u32 { "${n / 1000u32},${if n % 1000u32 < 10u32 { "00" } else if n % 1000u32 < 100u32 { "0" } else { "" }}${n % 1000u32}" } else { "${n}" }, 44.0, ui.FACE_BOLD, t.paper)
+        v.canvas("s", ui.Size { w: 246.0, h: 66.0 }) { mut c, _ =>
+            let last = blood_animate.base.pt(0.0, 0.0)
+            for i in 0u64..30u64 {
+                let u = i.to_f32() / 29.0
+                let q = blood_animate.base.pt(u * 242.0 + 2.0, 54.0 - 38.0 * u - 9.0 * std.f32.sin(u * 13.0))
+                if i > 0u64 && u <= grow {
+                    c.tri(last, q, blood_animate.base.pt(q.x, 66.0), t.accent.with_alpha(0.3), t.accent.with_alpha(0.3), t.accent.with_alpha(0.0), 0u32)
+                    c.line(last, q, blood_animate.base.pen(3.2, t.accent))
+                }
+                last = q
+            }
+        }
+    }
+}

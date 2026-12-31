@@ -1,0 +1,43 @@
+// @title Area chart
+// @about A soft fill under a smooth curve.
+// @init on=true
+// @demo blood_animate.ui.area_chart(mut v, "c", [2.0, 3.4, 2.8, 4.6, 6.2, 5.2, 7.4, 6.6, 8.2], s.on, t, .Toggle)
+namespace blood_animate.ui
+
+/// Draws itself in when `shown` turns true. `replay` is sent when it is pressed.
+pub fn area_chart<Msg>(mut v: ui.View<Msg>, id: str, values: [f32], shown: bool, t: blood_animate.theme.Tokens, move replay: Msg) {
+    let w: f32 = 360.0
+    let grow = v.spring("${id}.grow", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.stack(id, ui.Box { w: .Fixed { pt: 360.0 }, h: .Fixed { pt: 190.0 } }) { mut v =>
+        v.on_click(move replay)
+        v.describe_click_label("Replay")
+        v.canvas("art", ui.Size { w: 360.0, h: 190.0 }) { mut c, _ =>
+            let top: f32 = 1.0
+            for x in values { if x > top { top = x } }
+            let n = values.len()
+            let step = w / (n - 1u64).to_f32()
+            let last = blood_animate.base.pt(0.0, 180.0 - values[0] / top * 165.0)
+            for i in 1u64..n {
+                let q = blood_animate.base.pt(i.to_f32() * step, 180.0 - values[i] / top * 165.0)
+                let from = last
+                for s in 0u64..6u64 {
+                    let a = s.to_f32() / 6.0
+                    let b = (s + 1u64).to_f32() / 6.0
+                    let ya = blood_animate.base.lerp(188.0, blood_animate.base.lerp(from.y, q.y, blood_animate.base.ease(0.0, 1.0, a)), blood_animate.base.stagger(grow, i, n))
+                    let yb = blood_animate.base.lerp(188.0, blood_animate.base.lerp(from.y, q.y, blood_animate.base.ease(0.0, 1.0, b)), blood_animate.base.stagger(grow, i, n))
+                    let xa = blood_animate.base.lerp(from.x, q.x, a)
+                    let xb = blood_animate.base.lerp(from.x, q.x, b)
+                    let hot = t.accent.with_alpha(0.45)
+                    let off = t.accent.with_alpha(0.03)
+                    if c.tri_len() < 126u64 {
+                        c.tri(blood_animate.base.pt(xa, ya), blood_animate.base.pt(xb + 0.4, yb), blood_animate.base.pt(xb + 0.4, 188.0), hot, hot, off, 0u32)
+                        c.tri(blood_animate.base.pt(xa, ya), blood_animate.base.pt(xb + 0.4, 188.0), blood_animate.base.pt(xa, 188.0), hot, off, off, 0u32)
+                    }
+                    blood_animate.base.line(mut c, xa, ya, xb, yb, 3.5, t.accent)
+                }
+                last = q
+            }
+        }
+        v.describe_image("Area chart")
+    }
+}

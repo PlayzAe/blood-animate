@@ -1,0 +1,34 @@
+// @title Share dialog
+// @about Change what each person can do, and copy the link.
+// @init i=1
+// @demo blood_animate.ui.share_dialog(mut v, "c", [("Noor Khan", 0u32), ("Ines Aalto", 1u32), ("Rae Okafor", 2u32)], s.i, s.on, t, { i => Msg.Pick { i } }, .Toggle)
+namespace blood_animate.ui
+
+pub fn share_dialog<Msg>(mut v: ui.View<Msg>, id: str, people: [(str, u32)], bump: u32, copied: bool, t: blood_animate.theme.Tokens, change: |u32| -> Msg, move copy: Msg) {
+    let k = v.spring("${id}.k", if copied { 1.0 } else { 0.0 }, motion.POP)
+    v.col(id, ui.Box { w: .Fixed { pt: 360.0 }, gap: 6.0, style: v.style(blood_animate.base.card(t, 22.0, 18.0)) }) { mut v =>
+        blood_animate.base.text(mut v, "t", "Share this map", 18.0, ui.FACE_SEMIBOLD, t.paper)
+        for i in 0u64..people.len() {
+            let (name, base) = people[i]
+            let role = (base + if i.to_u32() == bump { 1u32 } else { 0u32 }) % 3u32
+            let q = v.spring("q${i}", role.to_f32(), motion.POP)
+            v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 50.0 }, gap: 11.0, align: .Center }) { mut v =>
+                blood_animate.base.avatar(mut v, "a", ["NK", "IA", "RO"][i % 3u64], 36.0, [t.accent, t.warn, ui.Color.from_rgb(0x6F8FE6u32, 1.0)][i % 3u64], ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                v.row("n", ui.Box { w: .Fill }) { mut v =>
+                    blood_animate.base.text(mut v, "n", name, 14.5, ui.FACE_MEDIUM, t.paper)
+                }
+                v.row("r", ui.Box { w: .Fixed { pt: 94.0 }, h: .Fixed { pt: 32.0 }, align: .Center, justify: .Center, gap: 6.0, style: v.style(ui.Style { bg: .Some(t.ink_3), hover_bg: .Some(ui.Color.mix_srgb(t.ink_3, t.paper, 0.12)), radius: 9.0, scale: 1.0 - 0.1 * (q - std.f32.floor(q + 0.5)).abs() }) }) { mut v =>
+                    v.on_click(change(i.to_u32()))
+                    v.describe_click_label("Change what ${name} can do")
+                    blood_animate.base.text(mut v, "l", ["Can edit", "Can view", "Owner"][role.to_u64()], 13.0, ui.FACE_SEMIBOLD, t.paper)
+                }
+            }
+        }
+        v.row("c", ui.Box { w: .Fill, h: .Fixed { pt: 44.0 }, align: .Center, justify: .Center, gap: 9.0, style: v.style(ui.Style { bg: .Some(ui.Color.mix_srgb(t.accent, t.good, k)), radius: 12.0 }) }) { mut v =>
+            v.on_click(move copy)
+            v.describe_click_label("Copy link")
+            blood_animate.base.icon(mut v, "i", if copied { "check" } else { "link" }, 17.0, t.accent_ink)
+            blood_animate.base.text(mut v, "l", if copied { "Link copied" } else { "Copy link" }, 14.5, ui.FACE_SEMIBOLD, t.accent_ink)
+        }
+    }
+}

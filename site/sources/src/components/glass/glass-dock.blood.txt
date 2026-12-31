@@ -1,0 +1,32 @@
+// @title Glass dock
+// @about A frosted dock over moving water. Icons swell under the pointer and hop when pressed.
+// @live
+// @wide
+// @demo blood_animate.ui.glass_dock(mut v, "c", ["home", "search", "mail", "calendar", "image", "settings"], s.i, s.px, t, { i => Msg.Pick { i } }, { x, y => Msg.Point { x, y } })
+namespace blood_animate.ui
+
+pub fn glass_dock<Msg>(mut v: ui.View<Msg>, id: str, icons: [str], active: u32, px: f32, t: blood_animate.theme.Tokens, choose: |u32| -> Msg, point: |f32, f32| -> Msg) {
+    let n = (icons.len).to_f32()
+    let wide = n * 66.0 + 22.0
+    let mx = v.spring("${id}.x", px, motion.SWIFT) * 640.0
+    v.stack(id, ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 380.0 }, style: v.style(ui.Style { clip_children: true, radius: 30.0 }) }) { mut v =>
+        v.canvas("w", ui.Size { w: 640.0, h: 380.0 }) { mut c, _ => blood_animate.base.water(mut c, 640.0, 380.0, blood_animate.base.secs(c.t_ns), ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x1B2A6Bu32, 1.0), 0.62), ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x04060Fu32, 1.0), 0.72)) }
+        blood_animate.base.follow(mut v, 640.0, 380.0, point)
+        blood_animate.base.place(mut v, "d", (640.0 - wide) * 0.5, 246.0) { mut v =>
+            v.row("g", ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: 84.0 }, align: .Center, pad: ui.Insets.xy(11.0, 0.0), style: v.style(blood_animate.base.glass(ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0.14, 28.0, 0.7)) }) { mut v =>
+                for i in 0u64..icons.len {
+                    let at = (640.0 - wide) * 0.5 + 44.0 + i.to_f32() * 66.0
+                    let near = ui.clamp01(1.0 - (mx - at).abs() / 120.0)
+                    let hop = v.spring("h${i}", if i.to_u32() == active { 1.0 } else { 0.0 }, motion.MORPH)
+                    let k = 1.0 + near * near * 0.34
+                    v.col_ix(i, ui.Box { w: .Fixed { pt: 66.0 }, h: .Fixed { pt: 84.0 }, align: .Center, justify: .Center, gap: 5.0 }) { mut v =>
+                        v.on_click(choose(i.to_u32()))
+                        v.describe_click_label(icons[i])
+                        v.row("b", ui.Box { w: .Fixed { pt: 50.0 }, h: .Fixed { pt: 50.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.16 + 0.24 * hop)), border: .Some(ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.35)), border_w: 1.0, radius: 16.0, scale: k, anchor_y: 1.0 }) }) { mut v => blood_animate.base.icon(mut v, "i", icons[i], 23.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0)) }
+                        blood_animate.base.block(mut v, "o", 5.0, 5.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(ui.clamp01(hop)), 3.0)
+                    }
+                }
+            }
+        }
+    }
+}

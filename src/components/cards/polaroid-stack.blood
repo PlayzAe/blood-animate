@@ -1,0 +1,26 @@
+// @title Polaroid stack
+// @about A messy pile that fans out when pointed at.
+// @demo blood_animate.ui.polaroid_stack(mut v, "c", ["Slip", "Fog", "Dusk"], t)
+namespace blood_animate.ui
+
+pub fn polaroid_stack<Msg>(mut v: ui.View<Msg>, id: str, names: [str], t: blood_animate.theme.Tokens) {
+    let over = blood_animate.base.hovering(mut v, id)
+    let k = v.spring("${id}.k", if over { 1.0 } else { 0.35 }, motion.MORPH)
+    v.stack(id, ui.Box { w: .Fixed { pt: 400.0 }, h: .Fixed { pt: 250.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(ui.Color.clear()) }) }) { mut v =>
+        for i in 0u64..names.len() {
+            let d = i.to_f32() - 1.0
+            blood_animate.base.place(mut v, "p${i}", 128.0 + d * 108.0 * k, 24.0 + d.abs() * 16.0 * k) { mut v =>
+                v.col("c", ui.Box { w: .Fixed { pt: 144.0 }, h: .Fixed { pt: 176.0 }, align: .Center, gap: 8.0, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0xFBF8F2u32, 1.0)), rotation: d * 11.0 * (0.4 + 0.8 * k), pad: ui.Insets.all(9.0), radius: 4.0, shadow_blur: 20.0, shadow_dy: 8.0, shadow_alpha: 0.35 }) }) { mut v =>
+                    v.canvas("i", ui.Size { w: 126.0, h: 124.0 }) { mut c, _ =>
+                        let top = [ui.Color.from_rgb(0xF08A5Du32, 1.0), ui.Color.from_rgb(0x7E93A8u32, 1.0), ui.Color.from_rgb(0x3B2E5Au32, 1.0)][i % 3u64]
+                        blood_animate.base.rect(mut c, 0.0, 0.0, 126.0, 124.0, top, ui.Color.mix_srgb(top, ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0.5))
+                        blood_animate.base.disc(mut c, 84.0, 42.0, 15.0, ui.Color.from_rgb(0xFFF3D6u32, 1.0))
+                        c.tri_solid(blood_animate.base.pt(-10.0, 124.0), blood_animate.base.pt(42.0, 58.0), blood_animate.base.pt(98.0, 124.0), ui.Color.mix_srgb(top, ui.Color.from_rgb(0x000000u32, 1.0), 0.4), 0u32)
+                        c.tri_solid(blood_animate.base.pt(48.0, 124.0), blood_animate.base.pt(96.0, 76.0), blood_animate.base.pt(140.0, 124.0), ui.Color.mix_srgb(top, ui.Color.from_rgb(0x000000u32, 1.0), 0.55), 0u32)
+                    }
+                    blood_animate.base.text(mut v, "n", names[i], 15.0, ui.FACE_SEMIBOLD, ui.Color.from_rgb(0x2A2118u32, 1.0))
+                }
+            }
+        }
+    }
+}

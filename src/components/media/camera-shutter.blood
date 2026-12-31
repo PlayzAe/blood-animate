@@ -1,0 +1,36 @@
+// @title Camera shutter
+// @about Blades close and open with a flash. Press to shoot.
+// @init n=1
+// @demo blood_animate.ui.camera_shutter(mut v, "c", s.n, t, Msg.Step { by: 1i64 })
+namespace blood_animate.ui
+
+pub fn camera_shutter<Msg>(mut v: ui.View<Msg>, id: str, shots: i64, t: blood_animate.theme.Tokens, move shoot: Msg) {
+    let k = v.spring("${id}.k", shots.to_f32(), motion.DRIFT)
+    let u = k - std.f32.floor(k)
+    let shut = std.f32.sin(u * blood_animate.base.PI)
+    v.stack(id, ui.Box { w: .Fixed { pt: 250.0 }, h: .Fixed { pt: 250.0 } }) { mut v =>
+        v.on_click(move shoot)
+        v.describe_click_label("Take a photo")
+        v.canvas("body", ui.Size { w: 250.0, h: 250.0 }) { mut c, _ =>
+            blood_animate.base.disc(mut c, 125.0, 125.0, 118.0, t.ink_3)
+            blood_animate.base.disc(mut c, 125.0, 125.0, 100.0, ui.Color.mix_srgb(ui.Color.from_rgb(0x6F8FE6u32, 1.0), ui.Color.from_rgb(0x0E0D10u32, 1.0), 0.35))
+            blood_animate.base.disc(mut c, 125.0, 125.0, 42.0, ui.Color.from_rgb(0x1B2136u32, 1.0))
+            blood_animate.base.disc(mut c, 106.0, 104.0, 13.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.5))
+        }
+        v.canvas("s", ui.Size { w: 250.0, h: 250.0 }) { mut c, _ =>
+            let open = 66.0 * (1.0 - 0.94 * shut) + 3.0
+            for i in 0u64..8u64 {
+                let a = i.to_f32() / 8.0 * blood_animate.base.TAU + (1.0 - shut) * 0.5
+                let b = a + blood_animate.base.TAU / 8.0
+                let p = blood_animate.base.pt(125.0 + std.f32.cos(a) * open, 125.0 + std.f32.sin(a) * open)
+                let q = blood_animate.base.pt(125.0 + std.f32.cos(b) * open, 125.0 + std.f32.sin(b) * open)
+                let o = blood_animate.base.pt(125.0 + std.f32.cos(a) * 98.0, 125.0 + std.f32.sin(a) * 98.0)
+                let e = blood_animate.base.pt(125.0 + std.f32.cos(b) * 98.0, 125.0 + std.f32.sin(b) * 98.0)
+                blood_animate.base.quad(mut c, p, o, e, q, ui.Color.mix_srgb(ui.Color.from_rgb(0x3A363Fu32, 1.0), ui.Color.from_rgb(0x17151Au32, 1.0), (i % 2u64).to_f32() * 0.5))
+                c.line(p, o, blood_animate.base.pen(1.5, ui.Color.from_rgb(0x0E0D10u32, 1.0)))
+            }
+            blood_animate.base.ring(mut c, 125.0, 125.0, 109.0, 0.0, 1.0, 5.0, t.accent.with_alpha(0.3 + 0.7 * shut))
+        }
+        if shut > 0.75 { v.rect("f", ui.Box { w: .Fill, h: .Fill, style: v.style(blood_animate.base.fill(ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha((shut - 0.75) * 2.4), 999.0)) }) }
+    }
+}

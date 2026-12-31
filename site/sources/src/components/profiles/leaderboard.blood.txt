@@ -1,0 +1,27 @@
+// @title Leaderboard
+// @about Podium steps rise and scores count up.
+// @init on=true
+// @demo blood_animate.ui.leaderboard(mut v, "c", [("Noor", 268.0), ("Mina", 251.0), ("Rae", 238.0)], s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn leaderboard<Msg>(mut v: ui.View<Msg>, id: str, top: [(str, f32)], shown: bool, t: blood_animate.theme.Tokens, move replay: Msg) {
+    let grow = v.spring("${id}.g", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.row(id, ui.Box { w: .Hug, h: .Fixed { pt: 260.0 }, gap: 10.0, align: .End }) { mut v =>
+        v.on_click(move replay)
+        v.describe_click_label("Replay")
+        for n in [1u64, 0u64, 2u64] {
+            let (name, score) = top[n]
+            let u = blood_animate.base.ease((2u64 - n).to_f32() * 0.2, (2u64 - n).to_f32() * 0.2 + 0.55, grow)
+            let ink = [t.accent, t.ink_3, t.ink_3][n]
+            v.col_ix(n, ui.Box { w: .Fixed { pt: 98.0 }, gap: 8.0, align: .Center }) { mut v =>
+                v.col("w", ui.Box { w: .Hug, gap: 6.0, align: .Center, style: v.style(ui.Style { opacity: u, scale: 0.6 + 0.4 * u }) }) { mut v =>
+                    blood_animate.base.avatar(mut v, "a", ["NK", "MK", "RO"][n], 54.0, [t.warn, ui.Color.from_rgb(0xC9CCD3u32, 1.0), ui.Color.from_rgb(0xC98B5Bu32, 1.0)][n], ui.Color.from_rgb(0x1D1A18u32, 1.0))
+                    blood_animate.base.text(mut v, "n", name, 14.5, ui.FACE_SEMIBOLD, t.paper)
+                }
+                v.col("s", ui.Box { w: .Fill, h: .Fixed { pt: [150.0f32, 112.0, 82.0][n] * u + 1.0 }, align: .Center, style: v.style(ui.Style { bg: .Some(ink), radii: .Some(ui.CornerRadii.new(14.0, 14.0, 0.0, 0.0)), clip_children: true, pad: ui.Insets { left: 0.0, top: 12.0, right: 0.0, bottom: 0.0 } }) }) { mut v =>
+                    blood_animate.base.text(mut v, "p", "${(score * u).to_u32()}", 22.0, ui.FACE_BOLD, if n == 0u64 { t.accent_ink } else { t.paper })
+                }
+            }
+        }
+    }
+}

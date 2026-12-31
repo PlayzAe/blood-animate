@@ -1,0 +1,15 @@
+// @title Snake square
+// @about A segment chasing itself round a rounded square.
+// @live
+// @small
+// @demo blood_animate.ui.snake_square(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn snake_square<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 84.0, h: 84.0 }) { mut c, _ =>
+        let time: f32 = blood_animate.base.secs(c.t_ns)
+        blood_animate.base.beam(mut c, 84.0, 84.0, 20.0, 5.0, time * 0.55, 0.5, 7.0, t.accent)
+        blood_animate.base.beam(mut c, 84.0, 84.0, 20.0, 5.0, time * 0.55 + 0.5, 0.35, 7.0, t.paper_3)
+    }
+    v.describe_image("Snake square")
+}

@@ -1,0 +1,96 @@
+// @title Pen tool
+// @about A path you can really edit. Drag the squares to move points and the dots to bend it.
+// @live
+// @init path=[60.0, 210.0, 30.0, -110.0, 210.0, 90.0, 80.0, 10.0, 370.0, 200.0, 20.0, 90.0]
+// @demo blood_animate.ui.pen_tool(mut v, "c", s.path, s.held, t) { path, held => Msg.Path { path, held } }
+namespace blood_animate.ui
+
+/// Three points, each `x, y` and then where its handle sits relative to it. The other handle
+/// mirrors it, which keeps the curve smooth. `held` is the part being dragged, counted from 1.
+pub fn pen_tool<Msg>(mut v: ui.View<Msg>, id: str, path: [f32; 12], held: u32, t: blood_animate.theme.Tokens, edit: |[f32; 12], u32| -> Msg) {
+    let w: f32 = 430.0
+    let h: f32 = 290.0
+    v.stack(id, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.card(t, 20.0, 0.0) }) }) { mut v =>
+        v.on_drag(|ev: ui.DragEvent| -> Option<Msg> {
+            let x = ev.x - ev.rect.x
+            let y = ev.y - ev.rect.y
+            if ev.kind is .Start {
+                let best = 0u64
+                let near: f32 = 26.0
+                // Handles come first, so one lying over its point can still be picked up.
+                for n in [1u64, 2u64, 4u64, 5u64, 7u64, 8u64, 0u64, 3u64, 6u64] {
+                    let d = pen_spot(path, n).dist(blood_animate.base.pt(x, y))
+                    if d < near {
+                        near = d
+                        best = n + 1u64
+                    }
+                }
+                return .Some(edit(path, best.to_u32()))
+            }
+            if held == 0u32 { return .None }
+            if ev.kind != .Move { return .Some(edit(path, 0u32)) }
+            let n = held.to_u64() - 1u64
+            let p = n / 3u64 * 4u64
+            let next = path
+            let cx = std.num.max<f32>(12.0, std.num.min<f32>(w - 12.0, x))
+            let cy = std.num.max<f32>(12.0, std.num.min<f32>(h - 12.0, y))
+            if n % 3u64 == 0u64 {
+                next[p] = cx
+                next[p + 1u64] = cy
+            } else {
+                let side: f32 = if n % 3u64 == 1u64 { 1.0 } else { -1.0 }
+                next[p + 2u64] = (cx - path[p]) * side
+                next[p + 3u64] = (cy - path[p + 1u64]) * side
+            }
+            .Some(edit(next, held))
+        })
+        v.describe_label("Curve editor")
+        v.canvas("p", ui.Size { w: w, h: h }) { mut c, _ =>
+            let time = blood_animate.base.secs(c.t_ns)
+            for i in 0u64..21u64 { for j in 0u64..14u64 { if (i * 14u64 + j) % 2u64 == 0u64 { blood_animate.base.disc(mut c, 15.0 + i.to_f32() * 20.0, 15.0 + j.to_f32() * 20.0, 1.1, t.ink_3) } } }
+            for s in 0u64..2u64 {
+                let a = s * 3u64
+                c.cubic_bezier(pen_spot(path, a), pen_spot(path, a + 1u64), pen_spot(path, a + 5u64), pen_spot(path, a + 3u64), blood_animate.base.pen(9.0, t.accent.with_alpha(0.18)))
+                c.cubic_bezier(pen_spot(path, a), pen_spot(path, a + 1u64), pen_spot(path, a + 5u64), pen_spot(path, a + 3u64), blood_animate.base.pen(4.0, t.accent))
+                let k = time * 0.45 - std.f32.floor(time * 0.45)
+                if (time * 0.45).to_u64() % 2u64 == s {
+                    let u = 1.0 - k
+                    let q0 = pen_spot(path, a)
+                    let q1 = pen_spot(path, a + 1u64)
+                    let q2 = pen_spot(path, a + 5u64)
+                    let q3 = pen_spot(path, a + 3u64)
+                    let u2 = 3.0 * u * u * k
+                    let u3 = 3.0 * u * k * k
+                    blood_animate.base.disc(mut c, u * u * u * q0.x + u2 * q1.x + u3 * q2.x + k * k * k * q3.x, u * u * u * q0.y + u2 * q1.y + u3 * q2.y + k * k * k * q3.y, 5.0, t.paper)
+                }
+            }
+            for a in 0u64..3u64 {
+                let p = pen_spot(path, a * 3u64)
+                for side in 1u64..3u64 {
+                    // The two loose ends of the path have only one useful handle.
+                    if (a == 0u64 && side == 2u64) || (a == 2u64 && side == 1u64) { continue }
+                    let q = pen_spot(path, a * 3u64 + side)
+                    let on = held.to_u64() == a * 3u64 + side + 1u64
+                    c.line(p, q, blood_animate.base.pen(1.4, t.paper_3))
+                    blood_animate.base.disc(mut c, q.x, q.y, if on { 9.0 } else { 6.5 }, t.accent)
+                    blood_animate.base.disc(mut c, q.x, q.y, if on { 4.5 } else { 3.0 }, t.ink_1)
+                }
+                let on = held.to_u64() == a * 3u64 + 1u64
+                let r: f32 = if on { 8.0 } else { 6.0 }
+                c.line(blood_animate.base.pt(p.x - r, p.y), blood_animate.base.pt(p.x + r, p.y), ui.canvas.StrokeStyle { width: r * 2.0, ink: t.accent })
+                c.line(blood_animate.base.pt(p.x - r + 2.0, p.y), blood_animate.base.pt(p.x + r - 2.0, p.y), ui.canvas.StrokeStyle { width: r * 2.0 - 4.0, ink: t.ink_1 })
+            }
+        }
+        if held > 0u32 {
+            let p = pen_spot(path, held.to_u64() - 1u64)
+            blood_animate.base.place(mut v, "r", 14.0, 250.0) { mut v => blood_animate.base.pill(mut v, "p", "x ${p.x.to_i64()}  y ${p.y.to_i64()}", 12.0, t.ink_3, t.paper) }
+        }
+    }
+}
+
+/// Part `n` of the path: each point in turn, then its handle, then the mirrored handle.
+pub fn pen_spot(path: [f32; 12], n: u64) -> ui.canvas.Pt {
+    let p = n / 3u64 * 4u64
+    let side: f32 = match n % 3u64 { 1u64 => 1.0, 2u64 => -1.0, _ => 0.0 }
+    blood_animate.base.pt(path[p] + path[p + 2u64] * side, path[p + 1u64] + path[p + 3u64] * side)
+}

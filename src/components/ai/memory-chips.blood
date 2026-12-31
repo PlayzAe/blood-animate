@@ -1,0 +1,31 @@
+// @title Memory chips
+// @about Facts the assistant keeps, each easy to forget.
+// @demo blood_animate.ui.memory_chips(mut v, "c", ["Vegetarian", "Lives in Leeds", "Two cats", "Prefers trains"], s.i, t) { i => Msg.Pick { i: s.i | (1u32 << i) } }
+namespace blood_animate.ui
+
+/// `hidden` is a bit mask of the facts already removed.
+pub fn memory_chips<Msg>(mut v: ui.View<Msg>, id: str, facts: [str], hidden: u32, t: blood_animate.theme.Tokens, forget: |u32| -> Msg) {
+    v.col(id, ui.Box { w: .Hug, gap: 9.0 }) { mut v =>
+        for r in 0u64..2u64 {
+            v.row_ix(r, ui.Box { w: .Hug, gap: 0.0 }) { mut v =>
+                for i in r * 2u64..r * 2u64 + 2u64 {
+                    if i < facts.len() {
+                        let gone = (hidden >> i.to_u32()) & 1u32 == 1u32
+                        let k = v.spring("k${i}", if gone { 0.0 } else { 1.0 }, motion.SETTLE)
+                        if k > 0.02 {
+                            v.row_ix(i, ui.Box { w: .Hug, h: .Fixed { pt: 42.0 }, gap: 9.0, align: .Center, style: v.style(ui.Style { bg: .Some(t.ink_3), radius: 999.0, opacity: k, scale: k, pad: ui.Insets { left: 16.0, top: 0.0, right: 7.0, bottom: 0.0 } }) }) { mut v =>
+                                blood_animate.base.text(mut v, "l", facts[i], 14.0, ui.FACE_MEDIUM, t.paper)
+                                v.row("x", ui.Box { w: .Fixed { pt: 28.0 }, h: .Fixed { pt: 28.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(t.ink_1), hover_bg: .Some(t.bad), radius: 999.0 }) }) { mut v =>
+                                    v.on_click(forget(i.to_u32()))
+                                    v.describe_click_label("Forget ${facts[i]}")
+                                    blood_animate.base.icon(mut v, "i", "x", 13.0, t.paper)
+                                }
+                            }
+                            v.spacer("s${i}", .Fixed { pt: 9.0 }, .Fixed { pt: 1.0 })
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

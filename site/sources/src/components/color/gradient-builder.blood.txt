@@ -1,0 +1,30 @@
+// @title Gradient builder
+// @about Two stops you slide; the blend follows.
+// @init x=0.3
+// @demo blood_animate.ui.gradient_builder(mut v, "c", ui.Color.from_rgb(0xE5202Bu32, 1.0), ui.Color.from_rgb(0xF3AA36u32, 1.0), s.x, t) { x => Msg.Slide { x } }
+namespace blood_animate.ui
+
+pub fn gradient_builder<Msg>(mut v: ui.View<Msg>, id: str, from: ui.Color, to: ui.Color, mid: f32, t: blood_animate.theme.Tokens, drag: |f32| -> Msg) {
+    let k = v.spring("${id}.k", mid, motion.SWIFT)
+    v.col(id, ui.Box { w: .Fixed { pt: 320.0 }, gap: 14.0 }) { mut v =>
+        v.stack("p", ui.Box { w: .Fill, h: .Fixed { pt: 130.0 }, style: v.style(ui.Style { radius: 20.0, clip_children: true }) }) { mut v =>
+            v.canvas("g", ui.Size { w: 320.0, h: 130.0 }) { mut c, _ =>
+                for i in 0u64..32u64 {
+                    let u = i.to_f32() / 31.0
+                    let g = blood_animate.base.ease(k - 0.35, k + 0.35, u)
+                    blood_animate.base.rect(mut c, i.to_f32() * 10.0, 0.0, 10.6, 130.0, ui.Color.mix_srgb(from, to, g), ui.Color.mix_srgb(from, to, g))
+                }
+            }
+        }
+        v.stack("s", ui.Box { w: .Fill, h: .Fixed { pt: 40.0 } }) { mut v =>
+            blood_animate.base.slide(mut v, 14.0, drag)
+            v.describe_label("Balance")
+            v.canvas("t", ui.Size { w: 320.0, h: 40.0 }) { mut c, _ =>
+                blood_animate.base.bar(mut c, 4.0, 16.0, 312.0, 8.0, t.ink_3)
+                let x = 14.0 + 292.0 * k
+                blood_animate.base.disc(mut c, x, 20.0, 14.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                blood_animate.base.disc(mut c, x, 20.0, 9.0, ui.Color.mix_srgb(from, to, 0.5))
+            }
+        }
+    }
+}

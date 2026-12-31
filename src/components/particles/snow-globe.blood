@@ -1,0 +1,54 @@
+// @title Snow globe
+// @about Drag to shake it. The snow flies up and takes its time coming down.
+// @live
+// @demo blood_animate.ui.snow_globe(mut v, "c", s.view, t) { view => Msg.View { view } }
+namespace blood_animate.ui
+
+pub fn snow_globe<Msg>(mut v: ui.View<Msg>, id: str, view: blood_animate.base.View3, t: blood_animate.theme.Tokens, shake: |blood_animate.base.View3| -> Msg) {
+    // The slow spring trails the fast one while it is dragged. The gap is how shaken the globe is.
+    let fast = v.spring("${id}.f", view.yaw + view.pitch, motion.LEAD)
+    let slow = v.spring("${id}.s", view.yaw + view.pitch, motion.CAMERA)
+    let wild = ui.clamp01((fast - slow).abs() * 1.6)
+    let stir = v.spring("${id}.w", wild, motion.CAMERA)
+    v.stack(id, ui.Box { w: .Fixed { pt: 320.0 }, h: .Fixed { pt: 360.0 } }) { mut v =>
+        v.canvas("g", ui.Size { w: 320.0, h: 360.0 }) { mut c, _ =>
+            for i in 0u64..20u64 { let u = i.to_f32() / 20.0
+            blood_animate.base.disc(mut c, 160.0, 150.0, 138.0 - u * 26.0, ui.Color.mix_srgb(ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x0E1A38u32, 1.0), 0.75), ui.Color.from_rgb(0x35558Cu32, 1.0), u).with_alpha(0.4)) }
+            blood_animate.base.line(mut c, 66.0, 236.0, 254.0, 236.0, 38.0, ui.Color.from_rgb(0xF2F6FFu32, 1.0))
+            for i in 0u64..3u64 { let x = 108.0 + i.to_f32() * 52.0
+            let h = 66.0 + 26.0 * (i % 2u64).to_f32()
+            for k in 0u64..3u64 { let y = 222.0 - h * 0.28 * k.to_f32()
+            let w = 25.0 - k.to_f32() * 6.0
+            blood_animate.base.line(mut c, x - w, y, x, y - h * 0.4, 7.0, ui.Color.from_rgb(0x1F6B4Au32, 1.0))
+            blood_animate.base.line(mut c, x + w, y, x, y - h * 0.4, 7.0, ui.Color.from_rgb(0x185A3Du32, 1.0))
+            blood_animate.base.line(mut c, x - w * 0.7, y, x + w * 0.7, y, 8.0, ui.Color.from_rgb(0x1F6B4Au32, 1.0)) } }
+        }
+        v.canvas("snow", ui.Size { w: 320.0, h: 360.0 }) { mut c, _ =>
+            let time = blood_animate.base.secs(c.t_ns)
+            for i in 0u64..210u64 {
+                let r1 = blood_animate.base.hash(i.to_f32())
+                let r2 = blood_animate.base.hash(i.to_f32() * 3.7)
+                let fall = time * (0.05 + 0.05 * r1) + r2
+                let u = fall - std.f32.floor(fall)
+                let sx = (r1 - 0.5) * 1.8 + std.f32.sin(time * 0.8 + i.to_f32()) * 0.06
+                let sy = u * 1.7 - 0.95
+                let a = time * (3.0 + 3.0 * r2) + i.to_f32()
+                let wx = std.f32.cos(a) * (0.25 + 0.65 * r1)
+                let wy = std.f32.sin(a * 1.1) * (0.25 + 0.6 * r2)
+                let x = blood_animate.base.lerp(sx, wx, stir)
+                let y = blood_animate.base.lerp(sy, wy, stir)
+                if x * x + y * y < 0.9 { blood_animate.base.disc(mut c, 160.0 + x * 134.0, 150.0 + y * 134.0, 1.2 + 1.6 * r2, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.9)) }
+            }
+        }
+        v.canvas("glass", ui.Size { w: 320.0, h: 360.0 }) { mut c, _ =>
+            blood_animate.base.quad(mut c, blood_animate.base.pt(76.0, 270.0), blood_animate.base.pt(244.0, 270.0), blood_animate.base.pt(264.0, 326.0), blood_animate.base.pt(56.0, 326.0), ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x000000u32, 1.0), 0.25))
+            blood_animate.base.quad(mut c, blood_animate.base.pt(76.0, 270.0), blood_animate.base.pt(150.0, 270.0), blood_animate.base.pt(140.0, 326.0), blood_animate.base.pt(56.0, 326.0), ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.09))
+            blood_animate.base.ring(mut c, 160.0, 150.0, 138.0, 0.0, 1.0, 3.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.4))
+            blood_animate.base.ring(mut c, 160.0, 150.0, 122.0, 0.56, 0.7, 9.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.3))
+            blood_animate.base.disc(mut c, 76.0, 228.0, 4.5, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.3))
+            blood_animate.base.line(mut c, 64.0, 326.0, 256.0, 326.0, 16.0, ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x000000u32, 1.0), 0.4))
+        }
+        v.describe_image("A snow globe with three trees")
+    }
+    blood_animate.base.orbit(mut v, view, shake)
+}

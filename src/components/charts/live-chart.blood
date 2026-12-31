@@ -1,0 +1,27 @@
+// @title Streaming chart
+// @about New readings slide in from the right.
+// @live
+// @demo blood_animate.ui.live_chart(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn live_chart<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    let w: f32 = 360.0
+    v.canvas(id, ui.Size { w: 360.0, h: 170.0 }) { mut c, _ =>
+        let time: f32 = blood_animate.base.secs(c.t_ns)
+        for i in 0u64..5u64 { blood_animate.base.line(mut c, 0.0, 8.0 + i.to_f32() * 38.0, w, 8.0 + i.to_f32() * 38.0, 1.0, t.ink_3) }
+        let last = blood_animate.base.pt(0.0, 0.0)
+        let base = std.f32.floor(time * 14.0)
+        let off = time * 14.0 - base
+        for i in 0u64..92u64 {
+            let n = base + i.to_f32()
+            let y = 85.0 - std.f32.sin(n * 0.09) * 32.0 - std.f32.sin(n * 0.31 + 1.0) * 14.0 - (blood_animate.base.hash(n % 997.0) - 0.5) * 16.0
+            let p = blood_animate.base.pt((i.to_f32() - off) * 3.75, y)
+            if i > 0u64 { c.line(last, p, blood_animate.base.pen(3.0, t.accent.with_alpha(ui.clamp01(i.to_f32() / 26.0)))) }
+            last = p
+        }
+        let beat = blood_animate.base.phase(c.t_ns, 1.0)
+        blood_animate.base.disc(mut c, last.x, last.y, 5.0 + 11.0 * beat, t.accent.with_alpha(0.4 * (1.0 - beat)))
+        blood_animate.base.disc(mut c, last.x, last.y, 5.0, t.paper)
+    }
+    v.describe_image("Streaming chart")
+}

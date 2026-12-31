@@ -1,0 +1,29 @@
+// @title Conference pass
+// @about A lanyard badge that swings when you drag it.
+// @init x=0.6
+// @live
+// @demo blood_animate.ui.id_pass(mut v, "c", "Rae Okafor", "Speaker", s.x, t) { x => Msg.Slide { x } }
+namespace blood_animate.ui
+
+pub fn id_pass<Msg>(mut v: ui.View<Msg>, id: str, name: str, role: str, pull: f32, t: blood_animate.theme.Tokens, drag: |f32| -> Msg) {
+    let k = v.spring("${id}.k", (pull - 0.5) * 34.0, motion.DRIFT) + std.f32.sin(blood_animate.base.secs(v.now_ns) * 1.3) * 1.8
+    v.stack(id, ui.Box { w: .Fixed { pt: 280.0 }, h: .Fixed { pt: 310.0 } }) { mut v =>
+        v.on_drag { ev => .Some(drag(if ev.kind is .End { 0.5 } else { ui.clamp01((ev.x - ev.rect.x) / ev.rect.w) })) }
+        v.describe_label("Swing the badge")
+        v.col("swing", ui.Box { w: .Fill, h: .Fill, align: .Center, style: v.style(ui.Style { rotation: -k, anchor_y: 0.0 }) }) { mut v =>
+            v.canvas("l", ui.Size { w: 60.0, h: 76.0 }) { mut c, _ =>
+                blood_animate.base.line(mut c, 20.0, 0.0, 28.0, 66.0, 9.0, t.accent)
+                blood_animate.base.line(mut c, 40.0, 0.0, 32.0, 66.0, 9.0, ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x000000u32, 1.0), 0.25))
+                blood_animate.base.bar(mut c, 22.0, 60.0, 16.0, 16.0, t.paper_3)
+            }
+            v.col("c", ui.Box { w: .Fixed { pt: 180.0 }, h: .Fixed { pt: 216.0 }, align: .Center, gap: 8.0, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.from_rgb(0xF6F2EAu32, 1.0)), border: .Some(ui.Color.from_rgb(0xFFFFFFu32, 1.0)), ..blood_animate.base.card(t, 18.0, 0.0) }) }) { mut v =>
+                v.row("h", ui.Box { w: .Fill, h: .Fixed { pt: 42.0 }, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(t.accent, 0.0)) }) { mut v =>
+                    blood_animate.base.text(mut v, "e", "TIDELINE 26", 14.0, ui.FACE_BOLD, t.accent_ink)
+                }
+                blood_animate.base.avatar(mut v, "a", "RO", 70.0, ui.Color.from_rgb(0x1D1A18u32, 1.0), ui.Color.from_rgb(0xF6F2EAu32, 1.0))
+                blood_animate.base.text_mid(mut v, "n", name, 18.0, ui.FACE_BOLD, ui.Color.from_rgb(0x1D1A18u32, 1.0))
+                blood_animate.base.text_mid(mut v, "r", role, 14.0, ui.FACE_MEDIUM, ui.Color.from_rgb(0x6A625Cu32, 1.0))
+            }
+        }
+    }
+}

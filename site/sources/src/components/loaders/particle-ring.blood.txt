@@ -1,0 +1,19 @@
+// @title Particle ring
+// @about Dots breathing in and out as the ring turns.
+// @live
+// @small
+// @demo blood_animate.ui.particle_ring(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn particle_ring<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 110.0, h: 110.0 }) { mut c, _ =>
+        let time: f32 = blood_animate.base.secs(c.t_ns)
+        for i in 0u64..24u64 {
+            let a = i.to_f32() / 24.0 * blood_animate.base.TAU + time * 0.7
+            let k = 0.5 + 0.5 * std.f32.sin(time * 3.0 + i.to_f32() * blood_animate.base.TAU / 8.0)
+            let r = 32.0 + 12.0 * k
+            blood_animate.base.disc(mut c, 55.0 + std.f32.cos(a) * r, 55.0 + std.f32.sin(a) * r, 1.8 + 2.4 * k, ui.Color.mix_srgb(t.paper_2, t.accent, k))
+        }
+    }
+    v.describe_image("Particle ring")
+}

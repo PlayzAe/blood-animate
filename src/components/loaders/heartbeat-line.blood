@@ -1,0 +1,25 @@
+// @title Heartbeat line
+// @about A monitor trace with a glowing head.
+// @live
+// @demo blood_animate.ui.heartbeat_line(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn heartbeat_line<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    let w: f32 = 260.0
+    v.canvas(id, ui.Size { w: 260.0, h: 90.0 }) { mut c, _ =>
+        let head = blood_animate.base.phase(c.t_ns, 2.2) * 1.15
+        let px = 0.0
+        let py = 45.0
+        for i in 0u64..90u64 {
+            let u = (i + 1u64).to_f32() / 90.0
+            let x = u * w
+            let g = u * 2.0 - std.f32.floor(u * 2.0)
+            let y = 45.0 - 34.0 * std.f32.exp(-std.f32.pow((g - 0.46) * 34.0, 2.0)) + 18.0 * std.f32.exp(-std.f32.pow((g - 0.53) * 32.0, 2.0)) - 7.0 * std.f32.exp(-std.f32.pow((g - 0.72) * 16.0, 2.0))
+            let k = 1.0 - (head - u) * 1.5
+            if u <= head && k > 0.0 { blood_animate.base.line(mut c, px, py, x, y, 3.0, t.accent.with_alpha(k)) }
+            px = x
+            py = y
+        }
+    }
+    v.describe_image("Heartbeat line")
+}

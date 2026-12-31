@@ -1,0 +1,31 @@
+// @title Layered card
+// @about Mountains at different depths shift with the pointer.
+// @init px=0.6
+// @init py=0.4
+// @demo blood_animate.ui.parallax_card(mut v, "c", "Northwater", s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn parallax_card<Msg>(mut v: ui.View<Msg>, id: str, title: str, x: f32, y: f32, t: blood_animate.theme.Tokens, track: |f32, f32| -> Msg) {
+    let a = v.spring("${id}.a", x - 0.5, motion.DRIFT)
+    let b = v.spring("${id}.b", y - 0.5, motion.DRIFT)
+    v.stack(id, ui.Box { w: .Fixed { pt: 330.0 }, h: .Fixed { pt: 230.0 }, style: v.style(ui.Style { radius: 24.0, clip_children: true }) }) { mut v =>
+        v.canvas("s", ui.Size { w: 330.0, h: 230.0 }) { mut c, _ =>
+            blood_animate.base.rect(mut c, 0.0, 0.0, 330.0, 230.0, ui.Color.from_rgb(0xF08A5Du32, 1.0), ui.Color.from_rgb(0xFFD9A0u32, 1.0))
+            blood_animate.base.disc(mut c, 214.0 - a * 14.0, 82.0 - b * 10.0, 30.0, ui.Color.from_rgb(0xFFF3D6u32, 1.0))
+            for l in 0u64..4u64 {
+                let dx = -a * (18.0 + l.to_f32() * 34.0)
+                let dy = -b * (6.0 + l.to_f32() * 10.0)
+                let ink = ui.Color.mix_srgb(ui.Color.from_rgb(0xC2566Bu32, 1.0), ui.Color.from_rgb(0x1F1430u32, 1.0), l.to_f32() / 3.0)
+                for i in 0u64..6u64 {
+                    let cx = i.to_f32() * 84.0 - 40.0 + l.to_f32() * 31.0 + dx
+                    let top = 128.0 + l.to_f32() * 23.0 - 44.0 * blood_animate.base.hash(i.to_f32() + l.to_f32() * 11.0) + dy
+                    c.tri_solid(blood_animate.base.pt(cx - 78.0, 240.0), blood_animate.base.pt(cx, top), blood_animate.base.pt(cx + 78.0, 240.0), ink, 0u32)
+                }
+            }
+        }
+        v.col("t", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.all(22.0) }) { mut v =>
+            blood_animate.base.text(mut v, "t", title, 28.0, ui.FACE_BOLD, ui.Color.from_rgb(0x2A1220u32, 1.0))
+        }
+    }
+    blood_animate.base.follow(mut v, 330.0, 230.0, track)
+}

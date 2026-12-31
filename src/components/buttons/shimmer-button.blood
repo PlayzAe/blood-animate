@@ -1,0 +1,28 @@
+// @title Shimmer button
+// @about A band of light sweeps across a dark pill every few seconds.
+// @live
+// @demo blood_animate.ui.shimmer_button(mut v, "go", "Upgrade plan", t, .Toggle)
+namespace blood_animate.ui
+
+pub fn shimmer_button<Msg>(mut v: ui.View<Msg>, id: str, label: str, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let w: f32 = 184.0
+    let h: f32 = 52.0
+    let shell = v.style(ui.Style { bg: .Some(t.ink_2), hover_bg: .Some(t.ink_3), border: .Some(t.line_2), border_w: 1.0, radius: 999.0, clip_children: true, shadow_blur: 24.0, shadow_dy: 8.0, shadow_alpha: 0.3 })
+    v.stack(id, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: shell }) { mut v =>
+        v.on_click(move msg)
+        v.describe_click_label(label)
+        v.canvas("light", ui.Size { w, h }) { mut c, _ =>
+            let x = -90.0 + 380.0 * blood_animate.base.phase(c.t_ns, 2.6)
+            let hot = t.accent.with_alpha(0.75)
+            let off = t.accent.with_alpha(0.0)
+            c.tri(blood_animate.base.pt(x, h), blood_animate.base.pt(x + 24.0, 0.0), blood_animate.base.pt(x + 60.0, 0.0), off, off, hot, 0u32)
+            c.tri(blood_animate.base.pt(x, h), blood_animate.base.pt(x + 60.0, 0.0), blood_animate.base.pt(x + 36.0, h), off, hot, hot, 0u32)
+            c.tri(blood_animate.base.pt(x + 36.0, h), blood_animate.base.pt(x + 60.0, 0.0), blood_animate.base.pt(x + 96.0, 0.0), hot, hot, off, 0u32)
+            c.tri(blood_animate.base.pt(x + 36.0, h), blood_animate.base.pt(x + 96.0, 0.0), blood_animate.base.pt(x + 72.0, h), hot, off, off, 0u32)
+        }
+        v.row("in", ui.Box { w: .Fill, h: .Fill, gap: 8.0, align: .Center, justify: .Center }) { mut v =>
+            blood_animate.base.icon(mut v, "i", "sparkle", 17.0, t.paper)
+            blood_animate.base.text(mut v, "l", label, 15.0, ui.FACE_SEMIBOLD, t.paper)
+        }
+    }
+}

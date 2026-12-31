@@ -1,0 +1,26 @@
+// @title Population pyramid
+// @about Two groups back to back by age.
+// @init on=true
+// @demo blood_animate.ui.population_pyramid(mut v, "c", [(30.0, 28.0), (44.0, 41.0), (62.0, 60.0), (80.0, 74.0), (92.0, 90.0), (84.0, 88.0), (70.0, 72.0), (58.0, 56.0)], s.on, t, .Toggle)
+namespace blood_animate.ui
+
+/// Draws itself in when `shown` turns true. `replay` is sent when it is pressed.
+pub fn population_pyramid<Msg>(mut v: ui.View<Msg>, id: str, rows: [(f32, f32)], shown: bool, t: blood_animate.theme.Tokens, move replay: Msg) {
+    let grow = v.spring("${id}.grow", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.stack(id, ui.Box { w: .Fixed { pt: 350.0 }, h: .Fixed { pt: 210.0 } }) { mut v =>
+        v.on_click(move replay)
+        v.describe_click_label("Replay")
+        v.canvas("art", ui.Size { w: 350.0, h: 210.0 }) { mut c, _ =>
+            for i in 0u64..rows.len() {
+                let (a0, b0) = rows[i]
+                let u = blood_animate.base.stagger(grow, i, rows.len())
+                let a = a0 * u
+                let b = b0 * u
+                let y = i.to_f32() * 26.0 + 2.0
+                blood_animate.base.bar(mut c, 171.0 - a * 1.7, y, a * 1.7, 20.0, t.accent)
+                blood_animate.base.bar(mut c, 179.0, y, b * 1.7, 20.0, t.warn)
+            }
+        }
+        v.describe_image("Population pyramid")
+    }
+}

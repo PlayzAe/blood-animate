@@ -1,0 +1,38 @@
+// @title Agent to-do list
+// @about The agent works down its own list, striking lines through as it goes. Press a line to tick it yourself.
+// @live
+// @demo blood_animate.ui.agent_todo(mut v, "c", ["Find every caller", "Change the signature", "Fix the tests", "Write the note"], s.i, s.since, t, { i => Msg.Flip { i } })
+namespace blood_animate.ui
+
+pub fn agent_todo<Msg>(mut v: ui.View<Msg>, id: str, jobs: [str], ticked: u32, since: u64, t: blood_animate.theme.Tokens, tick: |u32| -> Msg) {
+    let at = blood_animate.base.clock(v.now_ns, since, 10.0) / 1.8
+    let count = 0u64
+    for i in 0u64..jobs.len { if at > i.to_f32() + 1.0 || (ticked >> i.to_u32()) & 1u32 == 1u32 { count += 1u64 } }
+    v.col(id, ui.Box { w: .Fixed { pt: 370.0 }, gap: 4.0, style: v.style(blood_animate.base.card(t, 22.0, 14.0)) }) { mut v =>
+        v.row("h", ui.Box { w: .Fill, h: .Fixed { pt: 38.0 }, align: .Center, justify: .SpaceBetween, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
+            blood_animate.base.text(mut v, "t", "To do", 16.0, ui.FACE_SEMIBOLD, t.paper)
+            blood_animate.base.text(mut v, "n", "${count} of ${jobs.len}", 13.5, ui.FACE_MEDIUM, t.paper_3)
+        }
+        for i in 0u64..jobs.len {
+            let done = at > i.to_f32() + 1.0 || (ticked >> i.to_u32()) & 1u32 == 1u32
+            let now = !done && at > i.to_f32()
+            let k = v.spring("k${i}", if done { 1.0 } else { 0.0 }, motion.SETTLE)
+            v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 46.0 }, gap: 12.0, align: .Center, style: v.style(ui.Style { bg: .Some(if now { t.ink_2 } else { ui.Color.clear() }), hover_bg: .Some(t.ink_2), radius: 13.0, pad: ui.Insets.xy(9.0, 0.0) }) }) { mut v =>
+                v.on_click(tick(i.to_u32()))
+                v.describe_click_label(jobs[i])
+                v.canvas("c", ui.Size { w: 24.0, h: 24.0 }) { mut c, _ =>
+                    if k > 0.02 { blood_animate.base.disc(mut c, 12.0, 12.0, 11.0 * k, t.good) }
+                    if k < 0.9 { let a = blood_animate.base.phase(c.t_ns, 1.1)
+                    if now { blood_animate.base.ring(mut c, 12.0, 12.0, 9.5, a, a + 0.65, 2.4, t.accent) } else { blood_animate.base.ring(mut c, 12.0, 12.0, 9.5, 0.0, 1.0, 2.0, t.ink_3) } }
+                    if k > 0.5 { blood_animate.base.line(mut c, 7.0, 12.5, 10.5, 16.0, 2.2, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                    blood_animate.base.line(mut c, 10.5, 16.0, 17.0, 8.5, 2.2, ui.Color.from_rgb(0xFFFFFFu32, 1.0)) }
+                }
+                let w = blood_animate.base.text_width(mut v, jobs[i], ui.Font.sized(15.5, ui.FACE_MEDIUM))
+                v.stack("t", ui.Box { w: .Fixed { pt: w + 6.0 }, h: .Fixed { pt: 24.0 } }) { mut v =>
+                    blood_animate.base.text(mut v, "l", jobs[i], 15.5, ui.FACE_MEDIUM, ui.Color.mix_srgb(t.paper, t.paper_3, k))
+                    blood_animate.base.place(mut v, "s", 0.0, 11.0) { mut v => blood_animate.base.block(mut v, "b", (w + 4.0) * k, 2.0, t.paper_3, 1.0) }
+                }
+            }
+        }
+    }
+}

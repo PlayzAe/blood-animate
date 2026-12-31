@@ -1,0 +1,60 @@
+// @title Pendant lamp
+// @about Pull the lamp about and let go. It swings, and the light on the wall swings with it. Click to switch it.
+// @live
+// @wide
+// @demo blood_animate.ui.pendant_lamp(mut v, "c", "Reading room", s.px, !s.on, t, .Toggle) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn pendant_lamp<Msg>(mut v: ui.View<Msg>, id: str, title: str, px: f32, on: bool, t: blood_animate.theme.Tokens, move toggle: Msg, point: |f32, f32| -> Msg) {
+    let a = v.spring("${id}.a", (px - 0.5) * 1.1, motion.Token { enter: motion.Spring { duration: 1.5, bounce: 0.72 }, exit: motion.Spring { duration: 1.5, bounce: 0.72 } })
+    let k = v.spring("${id}.k", if on { 1.0 } else { 0.0 }, motion.LEAD)
+    let lx = 300.0 + std.f32.sin(a) * 118.0
+    let ly = std.f32.cos(a) * 118.0
+    v.stack(id, ui.Box { w: .Fixed { pt: 600.0 }, h: .Fixed { pt: 360.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.from_rgb(0x0D0B0Cu32, 1.0)), radius: 28.0 }) }) { mut v =>
+        v.on_click(move toggle)
+        v.describe_click_label("Switch the lamp")
+        v.canvas("light", ui.Size { w: 600.0, h: 360.0 }) { mut c, _ =>
+            let dx = std.f32.sin(a)
+            let dy = std.f32.cos(a)
+            for i in 0u64..26u64 {
+                let w = 0.12 + i.to_f32() * 0.024
+                let far: f32 = 420.0
+                let l = blood_animate.base.pt(lx + (dx * std.f32.cos(w) - dy * std.f32.sin(w)) * far, ly + (dy * std.f32.cos(w) + dx * std.f32.sin(w)) * far)
+                let r = blood_animate.base.pt(lx + (dx * std.f32.cos(w) + dy * std.f32.sin(w)) * far, ly + (dy * std.f32.cos(w) - dx * std.f32.sin(w)) * far)
+                c.tri(blood_animate.base.pt(lx, ly), l, r, ui.Color.from_rgb(0xFFE2A8u32, 1.0).with_alpha(0.05 * k), ui.Color.from_rgb(0xFFC670u32, 1.0).with_alpha(0.012 * k), ui.Color.from_rgb(0xFFC670u32, 1.0).with_alpha(0.012 * k), 0u32)
+            }
+            for i in 0u64..14u64 { blood_animate.base.disc(mut c, lx, ly + 10.0, 8.0 + i.to_f32() * 6.0, ui.Color.from_rgb(0xFFE8BEu32, 1.0).with_alpha(0.035 * k)) }
+        }
+        v.stack("words", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+        let font = ui.Font.sized(54.0, ui.FACE_BOLD)
+        let wide = blood_animate.base.text_width(mut v, title, font)
+        let left = 300.0 - wide * 0.5
+        let upto = 0u64
+        for ch in blood_animate.base.letters(title) {
+            let at = left + blood_animate.base.text_width(mut v, title[0u64..upto], font)
+            let w = blood_animate.base.text_width(mut v, ch, font)
+            upto += ch.len()
+            let mid = at + w * 0.5
+            // Angle between the letter and where the lamp points.
+            let hit = lx + std.f32.sin(a) / std.f32.cos(a) * (268.0 - ly)
+            let near = ui.clamp01(1.35 - (mid - hit).abs() / 130.0)
+            let _ = v.paint_text(ch, ui.PaintText { at: ui.Rect { x: at, y: 234.0, w: w + 9.0, h: 74.0 }, color: ui.Color.mix_srgb(ui.Color.from_rgb(0x1C191Au32, 1.0), ui.Color.from_rgb(0xFFF1D6u32, 1.0), near * k), font })
+        }
+        }
+        v.canvas("lamp", ui.Size { w: 600.0, h: 360.0 }) { mut c, _ =>
+            blood_animate.base.line(mut c, 300.0, 0.0, lx, ly - 16.0, 2.0, ui.Color.from_rgb(0x5B5557u32, 1.0))
+            let ux = std.f32.sin(a)
+            let uy = std.f32.cos(a)
+            blood_animate.base.quad(mut c, rod(lx, ly, a, -22.0, -9.0), rod(lx, ly, a, -22.0, 9.0), rod(lx, ly, a, 10.0, 40.0), rod(lx, ly, a, 10.0, -40.0), t.accent)
+            blood_animate.base.quad(mut c, rod(lx, ly, a, -22.0, -9.0), rod(lx, ly, a, -22.0, 1.0), rod(lx, ly, a, 10.0, 6.0), rod(lx, ly, a, 10.0, -40.0), ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.13))
+            let q = rod(lx, ly, a, 11.0, 0.0)
+            blood_animate.base.disc(mut c, q.x, q.y, 10.0, ui.Color.mix_srgb(ui.Color.from_rgb(0x4A4445u32, 1.0), ui.Color.from_rgb(0xFFF6DEu32, 1.0), k))
+        }
+    }
+    blood_animate.base.follow(mut v, 600.0, 360.0, point)
+}
+
+/// A point on the lamp, `along` its cord and `side` to the right of it, when it hangs at angle `a`.
+priv fn rod(x: f32, y: f32, a: f32, along: f32, side: f32) -> ui.canvas.Pt {
+    blood_animate.base.pt(x + std.f32.sin(a) * along + std.f32.cos(a) * side, y + std.f32.cos(a) * along - std.f32.sin(a) * side)
+}

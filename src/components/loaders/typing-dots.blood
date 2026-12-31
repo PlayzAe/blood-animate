@@ -1,0 +1,19 @@
+// @title Typing dots
+// @about A chat bubble with someone on the other end.
+// @live
+// @small
+// @demo blood_animate.ui.typing_dots(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn typing_dots<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 96.0, h: 56.0 }) { mut c, _ =>
+        let time: f32 = blood_animate.base.secs(c.t_ns)
+        blood_animate.base.bar(mut c, 0.0, 2.0, 96.0, 44.0, t.ink_3)
+        c.tri_solid(blood_animate.base.pt(10.0, 36.0), blood_animate.base.pt(28.0, 44.0), blood_animate.base.pt(4.0, 54.0), t.ink_3, 0u32)
+        for i in 0u64..3u64 {
+            let k = ui.clamp01(std.f32.sin(time * 5.0 - i.to_f32() * 0.8))
+            blood_animate.base.disc(mut c, 30.0 + i.to_f32() * 18.0, 25.0 - 7.0 * k, 5.0, ui.Color.mix_srgb(t.paper_2, t.accent, k))
+        }
+    }
+    v.describe_image("Typing dots")
+}

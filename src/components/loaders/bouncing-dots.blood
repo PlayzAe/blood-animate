@@ -1,0 +1,21 @@
+// @title Bouncing dots
+// @about Three dots that squash as they land.
+// @live
+// @small
+// @demo blood_animate.ui.bouncing_dots(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn bouncing_dots<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 110.0, h: 70.0 }) { mut c, _ =>
+        let time: f32 = blood_animate.base.secs(c.t_ns)
+        for i in 0u64..3u64 {
+            let k = std.f32.sin(time * 5.0 - i.to_f32() * 0.7).abs()
+            let y = 54.0 - 34.0 * k
+            let s = 1.0 - ui.clamp01(1.0 - k * 5.0) * 0.4
+            let x = 25.0 + i.to_f32() * 30.0
+            let ink = if i == 1u64 { t.accent } else { t.paper }
+            blood_animate.base.line(mut c, x - 9.0 * (1.0 - s), y + 6.0 * (1.0 - s), x + 9.0 * (1.0 - s), y + 6.0 * (1.0 - s), 18.0 * s, ink)
+        }
+    }
+    v.describe_image("Bouncing dots")
+}

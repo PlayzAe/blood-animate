@@ -1,0 +1,38 @@
+// @title Like button
+// @about The heart pops and throws off a ring of sparks.
+// @init on=true; n=128
+// @demo blood_animate.ui.like_button(mut v, "like", s.on, s.n, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn like_button<Msg>(mut v: ui.View<Msg>, id: str, liked: bool, count: i64, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let k = v.spring("${id}.k", if liked { 1.0 } else { 0.0 }, motion.DRIFT)
+    let pop = v.spring("${id}.pop", if liked { 1.0 } else { 0.0 }, motion.MORPH)
+    let style = v.style(ui.Style { bg: .Some(t.ink_2), hover_bg: .Some(t.ink_3), border: .Some(t.line), border_w: 1.0, radius: 999.0, pad: ui.Insets { left: 6.0, top: 0.0, right: 20.0, bottom: 0.0 } })
+    v.row(id, ui.Box { w: .Hug, h: .Fixed { pt: 56.0 }, gap: 2.0, align: .Center, style }) { mut v =>
+        v.on_click(move msg)
+        v.describe_click_label("Like")
+        v.canvas("heart", ui.Size { w: 52.0, h: 52.0 }) { mut c, _ =>
+            if liked && k < 0.99 {
+                for i in 0u64..10u64 {
+                    let a = i.to_f32() / 10.0 * blood_animate.base.TAU
+                    let r = 11.0 + 13.0 * k
+                    blood_animate.base.disc(mut c, 26.0 + std.f32.cos(a) * r, 26.0 + std.f32.sin(a) * r, 2.2 * (1.0 - k), if i % 2u64 == 0u64 { t.accent } else { t.warn })
+                }
+            }
+            let size = 24.0 * (0.8 + 0.2 * pop)
+            let o = 26.0 - size * 0.5
+            // Stroking the outline at growing widths fills the heart without a path fill.
+            if pop > 0.02 {
+                let g = size / 24.0
+                c.set_alpha(ui.clamp01(pop))
+                blood_animate.base.disc(mut c, o + 7.6 * g, o + 9.4 * g, 4.6 * g, t.accent)
+                blood_animate.base.disc(mut c, o + 16.4 * g, o + 9.4 * g, 4.6 * g, t.accent)
+                c.tri_solid(blood_animate.base.pt(o + 3.8 * g, o + 11.6 * g), blood_animate.base.pt(o + 20.2 * g, o + 11.6 * g), blood_animate.base.pt(o + 12.0 * g, o + 20.0 * g), t.accent, 0u32)
+                blood_animate.base.rect(mut c, o + 7.0 * g, o + 8.4 * g, 10.0 * g, 5.0 * g, t.accent, t.accent)
+                c.set_alpha(1.0)
+            }
+            blood_animate.base.paint_icon(mut c, "heart", o, o, size, if liked { t.accent } else { t.paper_2 })
+        }
+        blood_animate.base.text(mut v, "n", "${count}", 16.0, ui.FACE_SEMIBOLD, t.paper)
+    }
+}

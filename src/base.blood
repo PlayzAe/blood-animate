@@ -1,0 +1,802 @@
+// Shared drawing and layout helpers. Every component depends on this file and theme.blood.
+namespace blood_animate.base
+
+pub const PI: f32 = 3.1415927
+pub const TAU: f32 = 6.2831855
+
+/// Single-style text. `face` is one of `ui.FACE_*`.
+pub fn text<Msg>(mut v: ui.View<Msg>, id: str, s: str, size: f32, face: u8, color: ui.Color) {
+    v.text(id, s, v.style(ui.Style { color: .Some(color), font: ui.Font.sized(size, face) }))
+}
+
+/// Text centred inside the width it is given.
+pub fn text_mid<Msg>(mut v: ui.View<Msg>, id: str, s: str, size: f32, face: u8, color: ui.Color) {
+    v.text_box(id, s, .Fill, .Hug, v.style(ui.Style { color: .Some(color), font: ui.Font.aligned(size, face, .Center) }))
+}
+
+/// Raised panel: fill, hairline border and a soft shadow.
+pub fn card(t: blood_animate.theme.Tokens, radius: f32, pad: f32) -> ui.Style {
+    ui.Style {
+        bg: .Some(t.ink_1)
+        border: .Some(t.line)
+        border_w: 1.0
+        radius
+        pad: ui.Insets.all(pad)
+        shadow_blur: 24.0
+        shadow_dy: 10.0
+        shadow_alpha: 0.22
+    }
+}
+
+/// Flat filled shape with no border.
+pub fn fill(bg: ui.Color, radius: f32) -> ui.Style { ui.Style { bg: .Some(bg), radius } }
+
+/// An empty filled box of a fixed size.
+pub fn block<Msg>(mut v: ui.View<Msg>, id: str, w: f32, h: f32, bg: ui.Color, radius: f32) {
+    v.rect(id, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: h }, style: v.style(fill(bg, radius)) })
+}
+
+/// Seconds since the surface opened, wrapped so `f32` keeps its precision.
+pub fn secs(t_ns: u64) -> f32 { (t_ns / 1000000u64 % 3600000u64).to_f32() / 1000.0 }
+
+/// 0..1 sawtooth with the given period in seconds.
+pub fn phase(t_ns: u64, period: f32) -> f32 {
+    let x = secs(t_ns) / period
+    x - std.f32.floor(x)
+}
+
+pub fn lerp(a: f32, b: f32, k: f32) -> f32 { a + (b - a) * k }
+
+pub fn pt(x: f32, y: f32) -> ui.canvas.Pt { ui.canvas.Pt { x, y } }
+
+pub fn pen(width: f32, ink: ui.Color) -> ui.canvas.StrokeStyle {
+    ui.canvas.StrokeStyle { width, ink, caps: ui.CAP_ROUND }
+}
+
+pub fn line(mut c: ui.canvas.Ctx, x0: f32, y0: f32, x1: f32, y1: f32, width: f32, ink: ui.Color) {
+    c.line(pt(x0, y0), pt(x1, y1), pen(width, ink))
+}
+
+/// A ring segment. Angles are fractions of a turn, starting at twelve o'clock.
+pub fn ring(mut c: ui.canvas.Ctx, x: f32, y: f32, r: f32, from: f32, to: f32, width: f32, ink: ui.Color) {
+    if to <= from { return }
+    c.arc(pt(x, y), r, from * TAU - PI * 0.5, to * TAU - PI * 0.5, pen(width, ink))
+}
+
+/// A filled disc.
+pub fn disc(mut c: ui.canvas.Ctx, x: f32, y: f32, r: f32, ink: ui.Color) {
+    c.arc(pt(x, y), r * 0.5, 0.0, TAU, ui.canvas.StrokeStyle { width: r, ink })
+}
+
+/// A filled rectangle, top colour to bottom colour.
+pub fn rect(mut c: ui.canvas.Ctx, x: f32, y: f32, w: f32, h: f32, top: ui.Color, bottom: ui.Color) {
+    c.tri(pt(x, y), pt(x + w, y), pt(x + w, y + h), top, top, bottom, 0u32)
+    c.tri(pt(x, y), pt(x + w, y + h), pt(x, y + h), top, bottom, bottom, 0u32)
+}
+
+/// Repeatable noise in 0..1 for layout jitter. Not for security.
+pub fn hash(n: f32) -> f32 {
+    let x = std.f32.sin(n * 12.9898 + 4.1414) * 43758.547
+    x - std.f32.floor(x)
+}
+
+/// Turns a drag anywhere on the last node into a 0..1 position across its width.
+pub fn slide<Msg>(mut v: ui.View<Msg>, inset: f32, send: |f32| -> Msg) {
+    v.on_drag(|ev: ui.DragEvent| -> Option<Msg> {
+        if ev.kind is .Cancel { return .None }
+        let span = ev.rect.w - inset * 2.0
+        if span <= 0.0 { return .None }
+        .Some(send(ui.clamp01((ev.x - ev.rect.x - inset) / span)))
+    })
+}
+
+/// True while the pointer is over the node `id` declared in this scope.
+pub fn hovering<Msg>(mut v: ui.View<Msg>, id: str) -> bool {
+    let key = v.scope_id().child(id)
+    v.hover_within(key)
+}
+
+/// Line icon on a 24-unit grid, drawn with strokes so it needs no icon font.
+/// Names are the arms of `icon_path`; an unknown name draws an empty box.
+pub fn icon<Msg>(mut v: ui.View<Msg>, id: str, name: str, size: f32, ink: ui.Color) {
+    v.canvas_static(id, ui.Size { w: size, h: size }, |mut c| { paint_icon(mut c, name, 0.0, 0.0, size, ink) })
+    v.decorative()
+}
+
+/// Icon data: `M x y` move, `L x y` line, `Q cx cy x y` curve, `O x y r` circle.
+pub fn icon_path(name: str) -> str {
+    match name {
+        "layers" => "M12 3L21 8L12 13L3 8L12 3M3 12L12 17L21 12M3 16L12 21L21 16"
+        "check" => "M5 12.5L10 17.5L19 7"
+        "x" => "M6 6L18 18M18 6L6 18"
+        "plus" => "M12 5L12 19M5 12L19 12"
+        "minus" => "M5 12L19 12"
+        "arrow-right" => "M5 12L19 12M13 6L19 12L13 18"
+        "arrow-left" => "M19 12L5 12M11 6L5 12L11 18"
+        "arrow-up" => "M12 19L12 5M6 11L12 5L18 11"
+        "arrow-down" => "M12 5L12 19M6 13L12 19L18 13"
+        "chevron-right" => "M9 6L15 12L9 18"
+        "chevron-left" => "M15 6L9 12L15 18"
+        "chevron-down" => "M6 9L12 15L18 9"
+        "chevron-up" => "M6 15L12 9L18 15"
+        "search" => "O11 11 7M16 16L21 21"
+        "home" => "M3 11L12 4L21 11M6 9L6 20L18 20L18 9M10 20L10 14L14 14L14 20"
+        "user" => "O12 8 4M4 21Q4 14 12 14Q20 14 20 21"
+        "users" => "O9 8 3.5M2 20Q2 14 9 14Q16 14 16 20M16 5Q19 6 18.5 9Q18 11 16 11.5M18.5 15Q22 16 22 20"
+        "settings" => "M4 7L20 7M4 17L20 17O9 7 2.6O15 17 2.6"
+        "bell" => "M6 16Q6.5 14 6.5 10Q6.5 4.5 12 4.5Q17.5 4.5 17.5 10Q17.5 14 18 16L6 16M10 19.5Q12 21.5 14 19.5"
+        "mail" => "M3 6L21 6L21 18L3 18L3 6L12 13L21 6"
+        "heart" => "M12 20Q3 14 3 9Q3 5 7 5Q10 5 12 8Q14 5 17 5Q21 5 21 9Q21 14 12 20"
+        "star" => "M12 3.5L14.6 9.2L20.8 9.8L16.1 14L17.5 20.2L12 17L6.5 20.2L7.9 14L3.2 9.8L9.4 9.2L12 3.5"
+        "copy" => "M9 9L20 9L20 20L9 20L9 9M5 15L4 15L4 4L15 4L15 5"
+        "download" => "M12 4L12 15M7 10L12 15L17 10M4 20L20 20"
+        "upload" => "M12 16L12 4M7 9L12 4L17 9M4 20L20 20"
+        "share" => "O18 5 2.6O6 12 2.6O18 19 2.6M8.4 10.8L15.6 6.4M8.4 13.2L15.6 17.6"
+        "trash" => "M4 7L20 7M9 7L9 4L15 4L15 7M6 7L7 20L17 20L18 7M10 11L10 16M14 11L14 16"
+        "edit" => "M4 20L5 15.5L16 4.5L19.5 8L8.5 19L4 20M13.5 7L17 10.5"
+        "file" => "M6 3L14 3L19 8L19 21L6 21L6 3M14 3L14 8L19 8"
+        "folder" => "M3 6L9 6L11 8.5L21 8.5L21 19L3 19L3 6"
+        "image" => "M4 4L20 4L20 20L4 20L4 4M4 16L9 11L14 16L17 13L20 16O15.5 8.5 1.4"
+        "calendar" => "M4 6L20 6L20 20L4 20L4 6M4 10.5L20 10.5M8 3.5L8 7M16 3.5L16 7"
+        "clock" => "O12 12 9M12 7L12 12L15.5 14"
+        "sun" => "O12 12 4M12 2.5L12 4.5M12 19.5L12 21.5M2.5 12L4.5 12M19.5 12L21.5 12M5.3 5.3L6.7 6.7M17.3 17.3L18.7 18.7M18.7 5.3L17.3 6.7M6.7 17.3L5.3 18.7"
+        "moon" => "M20 14Q15 16 11.5 12.5Q8 9 10 4Q3.5 6 4 12.5Q5 20 12 20.3Q18 20.3 20 14"
+        "eye" => "M2.5 12Q7 5.5 12 5.5Q17 5.5 21.5 12Q17 18.5 12 18.5Q7 18.5 2.5 12O12 12 2.8"
+        "lock" => "M5 11L19 11L19 20L5 20L5 11M8 11L8 8Q8 4 12 4Q16 4 16 8L16 11"
+        "play" => "M8 5L19 12L8 19L8 5"
+        "pause" => "M8.5 5L8.5 19M15.5 5L15.5 19"
+        "mic" => "M9 7Q9 3.5 12 3.5Q15 3.5 15 7L15 11Q15 14.5 12 14.5Q9 14.5 9 11L9 7M5.5 11Q5.5 18 12 18Q18.5 18 18.5 11M12 18L12 21.5"
+        "send" => "M12 19L12 5M6 11L12 5L18 11"
+        "bolt" => "M13 3L5 14L11.5 14L10.5 21L19 10L12.5 10L13 3"
+        "sparkle" => "M12 3Q12.5 11.5 21 12Q12.5 12.5 12 21Q11.5 12.5 3 12Q11.5 11.5 12 3"
+        "grid" => "M4 4L10 4L10 10L4 10L4 4M14 4L20 4L20 10L14 10L14 4M4 14L10 14L10 20L4 20L4 14M14 14L20 14L20 20L14 20L14 14"
+        "list" => "M9 6L20 6M9 12L20 12M9 18L20 18M4.5 6L4.6 6M4.5 12L4.6 12M4.5 18L4.6 18"
+        "menu" => "M4 7L20 7M4 12L20 12M4 17L20 17"
+        "more" => "O5.5 12 0.6O12 12 0.6O18.5 12 0.6"
+        "filter" => "M4 6L20 6M7.5 12L16.5 12M10.5 18L13.5 18"
+        "link" => "M10 14L14 10M8.5 11.5L6 14Q3.5 17 6 18.8Q8 20.5 10.5 18L12.5 15.5M15.5 12.5L18 10Q20.5 7 18 5.2Q16 3.5 13.5 6L11.5 8.5"
+        "globe" => "O12 12 9M3 12L21 12M12 3Q6.5 8 6.5 12Q6.5 16 12 21M12 3Q17.5 8 17.5 12Q17.5 16 12 21"
+        "warning" => "M12 4L21.5 20L2.5 20L12 4M12 10L12 14.5M12 17.3L12 17.4"
+        "info" => "O12 12 9M12 11L12 16.5M12 7.8L12 7.9"
+        "code" => "M8 7L3 12L8 17M16 7L21 12L16 17"
+        "terminal" => "M4 7L9 12L4 17M12 18L20 18"
+        "chart" => "M4 4L4 20L20 20M8 16L8 12M12.5 16L12.5 7M17 16L17 10"
+        "cart" => "M3 4L6 4L8 15L18.5 15L20.5 7L6.6 7O9.5 19.3 1.3O17 19.3 1.3"
+        "card" => "M3 6L21 6L21 18L3 18L3 6M3 10L21 10M6.5 14.5L10 14.5"
+        "logout" => "M10 4L4 4L4 20L10 20M9 12L20 12M16 8L20 12L16 16"
+        "thumb-up" => "M4 11L7.5 11L7.5 20L4 20L4 11M7.5 11L11.5 4Q14 4 14 6.5L13.5 10L19 10Q20.5 10.5 20 12.5L18.5 18.5Q18 20 16.5 20L7.5 20"
+        "thumb-down" => "M4 13L7.5 13L7.5 4L4 4L4 13M7.5 13L11.5 20Q14 20 14 17.5L13.5 14L19 14Q20.5 13.5 20 11.5L18.5 5.5Q18 4 16.5 4L7.5 4"
+        "cloud" => "M7 18.5Q3 18.5 3 14.7Q3 11 7 11Q7.5 6 12.2 6Q16.5 6 17 10.5Q21 10.8 21 14.5Q21 18.5 17 18.5L7 18.5"
+        "pin" => "M12 21Q5 14.5 5 9.8Q5 3.5 12 3.5Q19 3.5 19 9.8Q19 14.5 12 21O12 10 2.3"
+        "drag" => "O9 6 0.6O15 6 0.6O9 12 0.6O15 12 0.6O9 18 0.6O15 18 0.6"
+        "refresh" => "M20 12Q20 4.5 12 4.5Q7 4.5 5 9M5 4.5L5 9L9.5 9M4 12Q4 19.5 12 19.5Q17 19.5 19 15M19 19.5L19 15L14.5 15"
+        "wifi-off" => "M4 10Q12 3 20 10M7.5 13.5Q12 9.5 16.5 13.5M12 18L12 18.1M4 4L20 20"
+        "hash" => "M10 4L8 20M16 4L14 20M4.5 9L20 9M4 15L19.5 15"
+        "at" => "O12 12 4M16 8L16 13Q16 16 18.5 16Q21 15 21 12Q21 3 12 3Q3 3 3 12Q3 21 12 21L15.5 20.3"
+        "tag" => "M4 4L12 4L21 13L13 21L4 12L4 4O8.3 8.3 1"
+        "chat" => "M4 5L20 5L20 16L11 16L6.5 20L6.5 16L4 16L4 5M8 9L16 9M8 12L13 12"
+        "" => ""
+        // An empty box, so a misspelt name shows up at once.
+        _ => "M5 5L19 5L19 19L5 19L5 5"
+    }
+}
+
+/// Paints an icon inside another canvas at `ox`, `oy`.
+pub fn paint_icon(mut c: ui.canvas.Ctx, name: str, ox: f32, oy: f32, size: f32, ink: ui.Color) {
+    let k = size / 24.0
+    trace(mut c, icon_path(name), Plane { flat: true }, ox, oy, k, pen(1.8 * k, ink))
+}
+
+/// A flat sheet standing in 3D space, for drawing on something that turns. `w` and `h` are its size
+/// in points, `cx` and `cy` where its middle lands, and `z` lifts it towards you. `mirror` draws for
+/// the far side. `flat` ignores all of that and draws straight on the canvas.
+@derive(Copy)
+pub struct Plane { pub w: f32 = 0.0, pub h: f32 = 0.0, pub cx: f32 = 0.0, pub cy: f32 = 0.0, pub zoom: f32 = 1.0, pub yaw: f32 = 0.0, pub pitch: f32 = 0.0, pub z: f32 = 0.0, pub mirror: bool = false, pub flat: bool = false }
+
+/// Where a point on the sheet lands on the canvas.
+pub fn Plane.at(p: Plane, x: f32, y: f32) -> ui.canvas.Pt {
+    if p.flat { return pt(x, y) }
+    let q = p3((if p.mirror { p.w - x } else { x }) - p.w * 0.5, y - p.h * 0.5, p.z).turn(p.yaw, p.pitch)
+    let near = p.w * 2.1 / (p.w * 2.1 - q.z) * p.zoom
+    pt(p.cx + q.x * near, p.cy + q.y * near)
+}
+
+/// True when the near side of the sheet is the one you can see.
+pub fn Plane.faces(p: Plane) -> bool {
+    let q = Plane { mirror: false, ..p }
+    let a = q.at(0.0, 0.0)
+    let b = q.at(p.w, 0.0)
+    let d = q.at(0.0, p.h)
+    (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x) > 0.0
+}
+
+/// A rounded panel lying on the sheet, shaded across from `left` to `right`, with a band of
+/// `shine` centred on `glint` (0..1). Uses 36 triangles.
+pub fn Plane.panel(p: Plane, mut c: ui.canvas.Ctx, r: f32, left: ui.Color, right: ui.Color, shine: f32, glint: f32) {
+    let ins: [f32; 5] = [0.0, 0.08, 0.29, 0.6, 1.0]
+    for i in 0u64..18u64 {
+        let ends: [ui.canvas.Pt; 4] = [pt(0.0, 0.0); 4]
+        let inks: [ui.Color; 2] = [left; 2]
+        for e in 0u64..2u64 {
+            let n = i + e
+            let x = if n < 5u64 { ins[n] * r } else if n > 13u64 { p.w - ins[18u64 - n] * r } else { r + (p.w - r * 2.0) * (n - 4u64).to_f32() / 10.0 }
+            let g = if x < r { r - x } else if x > p.w - r { x - p.w + r } else { 0.0 }
+            let cut = r - std.f32.sqrt(ui.nonneg_f32(r * r - g * g))
+            ends[e] = p.at(x, cut)
+            ends[e + 2u64] = p.at(x, p.h - cut)
+            let s = (x / p.w - glint) * 4.0
+            inks[e] = ui.Color.mix_srgb(ui.Color.mix_srgb(left, right, x / p.w), ui.Color.from_rgb(0xFFFFFFu32, 1.0), shine * std.f32.exp(0.0 - s * s))
+        }
+        c.tri(ends[0], ends[1], ends[3], inks[0], inks[1], inks[1], 0u32)
+        c.tri(ends[0], ends[3], ends[2], inks[0], inks[1], inks[0], 0u32)
+    }
+}
+
+/// Strokes path data on a sheet. `x`, `y` is where the path's own 0, 0 goes and `k` scales it.
+pub fn trace(mut c: ui.canvas.Ctx, path: str, on: Plane, x: f32, y: f32, k: f32, st: ui.canvas.StrokeStyle) {
+    let bytes = std.bytes.of_str(path)
+    let nums: [f32; 4] = [0.0; 4]
+    let i = 0u64
+    let from = pt(0.0, 0.0)
+    while i < bytes.len() {
+        let cmd = bytes[i]
+        i += 1u64
+        let want = if cmd == 81u8 { 4u64 } else if cmd == 79u8 { 3u64 } else { 2u64 }
+        for n in 0u64..want {
+            while i < bytes.len() && bytes[i] == 32u8 { i += 1u64 }
+            let whole: f32 = 0.0
+            let scale: f32 = 0.0
+            while i < bytes.len() && (bytes[i] == 46u8 || (bytes[i] >= 48u8 && bytes[i] <= 57u8)) {
+                if bytes[i] == 46u8 {
+                    scale = 1.0
+                } else {
+                    whole = whole * 10.0 + (bytes[i] - 48u8).to_f32()
+                    scale = scale * 10.0
+                }
+                i += 1u64
+            }
+            nums[n] = if scale > 0.0 { whole / scale } else { whole }
+        }
+        let a = on.at(x + nums[0] * k, y + nums[1] * k)
+        if cmd == 79u8 {
+            if nums[2] < 1.0 { disc(mut c, a.x, a.y, 1.3 * k, st.ink) } else { c.arc(a, nums[2] * k, 0.0, TAU, st) }
+        } else if cmd == 81u8 {
+            let b = on.at(x + nums[2] * k, y + nums[3] * k)
+            c.quad_bezier(from, a, b, st)
+            from = b
+        } else {
+            if cmd == 76u8 { c.line(from, a, st) }
+            from = a
+        }
+    }
+}
+
+/// One capital letter or digit as path data, 4 units wide and 6 tall.
+pub fn glyph_path(ch: str) -> str {
+    match ch {
+        "0" | "O" => "M2 0Q4 0 4 3Q4 6 2 6Q0 6 0 3Q0 0 2 0"
+        "1" => "M0.7 1.3L2 0L2 6"
+        "2" => "M0 1.6Q0 0 2 0Q4 0 4 1.8Q4 3 0 6L4 6"
+        "3" => "M0.1 0.9Q0.7 0 2 0Q3.8 0 3.8 1.5Q3.8 2.9 1.6 2.9M1.6 2.9Q4 2.9 4 4.4Q4 6 2 6Q0.6 6 0 5"
+        "4" => "M3 6L3 0L0 4.2L4 4.2"
+        "5" => "M3.7 0L0.5 0L0.3 2.7Q1 2.2 2 2.2Q4 2.2 4 4Q4 6 2 6Q0.6 6 0 5.1"
+        "6" => "M3.5 0.3Q0 0.8 0 4Q0 6 2 6Q4 6 4 4.1Q4 2.4 2 2.4Q0.4 2.4 0 3.8"
+        "7" => "M0 0L4 0L1.5 6"
+        "8" => "M2 2.9Q0.3 2.9 0.3 1.45Q0.3 0 2 0Q3.7 0 3.7 1.45Q3.7 2.9 2 2.9Q0 2.9 0 4.45Q0 6 2 6Q4 6 4 4.45Q4 2.9 2 2.9"
+        "9" => "M0.5 5.7Q4 5.2 4 2Q4 0 2 0Q0 0 0 1.9Q0 3.6 2 3.6Q3.6 3.6 4 2.2"
+        "A" => "M0 6L2 0L4 6M0.8 4L3.2 4"
+        "B" => "M0 0L0 6L2 6Q4 6 4 4.4Q4 2.9 2 2.9L0 2.9M2 2.9Q3.6 2.9 3.6 1.45Q3.6 0 2 0L0 0"
+        "C" => "M4 1.2Q3.4 0 2 0Q0 0 0 3Q0 6 2 6Q3.4 6 4 4.8"
+        "D" => "M0 0L0 6L1.6 6Q4 6 4 3Q4 0 1.6 0L0 0"
+        "E" => "M4 0L0 0L0 6L4 6M0 3L3.2 3"
+        "F" => "M4 0L0 0L0 6M0 3L3.2 3"
+        "G" => "M4 1.2Q3.4 0 2 0Q0 0 0 3Q0 6 2 6Q4 6 4 3.4L2.4 3.4"
+        "H" => "M0 0L0 6M4 0L4 6M0 3L4 3"
+        "I" => "M2 0L2 6"
+        "J" => "M3.4 0L3.4 4.2Q3.4 6 1.8 6Q0.3 6 0.2 4.4"
+        "K" => "M0 0L0 6M4 0L0 3.6M1.4 2.4L4 6"
+        "L" => "M0 0L0 6L3.8 6"
+        "M" => "M0 6L0 0L2 3.4L4 0L4 6"
+        "N" => "M0 6L0 0L4 6L4 0"
+        "P" => "M0 6L0 0L2.2 0Q4 0 4 1.7Q4 3.4 2.2 3.4L0 3.4"
+        "Q" => "M2 0Q4 0 4 3Q4 6 2 6Q0 6 0 3Q0 0 2 0M2.4 4.2L4 6.2"
+        "R" => "M0 6L0 0L2.2 0Q4 0 4 1.7Q4 3.4 2.2 3.4L0 3.4M2 3.4L4 6"
+        "S" => "M3.8 1Q3.2 0 2 0Q0.2 0 0.2 1.6Q0.2 2.8 2 3Q4 3.2 4 4.5Q4 6 2 6Q0.6 6 0 4.9"
+        "T" => "M0 0L4 0M2 0L2 6"
+        "U" => "M0 0L0 4Q0 6 2 6Q4 6 4 4L4 0"
+        "V" => "M0 0L2 6L4 0"
+        "W" => "M0 0L1 6L2 2L3 6L4 0"
+        "X" => "M0 0L4 6M4 0L0 6"
+        "Y" => "M0 0L2 3L4 0M2 3L2 6"
+        "Z" => "M0 0L4 0L0 6L4 6"
+        "/" => "M3.6 0L0.4 6"
+        "-" => "M0.6 3L3.4 3"
+        "." => "M2 5.9L2 6"
+        _ => ""
+    }
+}
+
+/// Writes capitals and digits as strokes on a sheet, `tall` points high from `x`, `y`.
+/// Use it where text has to lie on a surface that turns.
+pub fn engrave(mut c: ui.canvas.Ctx, s: str, on: Plane, x: f32, y: f32, tall: f32, st: ui.canvas.StrokeStyle) {
+    let k = tall / 6.0
+    let from = x
+    for ch in letters(s) {
+        trace(mut c, glyph_path(ch), on, from, y, k, st)
+        from += if ch == "I" || ch == "1" || ch == "." { 4.6 * k } else if ch == " " { 3.4 * k } else { 5.7 * k }
+    }
+}
+
+/// A point on the edge of a rounded rectangle, `k` of the way round from the top left.
+pub fn rim(w: f32, h: f32, r: f32, k: f32) -> ui.canvas.Pt {
+    let arc = PI * 0.5 * r
+    let sw = w - r * 2.0
+    let sh = h - r * 2.0
+    let d = (k - std.f32.floor(k)) * (sw * 2.0 + sh * 2.0 + arc * 4.0)
+    if d < sw { return pt(r + d, 0.0) }
+    d -= sw
+    if d < arc { return pt(w - r + std.f32.sin(d / r) * r, r - std.f32.cos(d / r) * r) }
+    d -= arc
+    if d < sh { return pt(w, r + d) }
+    d -= sh
+    if d < arc { return pt(w - r + std.f32.cos(d / r) * r, h - r + std.f32.sin(d / r) * r) }
+    d -= arc
+    if d < sw { return pt(w - r - d, h) }
+    d -= sw
+    if d < arc { return pt(r - std.f32.sin(d / r) * r, h - r + std.f32.cos(d / r) * r) }
+    d -= arc
+    if d < sh { return pt(0.0, h - r - d) }
+    d -= sh
+    pt(r - std.f32.cos(d / r) * r, r - std.f32.sin(d / r) * r)
+}
+
+/// A comet of light travelling round a rounded rectangle, inset by `gap`.
+pub fn beam(mut c: ui.canvas.Ctx, w: f32, h: f32, r: f32, gap: f32, head: f32, length: f32, width: f32, ink: ui.Color) {
+    for i in 0u64..28u64 {
+        let a = i.to_f32() / 28.0
+        let p = rim(w - gap * 2.0, h - gap * 2.0, r - gap, head - length * (1.0 - a))
+        let q = rim(w - gap * 2.0, h - gap * 2.0, r - gap, head - length * (1.0 - a - 1.0 / 28.0))
+        c.line(pt(p.x + gap, p.y + gap), pt(q.x + gap, q.y + gap), pen(width, ink.with_alpha(a * a)))
+    }
+}
+
+/// Offsets one child from the top left of a `stack`.
+@inline
+pub fn place<Msg>(mut v: ui.View<Msg>, id: str, x: f32, y: f32, body: |mut ui.View<Msg>| -> ()) {
+    let g = v.open_col(id, ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: x, top: y, right: 0.0, bottom: 0.0 } })
+    defer { v.end(move g) }
+    body(mut v)
+}
+
+/// A filled four-sided shape, corners in order.
+pub fn quad(mut c: ui.canvas.Ctx, a: ui.canvas.Pt, b: ui.canvas.Pt, d: ui.canvas.Pt, e: ui.canvas.Pt, ink: ui.Color) {
+    c.tri_solid(a, b, d, ink, 0u32)
+    c.tri_solid(a, d, e, ink, 0u32)
+}
+
+/// A filled rounded bar, drawn as one thick stroke along its longer side.
+pub fn bar(mut c: ui.canvas.Ctx, x: f32, y: f32, w: f32, h: f32, ink: ui.Color) {
+    if w <= 0.0 || h <= 0.0 { return }
+    if w > h {
+        line(mut c, x + h * 0.5, y + h * 0.5, x + w - h * 0.5, y + h * 0.5, h, ink)
+    } else {
+        line(mut c, x + w * 0.5, y + w * 0.5, x + w * 0.5, y + h - w * 0.5, w, ink)
+    }
+}
+
+/// Smooth 0..1 ramp between `a` and `b`.
+pub fn ease(a: f32, b: f32, x: f32) -> f32 {
+    let k = ui.clamp01((x - a) / (b - a))
+    k * k * (3.0 - 2.0 * k)
+}
+
+/// A point in a small 3D scene, in units where 1.0 is the scene's half width.
+@derive(Copy)
+pub struct P3 { pub x: f32, pub y: f32, pub z: f32 }
+
+pub fn p3(x: f32, y: f32, z: f32) -> P3 { P3 { x, y, z } }
+
+/// Turns about the vertical axis by `yaw`, then tips by `pitch`, in radians.
+pub fn P3.turn(p: P3, yaw: f32, pitch: f32) -> P3 {
+    let cy = std.f32.cos(yaw)
+    let sy = std.f32.sin(yaw)
+    let cp = std.f32.cos(pitch)
+    let sp = std.f32.sin(pitch)
+    let x = p.x * cy + p.z * sy
+    let z = p.z * cy - p.x * sy
+    P3 { x, y: p.y * cp - z * sp, z: p.y * sp + z * cp }
+}
+
+/// A direction something faces, kept as where its own x, y and z axes point on screen. Unlike
+/// `yaw` and `pitch` it has no top or bottom, so it can be rolled any way round and never sticks.
+@derive(Copy)
+pub struct Facing { pub x: P3 = P3 { x: 1.0, y: 0.0, z: 0.0 }, pub y: P3 = P3 { x: 0.0, y: 1.0, z: 0.0 }, pub z: P3 = P3 { x: 0.0, y: 0.0, z: 1.0 } }
+
+/// Rolls it by a drag of `dx`, `dy` points, as if the hand were on the near side of a ball.
+pub fn Facing.roll(f: Facing, dx: f32, dy: f32) -> Facing {
+    let a = f.x.turn(dx * 0.011, 0.0 - dy * 0.011)
+    let b = f.y.turn(dx * 0.011, 0.0 - dy * 0.011)
+    // Square the axes up again, or rounding would slowly shear the shape.
+    let la = 1.0 / std.f32.sqrt(a.x * a.x + a.y * a.y + a.z * a.z)
+    let x = a.grow(la)
+    let d = x.x * b.x + x.y * b.y + x.z * b.z
+    let e = p3(b.x - x.x * d, b.y - x.y * d, b.z - x.z * d)
+    let y = e.grow(1.0 / std.f32.sqrt(e.x * e.x + e.y * e.y + e.z * e.z))
+    Facing { x, y, z: p3(x.y * y.z - x.z * y.y, x.z * y.x - x.x * y.z, x.x * y.y - x.y * y.x) }
+}
+
+/// The point as seen when the shape faces that way.
+pub fn P3.facing(p: P3, f: Facing) -> P3 { f.x.grow(p.x).add(f.y.grow(p.y)).add(f.z.grow(p.z)) }
+
+/// Perspective projection into a square canvas of side `size`. Larger `z` is nearer.
+pub fn P3.flat(p: P3, size: f32) -> ui.canvas.Pt {
+    let k = 3.4 / (3.4 - p.z) * size * 0.4
+    pt(size * 0.5 + p.x * k, size * 0.5 + p.y * k)
+}
+
+/// The characters of `s` as separate strings, for text that animates letter by letter.
+pub fn letters(s: str) -> Vec<str> {
+    let out: Vec<str> = []
+    let at = 0u64
+    while at < s.len() {
+        let next = std.text.next_grapheme(s, at)
+        out.push(s[at..next].clone())
+        at = next
+    }
+    move out
+}
+
+/// Inter's letter widths for U+0020 to U+007E in thousandths of an em: regular, then bold.
+priv fn inter(code: u64, bold: bool) -> f32 {
+    let regular = [281u32, 288, 466, 633, 642, 982, 644, 300, 365, 365, 501, 662, 288, 460, 288, 360, 631, 407, 610, 618, 646, 593, 620, 566, 619, 620, 288, 302, 662, 662, 662, 511, 966, 690, 654, 730, 722, 601, 590, 746, 743, 269, 571, 672, 565, 903, 753, 765, 639, 765, 644, 642, 646, 744, 690, 985, 682, 679, 629, 365, 360, 365, 471, 456, 323, 562, 612, 571, 612, 583, 370, 613, 591, 242, 242, 549, 242, 876, 591, 600, 612, 612, 376, 528, 327, 591, 562, 818, 546, 562, 552, 426, 333, 426, 662]
+    let heavy = [237u32, 338, 552, 649, 655, 1016, 672, 339, 377, 377, 559, 679, 334, 468, 334, 388, 674, 431, 630, 646, 676, 622, 649, 582, 651, 649, 334, 343, 679, 679, 679, 560, 1016, 747, 662, 740, 722, 607, 587, 750, 747, 281, 584, 719, 565, 932, 762, 771, 648, 777, 657, 655, 667, 732, 747, 1038, 738, 731, 664, 377, 388, 377, 487, 476, 365, 581, 630, 588, 630, 596, 398, 632, 623, 271, 271, 580, 271, 913, 623, 613, 630, 630, 407, 560, 366, 623, 600, 850, 580, 602, 573, 469, 372, 469, 679]
+    let i = if code >= 32u64 && code < 127u64 { code - 32u64 } else { 45u64 }
+    (if bold { heavy[i] } else { regular[i] }).to_f32() / 1000.0
+}
+
+/// How wide `s` is when set in `font`. Windows and Mac apps are asked directly. A page has nobody to
+/// ask, and answers with one flat width for every letter; there Inter's own widths are used.
+pub fn text_width<Msg>(mut v: ui.View<Msg>, s: str, font: ui.Font) -> f32 {
+    if v.measure_text("ii", font) < v.measure_text("MM", font) { return v.measure_text(s, font) }
+    let bold = font.face == ui.FACE_BOLD || font.face == ui.FACE_SEMIBOLD
+    let w: f32 = 0.0
+    let fixed = font.face == ui.FACE_MONO || font.face == ui.FACE_TABULAR_MONO
+    for i in 0u64..s.len() {
+        let b = s.byte(i)
+        // Later bytes of a longer character add nothing.
+        if b < 0x80u8 || b >= 0xC0u8 { w += if fixed { 0.6 } else { inter(b.to_u64(), bold) } }
+    }
+    w * font.effective_pt()
+}
+
+/// One animated letter. `dy` moves it down in points; keep it above `-0.6 * size`.
+pub fn letter<Msg>(mut v: ui.View<Msg>, ix: u64, s: str, size: f32, face: u8, ink: ui.Color, dy: f32, alpha: f32, scale: f32, turn: f32) {
+    let top = ui.nonneg_f32(size * 0.6 + dy)
+    v.col_ix(ix, ui.Box { w: .Hug, h: .Fixed { pt: size * 2.4 }, pad: ui.Insets { left: 0.0, top, right: 0.0, bottom: 0.0 } }) { mut v =>
+        v.text("c", s, v.style(ui.Style { color: .Some(ink), font: ui.Font.sized(size, face), opacity: ui.clamp01(alpha), scale, rotation: turn }))
+    }
+}
+
+/// A solid box that sets its children in a row, centred.
+pub fn pill<Msg>(mut v: ui.View<Msg>, id: str, label: str, size: f32, bg: ui.Color, ink: ui.Color) {
+    v.row(id, ui.Box { w: .Hug, align: .Center, style: v.style(ui.Style { bg: .Some(bg), radius: 999.0, pad: ui.Insets.xy(size * 0.8, size * 0.34) }) }) { mut v =>
+        text(mut v, "l", label, size, ui.FACE_SEMIBOLD, ink)
+    }
+}
+
+/// A round picture stand-in with initials.
+pub fn avatar<Msg>(mut v: ui.View<Msg>, id: str, initials: str, size: f32, bg: ui.Color, ink: ui.Color) {
+    v.row(id, ui.Box { w: .Fixed { pt: size }, h: .Fixed { pt: size }, align: .Center, justify: .Center, style: v.style(fill(bg, 999.0)) }) { mut v =>
+        text(mut v, "l", initials, size * 0.36, ui.FACE_SEMIBOLD, ink)
+    }
+}
+
+/// A plain text button used inside larger components.
+pub fn action<Msg>(mut v: ui.View<Msg>, id: str, label: str, primary: bool, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let bg = if primary { t.accent } else { t.ink_3 }
+    let style = v.style(ui.Style {
+        bg: .Some(bg)
+        hover_bg: .Some(ui.Color.mix_srgb(bg, t.paper, 0.14))
+        color: .Some(if primary { t.accent_ink } else { t.paper })
+        radius: 9.0
+        font: ui.Font.aligned(13.5, ui.FACE_SEMIBOLD, .Center)
+        pad: ui.Insets.xy(15.0, 0.0)
+    })
+    v.button_box(id, label, .Hug, .Fixed { pt: 38.0 }, style, move msg)
+}
+
+/// How a 3D scene is being looked at. Keep one in your state and store what `orbit` sends back.
+/// Set `locked` to stop people moving it; the scene still animates at `speed`.
+@derive(Copy)
+pub struct View3 { pub yaw: f32 = 0.0, pub pitch: f32 = 0.0, pub zoom: f32 = 1.0, pub speed: f32 = 1.0, pub from_yaw: f32 = 0.0, pub from_pitch: f32 = 0.0, pub locked: bool = false, pub taps: u32 = 0, pub gripped: bool = false, pub grip_x: f32 = 0.0, pub grip_y: f32 = 0.0 }
+
+/// Makes the container just closed a 3D viewport: drag with any mouse button to turn it, scroll to zoom. A press that
+/// does not move adds one to `taps`.
+pub fn orbit<Msg>(mut v: ui.View<Msg>, view: View3, send: |View3| -> Msg) {
+    if view.locked { return }
+    v.on_drag(|ev: ui.DragEvent| -> Option<Msg> {
+        // Drag distance is measured from the press, so remember the angles at that moment.
+        if ev.kind is .Start { return .Some(send(View3 { from_yaw: view.yaw, from_pitch: view.pitch, ..view })) }
+        if ev.kind is .End && ev.dx.abs() + ev.dy.abs() < 4.0 { return .Some(send(View3 { taps: view.taps + 1u32, ..view })) }
+        if ev.kind != .Move { return .None }
+        let pitch = view.from_pitch - ev.dy * 0.009
+        .Some(send(View3 { yaw: view.from_yaw + ev.dx * 0.011, pitch: std.num.max<f32>(std.num.min<f32>(pitch, 1.5), -1.5), ..view }))
+    })
+    v.on_input(|move ev: ui.InputEvent| -> ui.Reply<Msg> {
+        match ev.kind {
+            .Down { button, .. } => if button is .Left { .Pass } else { .Send(send(View3 { gripped: true, grip_x: ev.x, grip_y: ev.y, ..view })) }
+            .Move => if !view.gripped { .Pass } else { .Send(send(View3 { yaw: view.yaw + (ev.x - view.grip_x) * 0.011, pitch: std.num.max<f32>(std.num.min<f32>(view.pitch - (ev.y - view.grip_y) * 0.009, 1.5), -1.5), grip_x: ev.x, grip_y: ev.y, ..view })) }
+            .Up { .. } => if view.gripped { .Send(send(View3 { gripped: false, ..view })) } else { .Pass }
+            .Cancel => if view.gripped { .Send(send(View3 { gripped: false, ..view })) } else { .Pass }
+            .Wheel { dy, .. } => .Send(send(View3 { zoom: std.num.max<f32>(std.num.min<f32>(view.zoom * (1.0 - dy * 0.0016), 1.7), 0.45), ..view }))
+            _ => .Pass
+        }
+    })
+}
+
+/// Reports where the pointer is over the container just closed, as 0..1 across and down.
+pub fn follow<Msg>(mut v: ui.View<Msg>, w: f32, h: f32, send: |f32, f32| -> Msg) {
+    v.on_input(|move ev: ui.InputEvent| -> ui.Reply<Msg> {
+        match ev.kind {
+            .Move => .Send(send(ui.clamp01(ev.x / w), ui.clamp01(ev.y / h)))
+            _ => .Pass
+        }
+    })
+}
+
+/// The point moved `k` times as far from the centre of the scene.
+pub fn P3.add(p: P3, q: P3) -> P3 { P3 { x: p.x + q.x, y: p.y + q.y, z: p.z + q.z } }
+
+pub fn P3.grow(p: P3, k: f32) -> P3 { P3 { x: p.x * k, y: p.y * k, z: p.z * k } }
+
+/// Progress of item `i` of `n` in a staggered entrance, given the whole entrance `k` in 0..1.
+pub fn stagger(k: f32, i: u64, n: u64) -> f32 {
+    let from = i.to_f32() / std.num.max<f32>(n.to_f32(), 1.0) * 0.6
+    ease(from, from + 0.4, k)
+}
+
+/// Style for a row arriving in a staggered entrance: it fades in while growing to full size.
+pub fn arrive(k: f32, i: u64, n: u64, s: ui.Style) -> ui.Style {
+    let u = stagger(k, i, n)
+    ui.Style { opacity: s.opacity * u, scale: s.scale * (0.86 + 0.14 * u), ..s }
+}
+
+/// One flat face of a convex solid, with its corners already turned. Faces pointing away are
+/// skipped, so the solid stays whole from every angle.
+pub fn facet(mut c: ui.canvas.Ctx, a: P3, b: P3, d: P3, size: f32, dark: ui.Color, lit: ui.Color) {
+    let ux = b.x - a.x
+    let uy = b.y - a.y
+    let uz = b.z - a.z
+    let wx = d.x - a.x
+    let wy = d.y - a.y
+    let wz = d.z - a.z
+    let nx = uy * wz - uz * wy
+    let ny = uz * wx - ux * wz
+    let nz = ux * wy - uy * wx
+    let len = std.f32.sqrt(nx * nx + ny * ny + nz * nz)
+    if len <= 0.0 { return }
+    let mx = (a.x + b.x + d.x) / 3.0
+    let my = (a.y + b.y + d.y) / 3.0
+    let mz = (a.z + b.z + d.z) / 3.0
+    // Corner order varies, so point the normal away from the middle of the solid.
+    let out = if nx * mx + ny * my + nz * mz < 0.0 { -1.0 / len } else { 1.0 / len }
+    if nx * out * (0.0 - mx) + ny * out * (0.0 - my) + nz * out * (3.4 - mz) <= 0.0 { return }
+    let light = ui.clamp01(0.42 - nx * out * 0.32 - ny * out * 0.5 + nz * out * 0.3)
+    c.tri_solid(a.flat(size), b.flat(size), d.flat(size), ui.Color.mix_srgb(dark, lit, light), 0u32)
+}
+
+/// How many bits are set in `n`.
+pub fn count_bits(n: u32) -> u32 {
+    let out = 0u32
+    for i in 0u32..32u32 { out += (n >> i) & 1u32 }
+    out
+}
+
+/// The code a physical key is stored under: capitals and digits are their ASCII codes, and the
+/// rest are small numbers. 0 means the key is not one we track.
+pub fn key_code(key: ui.KeyIn) -> u32 {
+    match key {
+        .Left => 1u32, .Right => 2u32, .Up => 3u32, .Down => 4u32
+        .Insert => 5u32, .Home => 6u32, .PageUp => 7u32, .Backspace => 8u32, .Tab => 9u32
+        .End => 11u32, .PageDown => 12u32, .Enter => 13u32, .Escape => 27u32, .Space => 32u32, .Delete => 127u32
+        .F { n } => 96u32 + n.to_u32()
+        .Char { ch } => if ch >= 97u32 && ch <= 122u32 { ch - 32u32 } else if ch < 97u32 { ch } else { 0u32 }
+        _ => 0u32
+    }
+}
+
+/// Reports real key presses to the container just closed while it has focus. Codes are the ones
+/// `key_code` gives. Shift reports as 14.
+pub fn keys<Msg>(mut v: ui.View<Msg>, send: |u32, bool| -> Msg) {
+    v.on_input(|move ev: ui.InputEvent| -> ui.Reply<Msg> {
+        match ev.kind {
+            .Key { key, .. } => .Send(send(key_code(key), true))
+            .KeyUp { key } => .Send(send(key_code(key), false))
+            .Mods => .Send(send(14u32, ev.mods.shift))
+            _ => .Pass
+        }
+    })
+}
+
+/// Turns the wheel over the container just closed into a 0..1 position. `span` is how many points
+/// of scrolling cover the whole way.
+pub fn wheel<Msg>(mut v: ui.View<Msg>, now: f32, span: f32, send: |f32| -> Msg) {
+    v.on_input(|move ev: ui.InputEvent| -> ui.Reply<Msg> {
+        match ev.kind {
+            .Wheel { dy, .. } => .Send(send(ui.clamp01(now + dy / span)))
+            _ => .Pass
+        }
+    })
+}
+
+/// A colour from the wheel: hue in turns, then saturation and lightness in 0..1.
+pub fn hue(turn: f32, sat: f32, light: f32) -> ui.Color {
+    let h = (turn - std.f32.floor(turn)) * 6.0
+    let c = (1.0 - (light * 2.0 - 1.0).abs()) * sat
+    let m = light - c * 0.5
+    let x = c * (1.0 - (h - std.f32.floor(h * 0.5) * 2.0 - 1.0).abs())
+    let r: f32 = if h < 1.0 || h >= 5.0 { c } else if h < 2.0 || h >= 4.0 { x } else { 0.0 }
+    let g: f32 = if h >= 1.0 && h < 3.0 { c } else if h < 4.0 { x } else { 0.0 }
+    let b: f32 = if h >= 3.0 && h < 5.0 { c } else if h >= 2.0 { x } else { 0.0 }
+    ui.Color.from_rgb((((r + m) * 255.0).to_u32() << 16u32) | (((g + m) * 255.0).to_u32() << 8u32) | ((b + m) * 255.0).to_u32(), 1.0)
+}
+
+/// Style for a pane of frosted glass: what is behind it shows through, blurred.
+/// `frost` is how blurred, 0..1. Give it something moving to sit on.
+pub fn glass(tint: ui.Color, alpha: f32, radius: f32, frost: f32) -> ui.Style {
+    let white = ui.Color.from_rgb(0xFFFFFFu32, 1.0)
+    ui.Style { bg: .Some(tint.with_alpha(alpha)), border: .Some(white.with_alpha(0.28)), border_w: 1.0, radius, overlay: true, blocks_input: false, frost, shadow_blur: 30.0, shadow_dy: 12.0, shadow_alpha: 0.22 }
+}
+
+/// Applies one key or a piece of typed text to `text` at the byte offset `caret`.
+/// Returns nothing when the key does not edit or move.
+pub fn type_into(text: str, caret: u64, kind: ui.InputKind) -> Option<(str, u64)> {
+    let at = std.text.floor_char_boundary(text, if caret > text.len() { text.len() } else { caret })
+    let add: str = ""
+    match kind {
+        .Text { text: more } => add.push(more)
+        .Key { key, .. } => match key {
+            .Char { ch } => if ch >= 32u32 { std.text.push_scalar(mut add, ch) }
+            .Space => add.push(" ")
+            .Tab => add.push("    ")
+            .Enter => add.push("\n")
+            .Left => return .Some((text.clone(), if at == 0u64 { 0u64 } else { std.text.floor_char_boundary(text, at - 1u64) }))
+            .Right => return .Some((text.clone(), if at >= text.len() { at } else { std.text.next_grapheme(text, at) }))
+            .Up | .Down => {
+                let down = key is .Down
+                let start = line_start(text, at)
+                let col = at - start
+                if !down {
+                    if start == 0u64 { return .Some((text.clone(), 0u64)) }
+                    let above = line_start(text, start - 1u64)
+                    let to = if above + col < start - 1u64 { above + col } else { start - 1u64 }
+                    return .Some((text.clone(), std.text.floor_char_boundary(text, to)))
+                }
+                let end = std.text.find_byte_in(text, at, text.len(), 10u8)
+                if end >= text.len() { return .Some((text.clone(), text.len())) }
+                let last = std.text.find_byte_in(text, end + 1u64, text.len(), 10u8)
+                let to = if end + 1u64 + col < last { end + 1u64 + col } else { last }
+                return .Some((text.clone(), std.text.floor_char_boundary(text, to)))
+            }
+            .Home => return .Some((text.clone(), line_start(text, at)))
+            .End => return .Some((text.clone(), std.text.find_byte_in(text, at, text.len(), 10u8)))
+            .Backspace => {
+                if at == 0u64 { return .None }
+                let from = std.text.floor_char_boundary(text, at - 1u64)
+                let out = text[0u64..from].clone()
+                out.push(text[at..text.len()])
+                return .Some((move out, from))
+            }
+            .Delete => {
+                if at >= text.len() { return .None }
+                let out = text[0u64..at].clone()
+                out.push(text[std.text.next_grapheme(text, at)..text.len()])
+                return .Some((move out, at))
+            }
+            _ => ()
+        }
+        _ => ()
+    }
+    if add.is_empty() { return .None }
+    let out = text[0u64..at].clone()
+    out.push(add)
+    let to = out.len()
+    out.push(text[at..text.len()])
+    .Some((move out, to))
+}
+
+/// The byte offset where the line holding `at` begins.
+pub fn line_start(text: str, at: u64) -> u64 {
+    let bytes = std.bytes.of_str(text)
+    let i = at
+    while i > 0u64 && bytes[i - 1u64] != 10u8 { i -= 1u64 }
+    i
+}
+
+/// Lets the container just closed take typing once it is clicked. `send` gets the new text and
+/// the new caret, as a byte offset. `press` turns a pointer position inside it into a caret.
+pub fn typing<Msg>(mut v: ui.View<Msg>, text: str, caret: u32, press: |f32, f32| -> u32, send: |move str, u32| -> Msg) {
+    v.on_input(|move ev: ui.InputEvent| -> ui.Reply<Msg> {
+        if ev.kind is .Down { .. } { return .Send(send(text.clone(), press(ev.x, ev.y))) }
+        match type_into(text, caret.to_u64(), ev.kind) {
+            .Some((next, at)) => .Send(send(next, at.to_u32()))
+            .None => .Pass
+        }
+    })
+}
+
+/// Text with a band of light running through it, for work in progress.
+pub fn shimmer<Msg>(mut v: ui.View<Msg>, id: str, s: str, size: f32, face: u8, lo: ui.Color, hi: ui.Color) {
+    let font = ui.Font.sized(size, face)
+    let w = v.measure_text(s, font)
+    let band = phase(v.now_ns, 2.0) * (w + 160.0) - 80.0
+    let tall = size * 1.45
+    v.stack(id, ui.Box { w: .Fixed { pt: w + 1.0 }, h: .Fixed { pt: tall } }) { mut v =>
+        let _ = v.paint_text(s, ui.PaintText { at: ui.Rect { x: 0.0, y: 0.0, w: w + 8.0, h: tall }, color: lo, font })
+        // The bright copy is cut into slices on whole points, so no letter ever moves.
+        for i in 0u64..10u64 {
+            let from = std.f32.floor(band) - 55.0 + i.to_f32() * 11.0
+            let x = ui.nonneg_f32(from)
+            if from > -11.0 && x < w {
+                let k = 1.0 - (i.to_f32() - 4.5).abs() / 5.0
+                place(mut v, "s${i}", x, 0.0) { mut v =>
+                    v.stack("c", ui.Box { w: .Fixed { pt: from + 11.0 - x }, h: .Fixed { pt: tall }, style: v.style(ui.Style { clip_children: true }) }) { mut v =>
+                        let _ = v.paint_text(s, ui.PaintText { at: ui.Rect { x: 0.0 - x, y: 0.0, w: w + 8.0, h: tall }, color: hi.with_alpha(hi.a * k), font })
+                    }
+                }
+            }
+        }
+        v.describe_label(s)
+    }
+}
+
+/// `text` cut to the first `k` (0..1) of its words, for answers that arrive bit by bit.
+pub fn first_words(text: str, k: f32) -> str {
+    if k >= 1.0 { return text.clone() }
+    let words = text.split(" ")
+    let n = (ui.clamp01(k) * words.len().to_f32()).to_u64()
+    let out: str = ""
+    for i in 0u64..n {
+        if i > 0u64 { out.push(" ") }
+        out.push(words[i])
+    }
+    move out
+}
+
+/// Seconds into a timeline that began at `since`. With no start it loops every `every` seconds.
+pub fn clock(now: u64, since: u64, every: f32) -> f32 {
+    if since == 0u64 || since > now { phase(now, every) * every } else { secs(now - since) }
+}
+
+/// Moving water, for glass to bend: ten sheets of colour, each with its own slow swell.
+pub fn water(mut c: ui.canvas.Ctx, w: f32, h: f32, time: f32, top: ui.Color, bottom: ui.Color) {
+    rect(mut c, 0.0, 0.0, w, h, top, top)
+    let white = ui.Color.from_rgb(0xFFFFFFu32, 1.0)
+    for b in 0u64..12u64 {
+        let f = b.to_f32()
+        let glow = 0.5 + 0.5 * std.f32.sin(time * 0.5 + f * 2.1)
+        let ink = ui.Color.mix_srgb(ui.Color.mix_srgb(top, bottom, (f + 1.0) / 12.0), white, if b % 2u64 == 0u64 { 0.05 + 0.16 * glow } else { 0.0 })
+        let y = h * (f + 1.5) / 12.0
+        let a = std.f32.sin(time * 0.6 + f * 1.9) * 42.0
+        let d = std.f32.cos(time * 0.47 + f * 2.6) * 42.0
+        // Each sheet is one stroke, thick enough for the next to cover its lower edge.
+        c.cubic_bezier(pt(-60.0, y - d * 0.4), pt(w * 0.3, y + a), pt(w * 0.68, y - a), pt(w + 60.0, y + d * 0.4), pen(h / 6.0 + 26.0, ink))
+    }
+}
+
+/// Point `i` of `n` on a unit sphere, spread evenly.
+pub fn on_sphere(i: u64, n: u64) -> P3 {
+    let y = 1.0 - (i.to_f32() + 0.5) * 2.0 / n.to_f32()
+    let r = std.f32.sqrt(1.0 - y * y)
+    let a = i.to_f32() * 2.3999632
+    p3(std.f32.cos(a) * r, y, std.f32.sin(a) * r)
+}
+
+/// How far a point moves when something at `mx`, `my` pushes it away. Nothing past `reach`.
+pub fn push_away(x: f32, y: f32, mx: f32, my: f32, reach: f32, force: f32) -> ui.canvas.Pt {
+    let dx = x - mx
+    let dy = y - my
+    let d = std.f32.sqrt(dx * dx + dy * dy) + 0.001
+    let k = ui.clamp01(1.0 - d / reach)
+    pt(dx / d * k * k * force, dy / d * k * k * force)
+}

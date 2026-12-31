@@ -1,0 +1,31 @@
+// @title Split button
+// @about A main action with a menu of alternatives beside it.
+// @init open=true
+// @demo blood_animate.ui.split_button(mut v, "save", ["Save and close", "Save as draft", "Schedule"], s.i, s.open, t, .Toggle, if s.open { Msg.Close } else { Msg.Open }) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn split_button<Msg>(mut v: ui.View<Msg>, id: str, options: [str], picked: u32, open: bool, t: blood_animate.theme.Tokens, move run: Msg, move toggle: Msg, pick: |u32| -> Msg) {
+    let k = v.spring("${id}.k", if open { 1.0 } else { 0.0 }, motion.POP)
+    v.col(id, ui.Box { w: .Fixed { pt: 220.0 }, gap: 8.0 }) { mut v =>
+        v.row("bar", ui.Box { w: .Fill, h: .Fixed { pt: 44.0 }, gap: 1.0 }) { mut v =>
+            let face = ui.Style { bg: .Some(t.accent), hover_bg: .Some(ui.Color.mix_srgb(t.accent, t.paper, 0.14)), color: .Some(t.accent_ink), font: ui.Font.aligned(14.0, ui.FACE_SEMIBOLD, .Center) }
+            v.button_box("run", options[picked.to_u64()], .Fill, .Fill, v.style(ui.Style { radii: .Some(ui.CornerRadii.new(11.0, 0.0, 0.0, 11.0)), ..face }), move run)
+            v.row("more", ui.Box { w: .Fixed { pt: 44.0 }, h: .Fill, align: .Center, justify: .Center, style: v.style(ui.Style { radii: .Some(ui.CornerRadii.new(0.0, 11.0, 11.0, 0.0)), ..face }) }) { mut v =>
+                v.on_click(move toggle)
+                v.describe_click_label("More options")
+                blood_animate.base.icon(mut v, "c", if open { "chevron-up" } else { "chevron-down" }, 18.0, t.accent_ink)
+            }
+        }
+        if k > 0.02 {
+            v.col("menu", ui.Box { w: .Fill, gap: 2.0, style: v.style(ui.Style { opacity: ui.clamp01(k), scale: 0.95 + 0.05 * k, anchor_y: 0.0, ..blood_animate.base.card(t, 12.0, 5.0) }) }) { mut v =>
+                for i in 0u64..options.len() {
+                    v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 36.0 }, align: .Center, justify: .SpaceBetween, style: v.style(ui.Style { hover_bg: .Some(t.ink_3), bg: .Some(ui.Color.clear()), radius: 8.0, pad: ui.Insets.xy(11.0, 0.0) }) }) { mut v =>
+                        v.on_click(pick(i.to_u32()))
+                        blood_animate.base.text(mut v, "l", options[i], 13.5, ui.FACE_MEDIUM, t.paper)
+                        if i.to_u32() == picked { blood_animate.base.icon(mut v, "c", "check", 16.0, t.accent) }
+                    }
+                }
+            }
+        }
+    }
+}

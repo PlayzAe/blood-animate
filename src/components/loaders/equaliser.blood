@@ -1,0 +1,17 @@
+// @title Equaliser
+// @about Seven bars keeping time.
+// @live
+// @small
+// @demo blood_animate.ui.equaliser(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn equaliser<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 110.0, h: 64.0 }) { mut c, _ =>
+        let time: f32 = blood_animate.base.secs(c.t_ns)
+        for i in 0u64..7u64 {
+            let k = 0.25 + 0.75 * (0.5 + 0.5 * std.f32.sin(time * (3.0 + blood_animate.base.hash(i.to_f32()) * 3.0) + i.to_f32() * 1.7))
+            blood_animate.base.bar(mut c, 8.0 + i.to_f32() * 14.0, 32.0 - 28.0 * k, 9.0, 56.0 * k, ui.Color.mix_srgb(t.accent, t.warn, i.to_f32() / 6.0))
+        }
+    }
+    v.describe_image("Equaliser")
+}

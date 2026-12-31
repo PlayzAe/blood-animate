@@ -1,0 +1,20 @@
+// @title Offline state
+// @about Says the connection dropped, and keeps trying.
+// @live
+// @demo blood_animate.ui.offline_state(mut v, "c", t, .Toggle)
+namespace blood_animate.ui
+
+pub fn offline_state<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens, move msg: Msg) {
+    v.row(id, ui.Box { w: .Fixed { pt: 360.0 }, gap: 14.0, align: .Center, style: v.style(blood_animate.base.card(t, 16.0, 16.0)) }) { mut v =>
+        v.canvas("i", ui.Size { w: 44.0, h: 44.0 }) { mut c, _ =>
+            let k = blood_animate.base.phase(c.t_ns, 1.8)
+            blood_animate.base.disc(mut c, 22.0, 22.0, 22.0, t.warn.with_alpha(0.16 + 0.14 * std.f32.sin(k * blood_animate.base.TAU)))
+            blood_animate.base.paint_icon(mut c, "wifi-off", 10.0, 10.0, 24.0, t.warn)
+        }
+        v.col("tx", ui.Box { w: .Fill, gap: 3.0 }) { mut v =>
+            blood_animate.base.text(mut v, "a", "You are offline", 15.0, ui.FACE_SEMIBOLD, t.paper)
+            blood_animate.base.text(mut v, "b", "Changes are saved on this device", 13.0, ui.FACE_REGULAR, t.paper_2)
+        }
+        v.button_box("go", "Retry", .Hug, .Fixed { pt: 36.0 }, v.style(ui.Style { bg: .Some(t.ink_3), color: .Some(t.paper), radius: 9.0, font: ui.Font.aligned(13.0, ui.FACE_SEMIBOLD, .Center), pad: ui.Insets.xy(14.0, 0.0) }), move msg)
+    }
+}

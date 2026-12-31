@@ -1,0 +1,74 @@
+// @title Comment box
+// @about Write, format with the toolbar and post. Comments rise into the thread above.
+// @init list=["Love the new dock. **Ship it.**"]
+// @demo blood_animate.ui.comment_box(mut v, "c", s.list, s.text, t, { move text => Msg.Type { text } }, { move text => Msg.Add { text } }, { i => Msg.Drop { i } })
+namespace blood_animate.ui
+
+/// `**bold**`, `_soft_`, `` `code` `` and `@name` are drawn formatted.
+pub fn comment_box<Msg>(mut v: ui.View<Msg>, id: str, posts: [str], value: str, t: blood_animate.theme.Tokens, edit: |move str| -> Msg, post: |move str| -> Msg, remove: |u32| -> Msg) {
+    let ready = !std.text.trim(value).is_empty() && value.len() <= 280u64
+    let k = v.spring("${id}.k", if value.is_empty() { 0.0 } else { 1.0 }, motion.SETTLE)
+    let used = v.spring("${id}.u", ui.clamp01((value.len()).to_f32() / 280.0), motion.SETTLE)
+    v.col(id, ui.Box { w: .Fixed { pt: 430.0 }, gap: 10.0 }) { mut v =>
+        let first = if posts.len > 2u64 { posts.len - 2u64 } else { 0u64 }
+        for i in first..posts.len {
+            let up = v.spring("up${i}", 1.0, motion.MORPH)
+            v.row("p${i}", ui.Box { w: .Fill, gap: 11.0, align: .Center, style: v.style(ui.Style { opacity: ui.clamp01(up), pad: ui.Insets.xy(14.0, 11.0), ..blood_animate.base.card(t, 16.0, 0.0) }) }) { mut v =>
+                blood_animate.base.avatar(mut v, "a", "YO", 34.0, t.accent, t.accent_ink)
+                v.row("t", ui.Box { w: .Fill, align: .Center }) { mut v => rich_line(mut v, posts[i], t) }
+                v.row("x", ui.Box { w: .Fixed { pt: 28.0 }, h: .Fixed { pt: 28.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(t.ink_3), radius: 8.0 }) }) { mut v =>
+                    v.on_click(remove(i.to_u32()))
+                    v.describe_click_label("Delete comment")
+                    blood_animate.base.icon(mut v, "i", "x", 13.0, t.paper_3)
+                }
+            }
+        }
+        v.col("box", ui.Box { w: .Fill, style: v.style(ui.Style { border: .Some(ui.Color.mix_srgb(t.line_2, t.accent, k)), clip_children: true, ..blood_animate.base.card(t, 20.0, 0.0) }) }) { mut v =>
+            v.col("a", ui.Box { w: .Fill, pad: ui.Insets.xy(8.0, 8.0) }) { mut v =>
+                v.field("f", "Say something useful", value, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 44.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), color: .Some(t.paper), font: ui.Font.sized(16.0, ui.FACE_REGULAR), pad: ui.Insets.xy(10.0, 0.0) }) }, edit)
+                if ready { v.on_key(.Enter, ui.Mods {}, post(value.clone())) }
+                // What it will look like, once there is any formatting to show.
+                if value.contains("*") || value.contains("_") || value.contains("`") || value.contains("@") {
+                    v.row("look", ui.Box { w: .Fill, h: .Fixed { pt: 34.0 }, align: .Center, style: v.style(ui.Style { pad: ui.Insets.xy(10.0, 0.0), clip_children: true, ..blood_animate.base.fill(t.ink_2, 10.0) }) }) { mut v => rich_line(mut v, value, t) }
+                }
+            }
+            v.row("bar", ui.Box { w: .Fill, h: .Fixed { pt: 56.0 }, align: .Center, gap: 2.0, pad: ui.Insets.xy(9.0, 0.0) }) { mut v =>
+                let gap = if value.is_empty() || value.ends_with(" ") { "" } else { " " }
+                for (mark, name, put) in [("B", "Bold", "**bold**"), ("I", "Soft", "_soft_"), ("<>", "Code", "`code`"), ("@", "Mention", "@mina "), ("!", "Exclaim", "!")] {
+                    v.row(name, ui.Box { w: .Fixed { pt: 36.0 }, h: .Fixed { pt: 36.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(t.ink_3), pressed_bg: .Some(t.accent), radius: 10.0 }) }) { mut v =>
+                        v.on_click(edit("${value}${if put == "!" { "" } else { gap }}${put}"))
+                        v.describe_click_label(name)
+                        blood_animate.base.text(mut v, "l", mark, 14.5, if mark == "I" { ui.FACE_MEDIUM } else { ui.FACE_BOLD }, t.paper_2)
+                    }
+                }
+                v.spacer("s", .Fill, .Fixed { pt: 1.0 })
+                v.canvas("n", ui.Size { w: 26.0, h: 26.0 }) { mut c, _ =>
+                    blood_animate.base.ring(mut c, 13.0, 13.0, 9.0, 0.0, 1.0, 3.0, t.ink_3)
+                    blood_animate.base.ring(mut c, 13.0, 13.0, 9.0, 0.0, used, 3.0, if value.len() > 280u64 { t.bad } else { t.accent })
+                }
+                v.spacer("s2", .Fixed { pt: 10.0 }, .Fixed { pt: 1.0 })
+                v.row("go", ui.Box { w: .Hug, h: .Fixed { pt: 38.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(if ready { t.accent } else { t.ink_3 }), radius: 12.0, scale: 0.95 + 0.05 * k, pad: ui.Insets.xy(18.0, 0.0) }) }) { mut v =>
+                    if ready { v.on_click(post(value.clone())) }
+                    v.describe_click_label("Post comment")
+                    blood_animate.base.text(mut v, "l", "Post", 14.5, ui.FACE_SEMIBOLD, if ready { t.accent_ink } else { t.paper_3 })
+                }
+            }
+        }
+    }
+}
+
+/// One line with simple marks turned into styling.
+pub fn rich_line<Msg>(mut v: ui.View<Msg>, line: str, t: blood_animate.theme.Tokens) {
+    let n = 0u64
+    for word in line.replace("**", "\u{1}*").replace("`", "\u{1}`").replace("_", "\u{1}_").split("\u{1}") {
+        // Odd pieces sit between two marks of the same kind.
+        let kind = if word.len() > 0u64 { word[0u64..1u64].clone() } else { "" }
+        let on = n % 2u64 == 1u64
+        let body = if (kind == "*" || kind == "`" || kind == "_") && n > 0u64 { word[1u64..word.len()].clone() } else { word }
+        if !body.is_empty() {
+            let face = if on && kind == "*" { ui.FACE_BOLD } else if on && kind == "`" { ui.FACE_MONO } else { ui.FACE_REGULAR }
+            v.text("w${n}", body, v.style(ui.Style { color: .Some(if on && kind == "`" { t.accent } else if on && kind == "_" { t.paper_3 } else if body.starts_with("@") { t.accent } else { t.paper }), font: ui.Font.sized(15.0, face) }))
+        }
+        n += 1u64
+    }
+}

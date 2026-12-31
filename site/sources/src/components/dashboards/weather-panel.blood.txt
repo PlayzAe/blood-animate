@@ -1,0 +1,54 @@
+// @title Weather panel
+// @about Sun, cloud or rain in motion over the week ahead.
+// @live
+// @init i=2
+// @demo blood_animate.ui.weather_panel(mut v, "c", ["Clear", "Cloudy", "Rain"], s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn weather_panel<Msg>(mut v: ui.View<Msg>, id: str, kinds: [str], now: u32, t: blood_animate.theme.Tokens, pick: |u32| -> Msg) {
+    v.col(id, ui.Box { w: .Fixed { pt: 320.0 }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.card(t, 24.0, 0.0) }) }) { mut v =>
+        v.stack("sky", ui.Box { w: .Fill, h: .Fixed { pt: 170.0 } }) { mut v =>
+            v.canvas("s", ui.Size { w: 320.0, h: 170.0 }) { mut c, _ =>
+                let top = [ui.Color.from_rgb(0x2E86DEu32, 1.0), ui.Color.from_rgb(0x5D7389u32, 1.0), ui.Color.from_rgb(0x2B3A4Du32, 1.0)][now.to_u64()]
+                blood_animate.base.rect(mut c, 0.0, 0.0, 320.0, 170.0, top, ui.Color.mix_srgb(top, ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0.35))
+                if now == 0u32 {
+                    for i in 0u64..12u64 {
+                        let a = i.to_f32() / 12.0 * blood_animate.base.TAU + blood_animate.base.secs(c.t_ns)
+                        blood_animate.base.line(mut c, 232.0 + std.f32.cos(a) * 46.0, 66.0 + std.f32.sin(a) * 46.0, 232.0 + std.f32.cos(a) * 60.0, 66.0 + std.f32.sin(a) * 60.0, 5.0, ui.Color.from_rgb(0xFFD35Cu32, 1.0))
+                    }
+                    blood_animate.base.disc(mut c, 232.0, 66.0, 36.0, ui.Color.from_rgb(0xFFD35Cu32, 1.0))
+                }
+                if now > 0u32 {
+                    for i in 0u64..3u64 {
+                        let x = 200.0 + i.to_f32() * 34.0 + std.f32.sin(blood_animate.base.secs(c.t_ns) * 0.8 + i.to_f32()) * 7.0
+                        blood_animate.base.disc(mut c, x, 66.0 - (i % 2u64).to_f32() * 14.0, 26.0, ui.Color.from_rgb(0xEEF2F6u32, 1.0))
+                    }
+                    blood_animate.base.line(mut c, 188.0 + std.f32.sin(blood_animate.base.secs(c.t_ns) * 0.8) * 7.0, 80.0, 276.0 + std.f32.sin(blood_animate.base.secs(c.t_ns) * 0.8) * 7.0, 80.0, 26.0, ui.Color.from_rgb(0xEEF2F6u32, 1.0))
+                }
+                if now == 2u32 {
+                    for i in 0u64..26u64 {
+                        let u = blood_animate.base.secs(c.t_ns) * 1.7 + blood_animate.base.hash(i.to_f32())
+                        let y = 92.0 + (u - std.f32.floor(u)) * 80.0
+                        let x = 176.0 + blood_animate.base.hash(i.to_f32() + 9.0) * 118.0
+                        blood_animate.base.line(mut c, x, y, x - 3.0, y + 10.0, 2.2, ui.Color.from_rgb(0xBFE0FFu32, 1.0).with_alpha(0.85))
+                    }
+                }
+            }
+            v.col("t", ui.Box { w: .Hug, gap: 0.0, pad: ui.Insets.all(20.0) }) { mut v =>
+                blood_animate.base.text(mut v, "n", ["24", "17", "13"][now.to_u64()], 58.0, ui.FACE_BOLD, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                blood_animate.base.text(mut v, "k", kinds[now.to_u64()], 16.0, ui.FACE_SEMIBOLD, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+            }
+        }
+        v.row("d", ui.Box { w: .Fill, gap: 8.0, pad: ui.Insets.all(14.0) }) { mut v =>
+            for i in 0u64..3u64 {
+                let on = i.to_u32() == now
+                v.col_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 68.0 }, align: .Center, justify: .Center, gap: 4.0, style: v.style(ui.Style { bg: .Some(if on { t.accent } else { t.ink_3 }), radius: 14.0 }) }) { mut v =>
+                    v.on_click(pick(i.to_u32()))
+                    v.describe_click_label(kinds[i])
+                    blood_animate.base.icon(mut v, "i", ["sun", "cloud", "cloud"][i], 22.0, if on { t.accent_ink } else { t.paper })
+                    blood_animate.base.text(mut v, "l", ["Today", "Fri", "Sat"][i], 12.5, ui.FACE_SEMIBOLD, if on { t.accent_ink } else { t.paper_2 })
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,36 @@
+// @title Wire sphere
+// @about Latitude and longitude lines with the far side dimmed.
+// @live
+// @demo blood_animate.ui.wire_sphere(mut v, "c", s.view, t) { view => Msg.View { view } }
+namespace blood_animate.ui
+
+pub fn wire_sphere<Msg>(mut v: ui.View<Msg>, id: str, view: blood_animate.base.View3, t: blood_animate.theme.Tokens, turn: |blood_animate.base.View3| -> Msg) {
+    let w: f32 = 280.0
+    v.stack(id, ui.Box { w: .Fixed { pt: 280.0 }, h: .Fixed { pt: 280.0 } }) { mut v =>
+        v.canvas("scene", ui.Size { w: 280.0, h: 280.0 }) { mut c, _ =>
+            let time: f32 = blood_animate.base.secs(c.t_ns) * view.speed
+            for i in 0u64..7u64 {
+                for k in 0u64..32u64 {
+                    let f = (i + 1u64).to_f32() / 8.0 * blood_animate.base.PI
+                    let a = k.to_f32() / 32.0 * blood_animate.base.TAU
+                    let b = (k + 1u64).to_f32() / 32.0 * blood_animate.base.TAU
+                    let p = blood_animate.base.p3(std.f32.sin(f) * std.f32.cos(a), std.f32.cos(f), std.f32.sin(f) * std.f32.sin(a)).turn(time * 0.4 + view.yaw, 0.45 + view.pitch).grow(view.zoom)
+                    let q = blood_animate.base.p3(std.f32.sin(f) * std.f32.cos(b), std.f32.cos(f), std.f32.sin(f) * std.f32.sin(b)).turn(time * 0.4 + view.yaw, 0.45 + view.pitch).grow(view.zoom)
+                    if p.z > -0.35 { c.line(p.flat(w), q.flat(w), blood_animate.base.pen(1.6, ui.Color.mix_srgb(t.ink_3, t.accent, ui.clamp01(p.z + 0.4)))) }
+                }
+            }
+            for i in 0u64..6u64 {
+                for k in 0u64..14u64 {
+                    let a = i.to_f32() / 6.0 * blood_animate.base.TAU
+                    let f = k.to_f32() / 14.0 * blood_animate.base.PI
+                    let g = (k + 1u64).to_f32() / 14.0 * blood_animate.base.PI
+                    let p = blood_animate.base.p3(std.f32.sin(f) * std.f32.cos(a), std.f32.cos(f), std.f32.sin(f) * std.f32.sin(a)).turn(time * 0.4 + view.yaw, 0.45 + view.pitch).grow(view.zoom)
+                    let q = blood_animate.base.p3(std.f32.sin(g) * std.f32.cos(a), std.f32.cos(g), std.f32.sin(g) * std.f32.sin(a)).turn(time * 0.4 + view.yaw, 0.45 + view.pitch).grow(view.zoom)
+                    if p.z > -0.35 { c.line(p.flat(w), q.flat(w), blood_animate.base.pen(1.6, ui.Color.mix_srgb(t.ink_3, t.accent, ui.clamp01(p.z + 0.4)))) }
+                }
+            }
+        }
+        v.describe_image("Wire sphere")
+    }
+    blood_animate.base.orbit(mut v, view, turn)
+}

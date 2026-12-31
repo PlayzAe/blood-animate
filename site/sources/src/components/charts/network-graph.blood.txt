@@ -1,0 +1,23 @@
+// @title Network graph
+// @about Nodes held apart by gentle forces.
+// @live
+// @demo blood_animate.ui.network_graph(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn network_graph<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 340.0, h: 230.0 }) { mut c, _ =>
+        let time: f32 = blood_animate.base.secs(c.t_ns)
+        let p = [blood_animate.base.pt(0.0, 0.0); 14]
+        for i in 0u64..14u64 {
+            let a = i.to_f32() * 2.4
+            let r = 26.0 * std.f32.sqrt(i.to_f32() * 1.05 + 0.02)
+            p[i] = blood_animate.base.pt(170.0 + std.f32.cos(a) * r * 1.45 + std.f32.sin(time * 0.9 + i.to_f32() * 1.7) * 6.0, 115.0 + std.f32.sin(a) * r + std.f32.cos(time * 0.8 + i.to_f32()) * 6.0)
+        }
+        for i in 0u64..14u64 { for k in 0u64..14u64 { if k > i && p[i].dist(p[k]) < 74.0 { c.line(p[i], p[k], blood_animate.base.pen(1.6, t.ink_3)) } } }
+        for i in 0u64..14u64 {
+            let big = i % 5u64 == 0u64
+            blood_animate.base.disc(mut c, p[i].x, p[i].y, if big { 12.0 } else { 6.5 }, if big { t.accent } else { t.paper_2 })
+        }
+    }
+    v.describe_image("Network graph")
+}

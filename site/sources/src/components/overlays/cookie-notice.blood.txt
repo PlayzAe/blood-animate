@@ -1,0 +1,28 @@
+// @title Permission notice
+// @about Asks once, plainly, with equal choices.
+// @demo blood_animate.ui.cookie_notice(mut v, "c", s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn cookie_notice<Msg>(mut v: ui.View<Msg>, id: str, answer: u32, t: blood_animate.theme.Tokens, choose: |u32| -> Msg) {
+    let k = v.spring("${id}.k", if answer == 0u32 { 1.0 } else { 0.0 }, motion.REFLOW)
+    v.col(id, ui.Box { w: .Fixed { pt: 390.0 }, h: .Fixed { pt: 170.0 }, justify: .End, align: .Center }) { mut v =>
+        if k > 0.02 {
+            v.col("c", ui.Box { w: .Fill, gap: 14.0, style: v.style(ui.Style { opacity: ui.clamp01(k), scale: 0.94 + 0.06 * k, ..blood_animate.base.card(t, 20.0, 20.0) }) }) { mut v =>
+                blood_animate.base.text(mut v, "a", "May we count visits?", 18.0, ui.FACE_SEMIBOLD, t.paper)
+                blood_animate.base.text(mut v, "b", "No names, no tracking across sites. Just a number each day.", 14.0, ui.FACE_REGULAR, t.paper_2)
+                v.row("r", ui.Box { w: .Fill, gap: 8.0 }) { mut v =>
+                    blood_animate.base.action(mut v, "y", "Yes, count me", true, t, choose(1u32))
+                    blood_animate.base.action(mut v, "n", "No thanks", false, t, choose(2u32))
+                }
+            }
+        }
+        else {
+            v.row("done", ui.Box { w: .Hug, gap: 9.0, align: .Center }) { mut v =>
+                v.on_click(choose(0u32))
+                v.describe_click_label("Ask again")
+                blood_animate.base.icon(mut v, "i", "check", 18.0, t.good)
+                blood_animate.base.text(mut v, "l", if answer == 1u32 { "Thanks. Press to undo" } else { "Understood. Press to undo" }, 14.5, ui.FACE_MEDIUM, t.paper_2)
+            }
+        }
+    }
+}

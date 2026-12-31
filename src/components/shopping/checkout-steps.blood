@@ -1,0 +1,34 @@
+// @title Checkout
+// @about Three steps in one card. Finished ones fold to a line.
+// @init i=1
+// @demo blood_animate.ui.checkout_steps(mut v, "c", ["Contact", "Delivery", "Payment"], ["mina@example.com", "12 Quay Street", "Card ending 4417"], s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn checkout_steps<Msg>(mut v: ui.View<Msg>, id: str, names: [str], values: [str], at: u32, t: blood_animate.theme.Tokens, go: |u32| -> Msg) {
+    v.col(id, ui.Box { w: .Fixed { pt: 350.0 }, style: v.style(blood_animate.base.card(t, 20.0, 10.0)) }) { mut v =>
+        for i in 0u64..names.len() {
+            let on = i.to_u32() == at
+            let done = i.to_u32() < at
+            let k = v.spring("k${i}", if on { 1.0 } else { 0.0 }, motion.REFLOW)
+            v.col_ix(i, ui.Box { w: .Fill, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.fill(ui.Color.mix_srgb(t.ink_1, t.ink_2, k), 14.0) }) }) { mut v =>
+                v.row("h", ui.Box { w: .Fill, h: .Fixed { pt: 52.0 }, gap: 12.0, align: .Center, pad: ui.Insets.xy(13.0, 0.0) }) { mut v =>
+                    v.on_click(go(i.to_u32()))
+                    v.describe_click_label(names[i])
+                    v.row("n", ui.Box { w: .Fixed { pt: 28.0 }, h: .Fixed { pt: 28.0 }, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(if done { t.good } else if on { t.accent } else { t.ink_3 }, 999.0)) }) { mut v =>
+                        if done { blood_animate.base.icon(mut v, "c", "check", 15.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0)) } else { blood_animate.base.text(mut v, "n", "${i + 1u64}", 13.0, ui.FACE_BOLD, if on { t.accent_ink } else { t.paper_2 }) }
+                    }
+                    v.row("l", ui.Box { w: .Fill }) { mut v =>
+                        blood_animate.base.text(mut v, "l", names[i], 15.0, ui.FACE_SEMIBOLD, if on || done { t.paper } else { t.paper_3 })
+                    }
+                    if done { blood_animate.base.text(mut v, "v", values[i], 13.0, ui.FACE_REGULAR, t.paper_2) }
+                }
+                v.col("b", ui.Box { w: .Fill, h: .Fixed { pt: 104.0 * k }, gap: 9.0, style: v.style(ui.Style { clip_children: true, opacity: k, pad: ui.Insets { left: 53.0, top: 0.0, right: 13.0, bottom: 0.0 } }) }) { mut v =>
+                    v.row("f", ui.Box { w: .Fill, h: .Fixed { pt: 42.0 }, align: .Center, style: v.style(ui.Style { bg: .Some(t.ink_1), border: .Some(t.line_2), border_w: 1.0, radius: 11.0, pad: ui.Insets.xy(13.0, 0.0) }) }) { mut v =>
+                        blood_animate.base.text(mut v, "v", values[i], 14.0, ui.FACE_MEDIUM, t.paper)
+                    }
+                    blood_animate.base.action(mut v, "go", "Continue", true, t, go(i.to_u32() + 1u32))
+                }
+            }
+        }
+    }
+}

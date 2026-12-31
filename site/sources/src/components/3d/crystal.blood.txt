@@ -1,0 +1,33 @@
+// @title Crystal
+// @about A faceted gem that stays solid from every angle.
+// @live
+// @demo blood_animate.ui.crystal(mut v, "c", s.view, t) { view => Msg.View { view } }
+namespace blood_animate.ui
+
+pub fn crystal<Msg>(mut v: ui.View<Msg>, id: str, view: blood_animate.base.View3, t: blood_animate.theme.Tokens, turn: |blood_animate.base.View3| -> Msg) {
+    let w: f32 = 250.0
+    v.stack(id, ui.Box { w: .Fixed { pt: 250.0 }, h: .Fixed { pt: 270.0 } }) { mut v =>
+        v.canvas("scene", ui.Size { w: 250.0, h: 270.0 }) { mut c, _ =>
+            let time: f32 = blood_animate.base.secs(c.t_ns) * view.speed
+            let dark = ui.Color.mix_srgb(t.accent, t.ink_0, 0.7)
+            let lit = ui.Color.mix_srgb(t.accent, t.paper, 0.7)
+            let top = blood_animate.base.p3(0.0, -1.0, 0.0).turn(time * 0.6 + view.yaw, 0.22 + view.pitch).grow(view.zoom)
+            let low = blood_animate.base.p3(0.0, 1.05, 0.0).turn(time * 0.6 + view.yaw, 0.22 + view.pitch).grow(view.zoom)
+            for i in 0u64..8u64 {
+                let a = i.to_f32() / 8.0 * blood_animate.base.TAU
+                let b = (i + 1u64).to_f32() / 8.0 * blood_animate.base.TAU
+                let m = (a + b) * 0.5
+                let p = blood_animate.base.p3(std.f32.cos(a) * 0.62, -0.42, std.f32.sin(a) * 0.62).turn(time * 0.6 + view.yaw, 0.22 + view.pitch).grow(view.zoom)
+                let q = blood_animate.base.p3(std.f32.cos(b) * 0.62, -0.42, std.f32.sin(b) * 0.62).turn(time * 0.6 + view.yaw, 0.22 + view.pitch).grow(view.zoom)
+                let g = blood_animate.base.p3(std.f32.cos(m) * 0.7, 0.0, std.f32.sin(m) * 0.7).turn(time * 0.6 + view.yaw, 0.22 + view.pitch).grow(view.zoom)
+                let g2 = blood_animate.base.p3(std.f32.cos(m + blood_animate.base.TAU / 8.0) * 0.7, 0.0, std.f32.sin(m + blood_animate.base.TAU / 8.0) * 0.7).turn(time * 0.6 + view.yaw, 0.22 + view.pitch).grow(view.zoom)
+                blood_animate.base.facet(mut c, top, p, q, w, dark, lit)
+                blood_animate.base.facet(mut c, p, q, g, w, dark, lit)
+                blood_animate.base.facet(mut c, q, g, g2, w, dark, lit)
+                blood_animate.base.facet(mut c, low, g, g2, w, dark, lit)
+            }
+        }
+        v.describe_image("Crystal")
+    }
+    blood_animate.base.orbit(mut v, view, turn)
+}

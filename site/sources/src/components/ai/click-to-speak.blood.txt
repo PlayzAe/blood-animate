@@ -1,0 +1,36 @@
+// @title Click to speak
+// @about A microphone that opens into a live waveform with a running clock.
+// @live
+// @demo blood_animate.ui.click_to_speak(mut v, "c", s.since, t) { ns => Msg.Since { ns } }
+namespace blood_animate.ui
+
+/// `since` is when recording began on the view's clock, or 0. Feed real levels in place of the sines.
+pub fn click_to_speak<Msg>(mut v: ui.View<Msg>, id: str, since: u64, t: blood_animate.theme.Tokens, record: |u64| -> Msg) {
+    let on = since > 0u64
+    let k = v.spring("${id}.k", if on { 1.0 } else { 0.0 }, motion.REFLOW)
+    let secs = if on && v.now_ns > since { blood_animate.base.secs(v.now_ns - since) } else { 0.0 }
+    v.col(id, ui.Box { w: .Fixed { pt: 420.0 }, gap: 20.0, align: .Center }) { mut v =>
+        v.stack("m", ui.Box { w: .Fixed { pt: 104.0 }, h: .Fixed { pt: 104.0 } }) { mut v =>
+            v.on_click(record(if on { 0u64 } else { v.now_ns }))
+            v.describe_click_label(if on { "Stop" } else { "Speak" })
+            v.canvas("r", ui.Size { w: 104.0, h: 104.0 }) { mut c, _ =>
+                if k > 0.01 { for i in 0u64..3u64 { let u = blood_animate.base.phase(c.t_ns, 1.8) + i.to_f32() / 3.0
+                let w = u - std.f32.floor(u)
+                blood_animate.base.ring(mut c, 52.0, 52.0, 31.0 + 20.0 * w, 0.0, 1.0, 2.0, t.accent.with_alpha((1.0 - w) * 0.7 * k)) } }
+                blood_animate.base.disc(mut c, 52.0, 52.0, 31.0 + 2.0 * k * std.f32.sin(blood_animate.base.secs(c.t_ns) * 7.0), ui.Color.mix_srgb(t.ink_3, t.accent, k))
+            }
+            v.canvas("i", ui.Size { w: 104.0, h: 104.0 }) { mut c, _ => if k > 0.5 { blood_animate.base.line(mut c, 46.0, 52.0, 58.0, 52.0, 14.0, t.accent_ink) } else { blood_animate.base.paint_icon(mut c, "mic", 39.0, 39.0, 26.0, t.paper) } }
+        }
+        v.canvas("w", ui.Size { w: 420.0, h: 54.0 }) { mut c, _ =>
+            let time = blood_animate.base.secs(c.t_ns)
+            for i in 0u64..60u64 {
+                let u = i.to_f32() / 59.0
+                let voice = (std.f32.sin(time * 6.1 + u * 13.0) * std.f32.sin(time * 2.3 + u * 31.0)).abs() * std.f32.sin(u * blood_animate.base.PI)
+                let h = 1.0 + 24.0 * voice * k
+                blood_animate.base.line(mut c, 5.0 + i.to_f32() * 6.95, 27.0 - h, 5.0 + i.to_f32() * 6.95, 27.0 + h, 2.6, ui.Color.mix_srgb(t.ink_3, t.accent, k * (0.4 + voice)))
+            }
+        }
+        let s = secs.to_u64()
+        blood_animate.base.text_mid(mut v, "t", if on { "${s / 60u64}:${if s % 60u64 < 10u64 { "0" } else { "" }}${s % 60u64}" } else { "Click to speak" }, 16.0, if on { ui.FACE_MONO } else { ui.FACE_SEMIBOLD }, if on { t.paper } else { t.paper_2 })
+    }
+}

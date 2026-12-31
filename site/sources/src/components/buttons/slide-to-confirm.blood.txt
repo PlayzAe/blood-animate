@@ -1,0 +1,31 @@
+// @title Slide to confirm
+// @about Drag the handle to the end to confirm. It springs back if you stop short.
+// @init x=0.0
+// @demo blood_animate.ui.slide_to_confirm(mut v, "pay", "Slide to pay", "Paid", s.x, s.on, t, { x => Msg.Slide { x } }, .Toggle)
+namespace blood_animate.ui
+
+pub fn slide_to_confirm<Msg>(mut v: ui.View<Msg>, id: str, label: str, done_label: str, at: f32, done: bool, t: blood_animate.theme.Tokens, move_to: |f32| -> Msg, move confirm: Msg) {
+    let w: f32 = 280.0
+    let knob: f32 = 48.0
+    let k = v.spring("${id}.k", if done { 1.0 } else { at }, motion.SWIFT)
+    let shell = v.style(ui.Style { bg: .Some(t.ink_2), border: .Some(t.line_2), border_w: 1.0, radius: 999.0, clip_children: true })
+    v.stack(id, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: 56.0 }, style: shell }) { mut v =>
+        v.on_drag { ev =>
+            let x = ui.clamp01((ev.x - ev.rect.x - 28.0) / (ev.rect.w - 56.0))
+            if done { return .None }
+            if ev.kind is .End { return .Some(if x > 0.92 { confirm } else { move_to(0.0) }) }
+            if ev.kind is .Cancel { return .Some(move_to(0.0)) }
+            .Some(move_to(x))
+        }
+        v.describe_label(label)
+        blood_animate.base.block(mut v, "fill", knob + 8.0 + (w - knob - 8.0) * k, 56.0, if done { t.good } else { t.accent.with_alpha(0.28) }, 999.0)
+        v.row("in", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: v.style(ui.Style { opacity: if done { 1.0 } else { 1.0 - k } }) }) { mut v =>
+            blood_animate.base.text(mut v, "l", if done { done_label } else { label }, 15.0, ui.FACE_SEMIBOLD, t.paper)
+        }
+        blood_animate.base.place(mut v, "at", 4.0 + (w - knob - 8.0) * k, 4.0) { mut v =>
+            v.row("knob", ui.Box { w: .Fixed { pt: knob }, h: .Fixed { pt: knob }, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(t.paper, 999.0)) }) { mut v =>
+                blood_animate.base.icon(mut v, if done { "ok" } else { "go" }, if done { "check" } else { "arrow-right" }, 20.0, t.ink_0)
+            }
+        }
+    }
+}

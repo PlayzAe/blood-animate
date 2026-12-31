@@ -1,0 +1,28 @@
+// @title Tool call card
+// @about One tool run with its input, status and time.
+// @demo blood_animate.ui.tool_call(mut v, "c", "search_flights", "Oslo to Porto, 3 May", s.open, t, if s.open { Msg.Close } else { Msg.Open })
+namespace blood_animate.ui
+
+pub fn tool_call<Msg>(mut v: ui.View<Msg>, id: str, tool: str, input: str, open: bool, t: blood_animate.theme.Tokens, move toggle: Msg) {
+    let k = v.spring("${id}.k", if open { 1.0 } else { 0.0 }, motion.REFLOW)
+    v.col(id, ui.Box { w: .Fixed { pt: 370.0 }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.card(t, 14.0, 0.0) }) }) { mut v =>
+        v.row("top", ui.Box { w: .Fill, h: .Fixed { pt: 58.0 }, gap: 12.0, align: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(t.ink_2), pad: ui.Insets.xy(14.0, 0.0) }) }) { mut v =>
+            v.on_click(move toggle)
+            v.describe_click_label("Show details")
+            v.row("i", ui.Box { w: .Fixed { pt: 34.0 }, h: .Fixed { pt: 34.0 }, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(t.good.with_alpha(0.18), 9.0)) }) { mut v =>
+                blood_animate.base.icon(mut v, "i", "search", 17.0, t.good)
+            }
+            v.col("n", ui.Box { w: .Fill }) { mut v =>
+                blood_animate.base.text(mut v, "a", tool, 14.0, ui.FACE_MONO, t.paper)
+                blood_animate.base.text(mut v, "b", input, 13.0, ui.FACE_REGULAR, t.paper_2)
+            }
+            blood_animate.base.text(mut v, "ms", "0.8 s", 13.0, ui.FACE_MEDIUM, t.paper_3)
+            blood_animate.base.icon(mut v, "c", if open { "chevron-up" } else { "chevron-down" }, 16.0, t.paper_2)
+        }
+        v.col("more", ui.Box { w: .Fill, h: .Fixed { pt: 92.0 * k }, gap: 7.0, style: v.style(ui.Style { clip_children: true, bg: .Some(t.ink_2), opacity: k, pad: ui.Insets.xy(16.0, 12.0 * k) }) }) { mut v =>
+            blood_animate.base.text(mut v, "a", "12 results", 13.0, ui.FACE_SEMIBOLD, t.paper)
+            blood_animate.base.text(mut v, "b", "Cheapest 84, fastest 3 h 40 min", 13.0, ui.FACE_REGULAR, t.paper_2)
+            blood_animate.base.text(mut v, "c", "Sorted by total time", 13.0, ui.FACE_REGULAR, t.paper_2)
+        }
+    }
+}

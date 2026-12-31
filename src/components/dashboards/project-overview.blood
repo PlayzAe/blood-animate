@@ -1,0 +1,35 @@
+// @title Project overview
+// @about Team progress, due dates and who is working on what.
+// @wide
+// @init on=true
+// @demo blood_animate.ui.project_overview(mut v, "c", [("Harbour site", 0.82, "Fri"), ("Map tiles", 0.45, "12 May"), ("Sound pack", 0.18, "June")], s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn project_overview<Msg>(mut v: ui.View<Msg>, id: str, rows: [(str, f32, str)], shown: bool, t: blood_animate.theme.Tokens, move replay: Msg) {
+    let grow = v.spring("${id}.g", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.col(id, ui.Box { w: .Fixed { pt: 600.0 }, gap: 10.0, style: v.style(ui.Style { bg: .Some(t.ink_2), radius: 24.0, pad: ui.Insets.all(18.0) }) }) { mut v =>
+        v.row("h", ui.Box { w: .Fill, align: .Center, justify: .SpaceBetween, pad: ui.Insets.xy(4.0, 4.0) }) { mut v =>
+            blood_animate.base.text(mut v, "t", "Projects", 22.0, ui.FACE_BOLD, t.paper)
+            blood_animate.base.action(mut v, "r", "Replay", false, t, move replay)
+        }
+        for i in 0u64..rows.len() {
+            let (name, p, due) = rows[i]
+            v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 88.0 }, gap: 18.0, align: .Center, style: v.style(blood_animate.base.arrive(grow, i, rows.len(), ui.Style { pad: ui.Insets.xy(18.0, 0.0), ..blood_animate.base.fill(t.ink_1, 18.0) })) }) { mut v =>
+                v.canvas("g", ui.Size { w: 54.0, h: 54.0 }) { mut c, _ =>
+                    blood_animate.base.ring(mut c, 27.0, 27.0, 22.0, 0.0, 1.0, 7.0, t.ink_3)
+                    blood_animate.base.ring(mut c, 27.0, 27.0, 22.0, 0.0, p * blood_animate.base.stagger(grow, i, rows.len()), 7.0, [t.good, t.accent, t.warn][i % 3u64])
+                }
+                v.col("n", ui.Box { w: .Fill, gap: 3.0 }) { mut v =>
+                    blood_animate.base.text(mut v, "a", name, 17.0, ui.FACE_SEMIBOLD, t.paper)
+                    blood_animate.base.text(mut v, "b", "${(p * 100.0 * blood_animate.base.stagger(grow, i, rows.len())).to_u32()}% done", 13.5, ui.FACE_REGULAR, t.paper_2)
+                }
+                v.row("who", ui.Box { w: .Hug, gap: 5.0 }) { mut v =>
+                    for n in 0u64..3u64 - i { blood_animate.base.avatar(mut v, "a${n}", ["MK", "IA", "NK"][n], 36.0, [t.accent, t.ink_3, t.warn][n], [t.accent_ink, t.paper, t.ink_0][n]) }
+                }
+                v.row("d", ui.Box { w: .Fixed { pt: 76.0 }, justify: .End }) { mut v =>
+                    blood_animate.base.pill(mut v, "p", due, 13.0, t.ink_3, t.paper)
+                }
+            }
+        }
+    }
+}

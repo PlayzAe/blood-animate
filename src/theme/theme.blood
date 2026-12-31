@@ -1,0 +1,111 @@
+// Colour tokens: blood red and five seal-ink accents, each in a dark and a light palette.
+namespace blood_animate.theme
+
+@derive(Copy, Eq)
+pub enum Accent {
+    Blood     // Deep red (#e5202b), the default
+    Shu       // Seal vermilion (#f0532c)
+    Yamabuki  // Warm amber gold (#f3aa36)
+    Matcha    // Botanical green (#9dbb5c)
+    Ai        // Indigo blue (#6f8fe6)
+    Sakura    // Blossom rose (#ee83a1)
+}
+
+@derive(Copy)
+pub struct Tokens {
+    pub ink_0: ui.Color
+    pub ink_1: ui.Color
+    pub ink_2: ui.Color
+    pub ink_3: ui.Color
+    pub line: ui.Color
+    pub line_2: ui.Color
+    pub paper: ui.Color
+    pub paper_2: ui.Color
+    pub paper_3: ui.Color
+    pub accent: ui.Color
+    pub accent_soft: ui.Color
+    pub accent_ink: ui.Color
+    pub good: ui.Color
+    pub warn: ui.Color
+    pub bad: ui.Color
+    pub radius_sm: f32 = 6.0
+    pub radius_md: f32 = 10.0
+    pub radius_lg: f32 = 14.0
+    pub radius_xl: f32 = 18.0
+}
+
+pub fn accent_color(a: Accent) -> ui.Color {
+    match a {
+        .Blood => ui.Color.from_rgb(0xE5202Bu32, 1.0)
+        .Shu => ui.Color.from_rgb(0xF0532Cu32, 1.0)
+        .Yamabuki => ui.Color.from_rgb(0xF3AA36u32, 1.0)
+        .Matcha => ui.Color.from_rgb(0x9DBB5Cu32, 1.0)
+        .Ai => ui.Color.from_rgb(0x0079EAu32, 1.0)
+        .Sakura => ui.Color.from_rgb(0xEE83A1u32, 1.0)
+    }
+}
+
+pub fn accent_name(a: Accent) -> str {
+    match a {
+        .Blood => "Blood"
+        .Shu => "Shu"
+        .Yamabuki => "Yamabuki"
+        .Matcha => "Matcha"
+        .Ai => "Ai"
+        .Sakura => "Sakura"
+    }
+}
+
+pub fn dark(a: Accent) -> Tokens {
+    let ac = accent_color(a)
+    let white = ui.Color.from_rgb(0xFFFFFFu32, 1.0)
+    let ink_on_accent = match a {
+        .Ai => white
+        .Blood => white
+        .Shu => white
+        _ => ui.Color.from_rgb(0x111113u32, 1.0)
+    }
+    Tokens {
+        ink_0: ui.Color.from_rgb(0x151417u32, 1.0)
+        ink_1: ui.Color.from_rgb(0x1E1C21u32, 1.0)
+        ink_2: ui.Color.from_rgb(0x28262Cu32, 1.0)
+        ink_3: ui.Color.from_rgb(0x37343Cu32, 1.0)
+        line: white.with_alpha(0.08)
+        line_2: white.with_alpha(0.16)
+        paper: ui.Color.from_rgb(0xF4F4F6u32, 1.0)
+        paper_2: ui.Color.from_rgb(0xA1A1AAu32, 1.0)
+        paper_3: ui.Color.from_rgb(0x71717Au32, 1.0)
+        accent: ac
+        accent_soft: ac.with_alpha(0.18)
+        accent_ink: ink_on_accent
+        good: ui.Color.from_rgb(0x22C55Eu32, 1.0)
+        warn: ui.Color.from_rgb(0xF59E0Bu32, 1.0)
+        bad: ui.Color.from_rgb(0xEF4444u32, 1.0)
+    }
+}
+
+pub fn light(a: Accent) -> Tokens {
+    let ac = accent_color(a)
+    let ink = ui.Color.from_rgb(0x18181Bu32, 1.0)
+    Tokens {
+        ink_0: ui.Color.from_rgb(0xFAFAFAu32, 1.0)
+        ink_1: ui.Color.from_rgb(0xFFFFFFu32, 1.0)
+        ink_2: ui.Color.from_rgb(0xF4F4F5u32, 1.0)
+        ink_3: ui.Color.from_rgb(0xE4E4E7u32, 1.0)
+        line: ink.with_alpha(0.09)
+        line_2: ink.with_alpha(0.18)
+        paper: ui.Color.from_rgb(0x18181Bu32, 1.0)
+        paper_2: ui.Color.from_rgb(0x52525Bu32, 1.0)
+        paper_3: ui.Color.from_rgb(0x71717Au32, 1.0)
+        accent: ac
+        accent_soft: ac.with_alpha(0.14)
+        accent_ink: ui.Color.from_rgb(0xFFFFFFu32, 1.0)
+        good: ui.Color.from_rgb(0x16A34Au32, 1.0)
+        warn: ui.Color.from_rgb(0xD97706u32, 1.0)
+        bad: ui.Color.from_rgb(0xDC2626u32, 1.0)
+    }
+}
+
+pub fn palette(a: Accent, dark_mode: bool) -> Tokens {
+    if dark_mode { dark(a) } else { light(a) }
+}

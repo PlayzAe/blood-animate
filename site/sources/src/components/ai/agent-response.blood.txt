@@ -1,0 +1,135 @@
+// @title Agent response
+// @about A whole answer as it happens: thinking, files read, an edit, a command, then the reply. Open any row to look inside.
+// @live
+// @wide
+// @deps code-editor
+// @credit Pattern after AI Agent Response by @jahed on 21st.dev
+// @demo blood_animate.ui.agent_response(mut v, "c", "Why does the dock jump when it opens?", s.since, s.i, t, { ns => Msg.Since { ns } }, { i => Msg.Flip { i } })
+namespace blood_animate.ui
+
+/// `since` is when the run began, on the view's clock, and 0 plays it in a loop. `open` has a bit
+/// for each row that is unfolded.
+pub fn agent_response<Msg>(mut v: ui.View<Msg>, id: str, ask: str, since: u64, open: u32, t: blood_animate.theme.Tokens, replay: |u64| -> Msg, fold: |u32| -> Msg) {
+    let at = blood_animate.base.clock(v.now_ns, since, 24.0)
+    let starts: [f32; 5] = [0.6, 4.2, 5.6, 7.4, 9.8]
+    let ends: [f32; 5] = [4.0, 5.4, 7.2, 9.6, 12.4]
+    let icons = ["sparkle", "file", "search", "edit", "code"]
+    let doing = ["Thinking", "Reading dock.blood", "Searching for spring", "Editing dock.blood", "Running blood check"]
+    let done = ["Thought for 3 s", "Read dock.blood", "Found spring in 4 places", "Changed 2 lines in dock.blood", "blood check passed"]
+    let over = at > 12.8
+    let tree = v.spring("${id}.tree", if over && open & 32u32 == 0u32 { 0.0 } else { 1.0 }, motion.REFLOW)
+    v.col(id, ui.Box { w: .Fixed { pt: 600.0 }, h: .Fixed { pt: 520.0 }, gap: 12.0 }) { mut v =>
+        v.row("me", ui.Box { w: .Fill, justify: .End }) { mut v =>
+            v.row("b", ui.Box { w: .Hug, h: .Fixed { pt: 44.0 }, align: .Center, style: v.style(ui.Style { bg: .Some(t.ink_3), radius: 20.0, pad: ui.Insets.xy(18.0, 0.0) }) }) { mut v => blood_animate.base.text(mut v, "t", ask, 15.5, ui.FACE_REGULAR, t.paper) }
+        }
+        v.row("sum", ui.Box { w: .Hug, h: .Fixed { pt: 32.0 }, gap: 8.0, align: .Center }) { mut v =>
+            v.on_click(fold(5u32))
+            v.describe_click_label("Show or hide the steps")
+            if over { blood_animate.base.text(mut v, "t", "Read 1 file, searched once, changed 2 lines", 15.0, ui.FACE_MEDIUM, t.paper_2) } else { blood_animate.base.shimmer(mut v, "t", "Working on it", 15.0, ui.FACE_MEDIUM, t.paper_3, t.paper) }
+            blood_animate.base.icon(mut v, "c", if tree > 0.5 { "chevron-down" } else { "chevron-right" }, 14.0, t.paper_3)
+        }
+        let heights: [f32; 5] = [66.0, 146.0, 66.0, 96.0, 78.0]
+        let tall: f32 = 0.0
+        let opened: [f32; 5] = [0.0; 5]
+        for i in 0u64..5u64 {
+            let live = at > starts[i] && at < ends[i]
+            // The row at work opens itself. After that it follows the reader.
+            opened[i] = v.spring("${id}.o${i}", if at < starts[i] { 0.0 } else if (live && i != 2u64) != ((open >> i.to_u32()) & 1u32 == 1u32) { 1.0 } else { 0.0 }, motion.REFLOW)
+            if at > starts[i] { tall += 34.0 + heights[i] * opened[i] }
+        }
+        v.stack("tree", ui.Box { w: .Fill, h: .Fixed { pt: tall * tree }, style: v.style(ui.Style { clip_children: true, opacity: ui.clamp01(tree) }) }) { mut v =>
+            v.canvas("rail", ui.Size { w: 40.0, h: 460.0 }) { mut c, _ =>
+                let y: f32 = 0.0
+                for i in 0u64..5u64 {
+                    if at > starts[i] {
+                        let k = blood_animate.base.ease(0.0, 0.35, at - starts[i])
+                        let next = y + 17.0
+                        c.quad_bezier(blood_animate.base.pt(12.5, next - 7.0), blood_animate.base.pt(12.5, next), blood_animate.base.pt(12.5 + 7.0 * k, next), blood_animate.base.pen(1.5, t.ink_3))
+                        blood_animate.base.line(mut c, 12.5 + 6.0 * k, next, 12.5 + 14.0 * k, next, 1.5, t.ink_3)
+                        blood_animate.base.line(mut c, 12.5, if i == 0u64 { 0.0 } else { y - heights[i - 1u64] * opened[i - 1u64] - 17.0 - 7.0 }, 12.5, next - 7.0, 1.5, t.ink_3)
+                        y += 34.0 + heights[i] * opened[i]
+                    }
+                }
+            }
+            let y: f32 = 0.0
+            for i in 0u64..5u64 {
+                if at > starts[i] {
+                    let live = at < ends[i]
+                    let inn = blood_animate.base.ease(0.0, 0.3, at - starts[i])
+                    blood_animate.base.place(mut v, "r${i}", 32.0, y + 6.0 * (1.0 - inn)) { mut v =>
+                        v.row("r", ui.Box { w: .Hug, h: .Fixed { pt: 32.0 }, gap: 9.0, align: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(t.ink_2), radius: 9.0, opacity: inn, pad: ui.Insets.xy(6.0, 0.0) }) }) { mut v =>
+                            v.on_click(fold(i.to_u32()))
+                            v.describe_click_label(done[i])
+                            blood_animate.base.icon(mut v, "i", icons[i], 15.0, if live { t.accent } else { t.paper_3 })
+                            if live { blood_animate.base.shimmer(mut v, "t", doing[i], 14.5, ui.FACE_MEDIUM, t.paper_3, t.paper) } else { blood_animate.base.text(mut v, "t", done[i], 14.5, ui.FACE_MEDIUM, t.paper_2) }
+                            if i == 3u64 && !live {
+                                blood_animate.base.text(mut v, "p", "+2", 13.0, ui.FACE_MONO, t.good)
+                                blood_animate.base.text(mut v, "m", "-1", 13.0, ui.FACE_MONO, t.bad)
+                            }
+                        }
+                    }
+                    if opened[i] > 0.02 {
+                        blood_animate.base.place(mut v, "d${i}", 38.0, y + 34.0) { mut v =>
+                            v.stack("d", ui.Box { w: .Fixed { pt: 540.0 }, h: .Fixed { pt: ui.nonneg_f32(heights[i] * opened[i] - 8.0) }, style: v.style(ui.Style { clip_children: true, bg: .Some(if i == 0u64 { ui.Color.clear() } else { t.ink_1 }), border: .Some(if i == 0u64 { ui.Color.clear() } else { t.line_2 }), border_w: 1.0, radius: 12.0, opacity: ui.clamp01(opened[i]) }) }) { mut v =>
+                                let mono = ui.Font.sized(12.5, ui.FACE_MONO)
+                                let cell = blood_animate.base.text_width(mut v, "0000000000", mono) / 10.0
+                                let into = at - starts[i]
+                                if i == 0u64 {
+                                    let said = ["The dock is measured before its icons have a size.", "So the first frame is narrow, and the spring runs from there.", "Setting a width first should stop the jump."]
+                                    for n in 0u64..3u64 {
+                                        let k = blood_animate.base.ease(n.to_f32() * 1.0, n.to_f32() * 1.0 + 0.7, into)
+                                        let _ = v.paint_text(said[n], ui.PaintText { at: ui.Rect { x: 0.0, y: n.to_f32() * 20.0 + 5.0 * (1.0 - k), w: 536.0, h: 18.0 }, color: t.paper_3.with_alpha(k), font: ui.Font.sized(13.5, ui.FACE_REGULAR) })
+                                    }
+                                } else if i == 1u64 {
+                                    let code = ["pub fn dock(mut v: View, id: str) {", "    let w = v.spring(\"w\", 0.0, SETTLE)", "    v.row(id, Box { w: Fixed(w) }) {", "        for icon in icons {", "            tile(mut v, icon)", "        }"]
+                                    for n in 0u64..6u64 {
+                                        let k = blood_animate.base.ease(n.to_f32() * 0.1, n.to_f32() * 0.1 + 0.25, into)
+                                        let ry = 10.0 + n.to_f32() * 20.0
+                                        let _ = v.paint_text("${n + 1u64}", ui.PaintText { at: ui.Rect { x: 0.0, y: ry, w: 28.0, h: 18.0 }, color: t.paper_3.with_alpha(k), font: ui.Font.aligned(12.0, ui.FACE_MONO, .Right) })
+                                        let x: f32 = 42.0
+                                        for (part, ink) in blood_animate.ui.code_parts(code[n], t) {
+                                            let _ = v.paint_text(part, ui.PaintText { at: ui.Rect { x, y: ry, w: 500.0, h: 18.0 }, color: ink.with_alpha(k), font: mono })
+                                            x += (part.len()).to_f32() * cell
+                                        }
+                                    }
+                                } else if i == 2u64 {
+                                    for n in 0u64..2u64 { let _ = v.paint_text(["dock.blood:2   v.spring(\"w\", 0.0, SETTLE)", "sheet.blood:9  v.spring(\"h\", tall, SETTLE)"][n], ui.PaintText { at: ui.Rect { x: 14.0, y: 9.0 + n.to_f32() * 20.0, w: 520.0, h: 18.0 }, color: t.paper_2, font: mono }) }
+                                } else if i == 3u64 {
+                                    let rows = [("-", "    let w = v.spring(\"w\", 0.0, SETTLE)"), ("+", "    let full = icons.len() * 56.0"), ("+", "    let w = v.spring(\"w\", full, SETTLE)")]
+                                    for n in 0u64..3u64 {
+                                        let k = blood_animate.base.ease(n.to_f32() * 0.35, n.to_f32() * 0.35 + 0.35, into)
+                                        let ink = if rows[n].0 == "-" { t.bad } else { t.good }
+                                        let ry = 8.0 + n.to_f32() * 24.0
+                                        let _ = v.paint_rect(ui.PaintRect { at: ui.Rect { x: 0.0, y: ry, w: 540.0 * k, h: 23.0 }, fill: ink.with_alpha(0.13) })
+                                        let _ = v.paint_text(rows[n].0, ui.PaintText { at: ui.Rect { x: 14.0, y: ry + 2.0, w: 14.0, h: 18.0 }, color: ink.with_alpha(k), font: mono })
+                                        let _ = v.paint_text(rows[n].1, ui.PaintText { at: ui.Rect { x: 30.0, y: ry + 2.0, w: 500.0, h: 18.0 }, color: t.paper.with_alpha(k), font: mono })
+                                    }
+                                } else {
+                                    let _ = v.paint_text(blood_animate.base.first_words("$$ blood check", into * 2.0), ui.PaintText { at: ui.Rect { x: 14.0, y: 9.0, w: 500.0, h: 18.0 }, color: t.paper, font: mono })
+                                    if into > 1.2 { let _ = v.paint_text("checked 41 files, 0 errors", ui.PaintText { at: ui.Rect { x: 14.0, y: 29.0, w: 500.0, h: 18.0 }, color: t.paper_2, font: mono }) }
+                                    if into > 1.8 { let _ = v.paint_text("exit 0", ui.PaintText { at: ui.Rect { x: 14.0, y: 48.0, w: 500.0, h: 18.0 }, color: t.good, font: mono }) }
+                                }
+                            }
+                        }
+                    }
+                    y += 34.0 + heights[i] * opened[i]
+                }
+            }
+        }
+        if over {
+            let k = (at - 13.0) / 3.2
+            v.col("say", ui.Box { w: .Fill, gap: 8.0 }) { mut v =>
+                blood_animate.base.text(mut v, "a", blood_animate.base.first_words("The dock was animating its width up from zero, so the icons had nowhere to sit for the first few frames.", k), 15.5, ui.FACE_REGULAR, t.paper)
+                if k > 0.7 { blood_animate.base.text(mut v, "b", blood_animate.base.first_words("It now starts at its full width and only the icons spring in. The check passes.", (k - 0.7) * 2.4), 15.5, ui.FACE_REGULAR, t.paper) }
+            }
+            if k > 1.2 {
+                v.row("again", ui.Box { w: .Hug, h: .Fixed { pt: 34.0 }, gap: 8.0, align: .Center, style: v.style(ui.Style { bg: .Some(t.ink_2), hover_bg: .Some(t.ink_3), radius: 11.0, pad: ui.Insets.xy(13.0, 0.0) }) }) { mut v =>
+                    v.on_click(replay(v.now_ns))
+                    v.describe_click_label("Replay")
+                    blood_animate.base.icon(mut v, "i", "refresh", 14.0, t.paper_2)
+                    blood_animate.base.text(mut v, "t", "Replay", 13.5, ui.FACE_SEMIBOLD, t.paper)
+                }
+            }
+        }
+    }
+}

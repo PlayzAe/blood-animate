@@ -1,0 +1,32 @@
+// @title Profile popover
+// @about A small card anchored to a name.
+// @init open=true
+// @demo blood_animate.ui.popover_card(mut v, "c", s.open, t, if s.open { Msg.Close } else { Msg.Open })
+namespace blood_animate.ui
+
+pub fn popover_card<Msg>(mut v: ui.View<Msg>, id: str, open: bool, t: blood_animate.theme.Tokens, move toggle: Msg) {
+    let k = v.spring("${id}.k", if open { 1.0 } else { 0.0 }, motion.POP)
+    v.col(id, ui.Box { w: .Fixed { pt: 290.0 }, gap: 9.0, align: .Center }) { mut v =>
+        if k > 0.02 {
+            v.col("c", ui.Box { w: .Fill, gap: 12.0, style: v.style(ui.Style { opacity: ui.clamp01(k), scale: 0.92 + 0.08 * k, anchor_y: 1.0, ..blood_animate.base.card(t, 18.0, 16.0) }) }) { mut v =>
+                v.row("t", ui.Box { w: .Fill, align: .Center, justify: .SpaceBetween }) { mut v =>
+                    blood_animate.base.avatar(mut v, "a", "IA", 52.0, t.accent, t.accent_ink)
+                    blood_animate.base.pill(mut v, "f", "Follow", 13.0, t.paper, t.ink_0)
+                }
+                v.col("n", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
+                    blood_animate.base.text(mut v, "a", "Ines Aalto", 17.0, ui.FACE_SEMIBOLD, t.paper)
+                    blood_animate.base.text(mut v, "b", "Draws maps of places that do not exist yet.", 14.0, ui.FACE_REGULAR, t.paper_2)
+                }
+                v.row("s", ui.Box { w: .Hug, gap: 16.0 }) { mut v =>
+                    blood_animate.base.text(mut v, "a", "128 following", 13.0, ui.FACE_MEDIUM, t.paper_2)
+                    blood_animate.base.text(mut v, "b", "4.1k followers", 13.0, ui.FACE_MEDIUM, t.paper_2)
+                }
+            }
+        }
+        v.row("h", ui.Box { w: .Hug, h: .Fixed { pt: 38.0 }, align: .Center, style: v.style(ui.Style { bg: .Some(t.ink_3), radius: 999.0, pad: ui.Insets.xy(16.0, 0.0) }) }) { mut v =>
+            v.on_click(move toggle)
+            v.describe_click_label("Show profile")
+            blood_animate.base.text(mut v, "l", "@ines", 14.5, ui.FACE_SEMIBOLD, t.accent)
+        }
+    }
+}

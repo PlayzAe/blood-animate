@@ -1,0 +1,36 @@
+// @title Floating action menu
+// @about The plus turns to a cross and fans out labelled actions.
+// @init open=true
+// @demo blood_animate.ui.fab_menu(mut v, "fab", ["image", "file", "mic"], ["Photo", "Document", "Voice note"], s.open, t, if s.open { Msg.Close } else { Msg.Open }) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn fab_menu<Msg>(mut v: ui.View<Msg>, id: str, icons: [str], labels: [str], open: bool, t: blood_animate.theme.Tokens, move toggle: Msg, pick: |u32| -> Msg) {
+    let k = v.spring("${id}.k", if open { 1.0 } else { 0.0 }, motion.MORPH)
+    v.col(id, ui.Box { w: .Fixed { pt: 220.0 }, h: .Fixed { pt: 256.0 }, gap: 12.0, align: .End, justify: .End }) { mut v =>
+        if k > 0.02 {
+            for i in 0u64..icons.len() {
+                let late = ui.clamp01(k * 1.6 - (icons.len() - 1u64 - i).to_f32() * 0.25)
+                v.row_ix(i, ui.Box { w: .Hug, gap: 12.0, align: .Center, style: v.style(ui.Style { opacity: late, scale: 0.7 + 0.3 * late, anchor_x: 1.0, anchor_y: 1.0 }) }) { mut v =>
+                    v.on_click(pick(i.to_u32()))
+                    v.describe_click_label(labels[i])
+                    v.row("tag", ui.Box { w: .Hug, style: v.style(ui.Style { pad: ui.Insets.xy(11.0, 6.0), ..blood_animate.base.card(t, 8.0, 0.0) }) }) { mut v =>
+                        blood_animate.base.text(mut v, "l", labels[i], 13.0, ui.FACE_MEDIUM, t.paper)
+                    }
+                    v.row("ic", ui.Box { w: .Fixed { pt: 46.0 }, h: .Fixed { pt: 46.0 }, align: .Center, justify: .Center, style: v.style(blood_animate.base.card(t, 999.0, 0.0)) }) { mut v =>
+                        blood_animate.base.icon(mut v, "i", icons[i], 19.0, t.paper)
+                    }
+                }
+            }
+        }
+        v.row("main", ui.Box { w: .Fixed { pt: 60.0 }, h: .Fixed { pt: 60.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(t.accent), hover_bg: .Some(ui.Color.mix_srgb(t.accent, t.paper, 0.15)), radius: 999.0, shadow_blur: 24.0, shadow_dy: 10.0, shadow_alpha: 0.4 }) }) { mut v =>
+            v.on_click(move toggle)
+            v.describe_click_label(if open { "Close menu" } else { "Open menu" })
+            v.canvas("x", ui.Size { w: 26.0, h: 26.0 }) { mut c, _ =>
+                let mid = blood_animate.base.pt(13.0, 13.0)
+                let a = k * blood_animate.base.PI * 0.75
+                c.line(blood_animate.base.pt(3.0, 13.0).rotate(mid, a), blood_animate.base.pt(23.0, 13.0).rotate(mid, a), blood_animate.base.pen(2.6, t.accent_ink))
+                c.line(blood_animate.base.pt(13.0, 3.0).rotate(mid, a), blood_animate.base.pt(13.0, 23.0).rotate(mid, a), blood_animate.base.pen(2.6, t.accent_ink))
+            }
+        }
+    }
+}

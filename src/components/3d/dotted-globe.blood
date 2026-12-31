@@ -1,0 +1,41 @@
+// @title Dotted globe
+// @about A sphere of dots with cities pinging on it. Spin it, tip it, zoom in.
+// @live
+// @demo blood_animate.ui.dotted_globe(mut v, "c", s.view, t) { view => Msg.View { view } }
+namespace blood_animate.ui
+
+pub fn dotted_globe<Msg>(mut v: ui.View<Msg>, id: str, view: blood_animate.base.View3, t: blood_animate.theme.Tokens, turn: |blood_animate.base.View3| -> Msg) {
+    let w: f32 = 300.0
+    v.stack(id, ui.Box { w: .Fixed { pt: 300.0 }, h: .Fixed { pt: 300.0 } }) { mut v =>
+        v.canvas("scene", ui.Size { w: 300.0, h: 300.0 }) { mut c, _ =>
+            let time: f32 = blood_animate.base.secs(c.t_ns) * view.speed
+            for i in 0u64..226u64 {
+                let y = 1.0 - (i.to_f32() + 0.5) / 113.0
+                let r = std.f32.sqrt(1.0 - y * y)
+                let a = i.to_f32() * 2.3999632
+                let p = blood_animate.base.p3(std.f32.cos(a) * r, y, std.f32.sin(a) * r).turn(time * 0.35 + view.yaw, 0.3 + view.pitch).grow(view.zoom)
+                let q = p.flat(w)
+                let near = ui.clamp01((p.z + 1.0) * 0.5)
+                blood_animate.base.disc(mut c, q.x, q.y, 0.7 + near * 1.7, ui.Color.mix_srgb(t.ink_3, t.paper, near).with_alpha(0.25 + near * 0.75))
+            }
+            let home = blood_animate.base.p3(0.2, -0.62, 0.76)
+            for i in 0u64..5u64 {
+                let far = [blood_animate.base.p3(0.85, -0.3, 0.42), blood_animate.base.p3(-0.8, -0.35, 0.48), blood_animate.base.p3(0.3, 0.62, 0.72), blood_animate.base.p3(-0.35, 0.2, -0.91), blood_animate.base.p3(0.6, -0.5, -0.62)][i]
+                let m = far.turn(time * 0.35 + view.yaw, 0.3 + view.pitch).grow(view.zoom)
+                let s = home.turn(time * 0.35 + view.yaw, 0.3 + view.pitch).grow(view.zoom)
+                let k = blood_animate.base.phase(c.t_ns + i * 700000000u64, 2.4)
+                let q = m.flat(w)
+                if m.z > 0.0 {
+                    blood_animate.base.disc(mut c, q.x, q.y, 3.0 + 9.0 * k, t.accent.with_alpha(0.5 * (1.0 - k)))
+                    blood_animate.base.disc(mut c, q.x, q.y, 3.4, t.accent)
+                }
+                if m.z > -0.2 && s.z > -0.2 {
+                    let mid = blood_animate.base.p3((far.x + home.x) * 0.85, (far.y + home.y) * 0.85, (far.z + home.z) * 0.85).turn(time * 0.35 + view.yaw, 0.3 + view.pitch).grow(view.zoom).flat(w)
+                    c.quad_bezier(s.flat(w), mid, q, ui.canvas.StrokeStyle { s0: k * 1.3 - 0.3, s1: k * 1.3, ..blood_animate.base.pen(2.0, t.accent) })
+                }
+            }
+        }
+        v.describe_image("Dotted globe")
+    }
+    blood_animate.base.orbit(mut v, view, turn)
+}

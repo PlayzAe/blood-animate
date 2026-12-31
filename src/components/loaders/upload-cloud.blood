@@ -1,0 +1,19 @@
+// @title Upload cloud
+// @about An arrow lifting files into a cloud.
+// @live
+// @small
+// @demo blood_animate.ui.upload_cloud(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn upload_cloud<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 110.0, h: 96.0 }) { mut c, _ =>
+        blood_animate.base.paint_icon(mut c, "cloud", 5.0, -4.0, 100.0, t.paper)
+        let k = blood_animate.base.phase(c.t_ns, 1.5)
+        let y = 84.0 - 34.0 * blood_animate.base.ease(0.0, 0.8, k)
+        c.set_alpha(1.0 - blood_animate.base.ease(0.7, 1.0, k))
+        blood_animate.base.line(mut c, 55.0, y, 55.0, y + 24.0, 5.0, t.accent)
+        blood_animate.base.line(mut c, 45.0, y + 10.0, 55.0, y, 5.0, t.accent)
+        blood_animate.base.line(mut c, 65.0, y + 10.0, 55.0, y, 5.0, t.accent)
+    }
+    v.describe_image("Upload cloud")
+}

@@ -1,0 +1,27 @@
+// @title Dialog
+// @about A focused question over a dimmed page.
+// @init open=true
+// @demo blood_animate.ui.dialog(mut v, "c", "Delete this board?", "Forty cards and their comments go with it. This cannot be undone.", s.open, t, .Close, .Close, .Open)
+namespace blood_animate.ui
+
+pub fn dialog<Msg>(mut v: ui.View<Msg>, id: str, title: str, about: str, open: bool, t: blood_animate.theme.Tokens, move keep: Msg, move confirm: Msg, move reopen: Msg) {
+    let k = v.spring("${id}.k", if open { 1.0 } else { 0.0 }, motion.POP)
+    v.stack(id, ui.Box { w: .Fixed { pt: 420.0 }, h: .Fixed { pt: 280.0 }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.fill(t.ink_2, 18.0) }) }) { mut v =>
+        v.col("page", ui.Box { w: .Fill, h: .Fill, gap: 12.0, pad: ui.Insets.all(22.0) }) { mut v =>
+            for i in 0u64..5u64 { blood_animate.base.block(mut v, "l${i}", [220.0f32, 340.0, 300.0, 356.0, 180.0][i], 16.0, t.ink_3, 8.0) }
+            blood_animate.base.action(mut v, "again", "Open dialog", false, t, move reopen)
+        }
+        if k > 0.02 {
+            v.row("dim", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x000000u32, 1.0).with_alpha(0.55 * k)) }) }) { mut v =>
+                v.col("card", ui.Box { w: .Fixed { pt: 330.0 }, gap: 10.0, style: v.style(ui.Style { opacity: ui.clamp01(k), scale: 0.9 + 0.1 * k, ..blood_animate.base.card(t, 18.0, 20.0) }) }) { mut v =>
+                    blood_animate.base.text(mut v, "a", title, 18.0, ui.FACE_SEMIBOLD, t.paper)
+                    blood_animate.base.text(mut v, "b", about, 14.0, ui.FACE_REGULAR, t.paper_2)
+                    v.row("r", ui.Box { w: .Fill, gap: 8.0, justify: .End, pad: ui.Insets { left: 0.0, top: 8.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                        blood_animate.base.action(mut v, "no", "Keep it", false, t, move keep)
+                        blood_animate.base.action(mut v, "yes", "Delete", true, t, move confirm)
+                    }
+                }
+            }
+        }
+    }
+}

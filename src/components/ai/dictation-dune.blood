@@ -1,0 +1,30 @@
+// @title Dictation dune
+// @about Speech as a sand dune. Grains ripple with the voice and settle when it stops.
+// @live
+// @wide
+// @demo blood_animate.ui.dictation_dune(mut v, "c", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn dictation_dune<Msg>(mut v: ui.View<Msg>, id: str, quiet: bool, t: blood_animate.theme.Tokens, move toggle: Msg) {
+    let k = v.spring("${id}.k", if quiet { 0.0 } else { 1.0 }, motion.CAMERA)
+    v.stack(id, ui.Box { w: .Fixed { pt: 600.0 }, h: .Fixed { pt: 280.0 }, style: v.style(ui.Style { clip_children: true, radius: 26.0, bg: .Some(t.ink_1) }) }) { mut v =>
+        v.on_click(move toggle)
+        v.describe_click_label(if quiet { "Start" } else { "Stop" })
+        for layer in 0u64..4u64 {
+            v.canvas("d${layer}", ui.Size { w: 600.0, h: 280.0 }) { mut c, _ =>
+                let time = blood_animate.base.secs(c.t_ns)
+                for i in 0u64..250u64 {
+                    let r = blood_animate.base.hash(i.to_f32() + layer.to_f32() * 251.0)
+                    let x = i.to_f32() * 2.4 + r
+                    let u = x / 600.0
+                    let hill = std.f32.exp(-((u - 0.5) * (u - 0.5) * 14.0)) * 74.0
+                    let voice = (std.f32.sin(u * 21.0 + time * 3.3) * std.f32.sin(u * 9.0 - time * 2.1) + 1.0) * 0.5
+                    let deep = blood_animate.base.hash(i.to_f32() * 7.7 + layer.to_f32() * 3.0)
+                    let y = 236.0 - hill * (1.0 - deep) - voice * k * 88.0 * (1.0 - deep) * std.f32.sin(u * blood_animate.base.PI) + 40.0 * deep
+                    blood_animate.base.disc(mut c, x, y, 1.0 + r * 0.9, ui.Color.mix_srgb(ui.Color.mix_srgb(t.accent, t.warn, voice), t.ink_3, deep * 0.8).with_alpha(0.95 - deep * 0.5))
+                }
+            }
+        }
+        blood_animate.base.place(mut v, "l", 26.0, 22.0) { mut v => if quiet { blood_animate.base.text(mut v, "t", "Paused. Click to talk", 15.0, ui.FACE_SEMIBOLD, t.paper_2) } else { blood_animate.base.shimmer(mut v, "t", "Listening", 15.0, ui.FACE_SEMIBOLD, t.paper_3, t.paper) } }
+    }
+}

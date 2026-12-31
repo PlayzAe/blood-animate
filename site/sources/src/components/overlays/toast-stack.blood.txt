@@ -1,0 +1,26 @@
+// @title Toast stack
+// @about New messages push older ones back into a pile.
+// @init n=3
+// @demo blood_animate.ui.toast_stack(mut v, "c", ["Draft saved", "Link copied", "Invite sent"], s.n, t, Msg.Step { by: 1i64 })
+namespace blood_animate.ui
+
+pub fn toast_stack<Msg>(mut v: ui.View<Msg>, id: str, rows: [str], count: i64, t: blood_animate.theme.Tokens, move add: Msg) {
+    v.stack(id, ui.Box { w: .Fixed { pt: 320.0 }, h: .Fixed { pt: 190.0 } }) { mut v =>
+        for b in 0u64..3u64 {
+            let i = 2u64 - b
+            let d = i.to_f32()
+            let k = v.spring("s${(count.to_u64() + 3u64 - i) % 3u64}", d, motion.MORPH)
+            blood_animate.base.place(mut v, "t${i}", 0.0, 14.0 + (2.0 - k) * 15.0) { mut v =>
+                v.row("c", ui.Box { w: .Fixed { pt: 320.0 }, h: .Fixed { pt: 62.0 }, gap: 13.0, align: .Center, style: v.style(ui.Style { scale: 1.0 - 0.06 * k, opacity: 1.0 - 0.25 * k, ..blood_animate.base.card(t, 15.0, 15.0) }) }) { mut v =>
+                    v.row("i", ui.Box { w: .Fixed { pt: 30.0 }, h: .Fixed { pt: 30.0 }, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(t.good.with_alpha(0.2), 999.0)) }) { mut v =>
+                        blood_animate.base.icon(mut v, "c", "check", 16.0, t.good)
+                    }
+                    blood_animate.base.text(mut v, "l", rows[(count.to_u64() + 3u64 - i) % rows.len()], 15.0, ui.FACE_SEMIBOLD, t.paper)
+                }
+            }
+        }
+        blood_animate.base.place(mut v, "b", 100.0, 142.0) { mut v =>
+            blood_animate.base.action(mut v, "add", "Show another", true, t, move add)
+        }
+    }
+}

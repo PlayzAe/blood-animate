@@ -1,0 +1,21 @@
+// @title Helix
+// @about Two strands of dots winding round each other.
+// @live
+// @demo blood_animate.ui.helix(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn helix<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 220.0, h: 90.0 }) { mut c, _ =>
+        let time: f32 = blood_animate.base.secs(c.t_ns)
+        for i in 0u64..22u64 {
+            let a = i.to_f32() * 0.42 + time * 2.4
+            let x = 10.0 + i.to_f32() * 9.6
+            let y = std.f32.sin(a) * 32.0
+            let z = std.f32.cos(a)
+            if i % 2u64 == 0u64 { blood_animate.base.line(mut c, x, 45.0 - y, x, 45.0 + y, 1.2, t.ink_3) }
+            blood_animate.base.disc(mut c, x, 45.0 + y, 3.4 + 1.8 * z, t.accent.with_alpha(0.6 + 0.4 * z))
+            blood_animate.base.disc(mut c, x, 45.0 - y, 3.4 - 1.8 * z, t.paper.with_alpha(0.6 - 0.4 * z))
+        }
+    }
+    v.describe_image("Helix")
+}

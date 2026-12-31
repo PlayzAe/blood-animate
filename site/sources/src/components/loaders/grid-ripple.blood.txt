@@ -1,0 +1,22 @@
+// @title Grid ripple
+// @about Nine squares rippling out from a corner.
+// @live
+// @small
+// @demo blood_animate.ui.grid_ripple(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn grid_ripple<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 84.0, h: 84.0 }) { mut c, _ =>
+        let time: f32 = blood_animate.base.secs(c.t_ns)
+        for y in 0u64..3u64 {
+            for x in 0u64..3u64 {
+                let k = 0.5 + 0.5 * std.f32.sin(time * 4.6 - (x + y).to_f32() * 0.8)
+                let r = 5.0 + 6.0 * k
+                let cx = 14.0 + x.to_f32() * 28.0
+                let cy = 14.0 + y.to_f32() * 28.0
+                blood_animate.base.rect(mut c, cx - r, cy - r, r * 2.0, r * 2.0, ui.Color.mix_srgb(t.ink_3, t.accent, k), ui.Color.mix_srgb(t.ink_3, t.accent, k))
+            }
+        }
+    }
+    v.describe_image("Grid ripple")
+}

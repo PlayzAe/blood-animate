@@ -1,0 +1,34 @@
+// @title Tilting tiles
+// @about Nine tiles lean away from the pointer.
+// @init px=0.3
+// @init py=0.35
+// @demo blood_animate.ui.tilt_tiles(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn tilt_tiles<Msg>(mut v: ui.View<Msg>, id: str, x: f32, y: f32, t: blood_animate.theme.Tokens, track: |f32, f32| -> Msg) {
+    let a = v.spring("${id}.a", x, motion.SETTLE) * 290.0
+    let b = v.spring("${id}.b", y, motion.SETTLE) * 290.0
+    v.stack(id, ui.Box { w: .Fixed { pt: 290.0 }, h: .Fixed { pt: 290.0 } }) { mut v =>
+        v.canvas("t", ui.Size { w: 290.0, h: 290.0 }) { mut c, _ =>
+            for r in 0u64..3u64 {
+                for q in 0u64..3u64 {
+                    let cx = 50.0 + q.to_f32() * 95.0
+                    let cy = 50.0 + r.to_f32() * 95.0
+                    let nx = (cx - a) / 150.0
+                    let ny = (cy - b) / 150.0
+                    let k = std.f32.exp(-(nx * nx + ny * ny) * 1.3)
+                    let p = [blood_animate.base.pt(0.0, 0.0); 4]
+                    let s = [(-1.0f32, -1.0f32), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]
+                    for i in 0u64..4u64 {
+                        let (sx, sy) = s[i]
+                        let depth = 1.0 + (sx * nx + sy * ny) * 0.3 * k
+                        p[i] = blood_animate.base.pt(cx + sx * 41.0 * depth, cy + sy * 41.0 * depth)
+                    }
+                    let ink = ui.Color.mix_srgb(t.ink_3, t.accent, k)
+                    blood_animate.base.quad(mut c, p[0], p[1], p[2], p[3], ink)
+                }
+            }
+        }
+    }
+    blood_animate.base.follow(mut v, 290.0, 290.0, track)
+}

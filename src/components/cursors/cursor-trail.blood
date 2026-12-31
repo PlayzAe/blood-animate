@@ -1,0 +1,30 @@
+// @title Cursor trail
+// @about Beads on springs chase the pointer, each a little later.
+// @init px=0.6
+// @init py=0.4
+// @demo blood_animate.ui.cursor_trail(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn cursor_trail<Msg>(mut v: ui.View<Msg>, id: str, x: f32, y: f32, t: blood_animate.theme.Tokens, track: |f32, f32| -> Msg) {
+    let px: [f32; 7] = [0.0; 7]
+    let py: [f32; 7] = [0.0; 7]
+    let ways = [motion.LEAD, motion.SWIFT, motion.SNAP, motion.SETTLE, motion.REFLOW, motion.DRIFT, motion.CAMERA]
+    for i in 0u64..7u64 {
+        px[i] = v.spring("x${i}", x, ways[i])
+        py[i] = v.spring("y${i}", y, ways[i])
+    }
+    v.stack(id, ui.Box { w: .Fixed { pt: 370.0 }, h: .Fixed { pt: 240.0 }, style: v.style(blood_animate.base.card(t, 22.0, 0.0)) }) { mut v =>
+        v.canvas("t", ui.Size { w: 370.0, h: 240.0 }) { mut c, _ =>
+            for n in 0u64..7u64 {
+                let i = 6u64 - n
+                let r = 24.0 - i.to_f32() * 2.7
+                blood_animate.base.disc(mut c, px[i] * 370.0, py[i] * 240.0, r, ui.Color.mix_srgb(t.accent, t.warn, i.to_f32() / 6.0).with_alpha(1.0 - i.to_f32() * 0.12))
+            }
+            blood_animate.base.disc(mut c, px[0] * 370.0, py[0] * 240.0, 6.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+        }
+        v.col("h", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .End, pad: ui.Insets.all(14.0) }) { mut v =>
+            blood_animate.base.text(mut v, "l", "Move over me", 14.0, ui.FACE_MEDIUM, t.paper_3)
+        }
+    }
+    blood_animate.base.follow(mut v, 370.0, 240.0, track)
+}

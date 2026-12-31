@@ -1,0 +1,16 @@
+// @title Wave text
+// @about Letters ride a travelling wave.
+// @live
+// @demo blood_animate.ui.wave_text(mut v, "c", "Hello, world", t)
+namespace blood_animate.ui
+
+pub fn wave_text<Msg>(mut v: ui.View<Msg>, id: str, text: str, t: blood_animate.theme.Tokens) {
+    let ls = blood_animate.base.letters(text)
+    let s = blood_animate.base.secs(v.now_ns)
+    v.row(id, ui.Box { w: .Hug }) { mut v =>
+        for i in 0u64..ls.len() {
+            let a = s * 4.0 - i.to_f32() * 0.55
+            blood_animate.base.letter(mut v, i, ls[i], 40.0, ui.FACE_BOLD, if std.f32.sin(a) > 0.75 { t.accent } else { t.paper }, std.f32.sin(a) * -11.0, 1.0, 1.0, std.f32.cos(a) * 7.0)
+        }
+    }
+}

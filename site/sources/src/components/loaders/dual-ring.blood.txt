@@ -1,0 +1,15 @@
+// @title Dual ring
+// @about Two arcs turning against each other.
+// @live
+// @small
+// @demo blood_animate.ui.dual_ring(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn dual_ring<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 80.0, h: 80.0 }) { mut c, _ =>
+        let time: f32 = blood_animate.base.secs(c.t_ns)
+        blood_animate.base.ring(mut c, 40.0, 40.0, 32.0, time * 0.8, time * 0.8 + 0.4, 5.0, t.accent)
+        blood_animate.base.ring(mut c, 40.0, 40.0, 21.0, 9999.0 - time * 1.2, 9999.45 - time * 1.2, 5.0, t.paper_2)
+    }
+    v.describe_image("Dual ring")
+}

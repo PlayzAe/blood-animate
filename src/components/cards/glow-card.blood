@@ -1,0 +1,28 @@
+// @title Glow card
+// @about The edge lights up nearest to your pointer.
+// @init px=0.8
+// @init py=0.2
+// @demo blood_animate.ui.glow_card(mut v, "c", "Edge lit", "Light follows you round the rim.", s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn glow_card<Msg>(mut v: ui.View<Msg>, id: str, title: str, body: str, x: f32, y: f32, t: blood_animate.theme.Tokens, track: |f32, f32| -> Msg) {
+    let a = v.spring("${id}.a", x, motion.SETTLE) * 310.0
+    let b = v.spring("${id}.b", y, motion.SETTLE) * 190.0
+    v.stack(id, ui.Box { w: .Fixed { pt: 310.0 }, h: .Fixed { pt: 190.0 }, style: v.style(blood_animate.base.fill(t.ink_1, 24.0)) }) { mut v =>
+        v.canvas("e", ui.Size { w: 310.0, h: 190.0 }) { mut c, _ =>
+            for i in 0u64..90u64 {
+                let p = blood_animate.base.rim(306.0, 186.0, 22.0, i.to_f32() / 90.0)
+                let q = blood_animate.base.rim(306.0, 186.0, 22.0, (i + 1u64).to_f32() / 90.0)
+                let d = std.f32.sqrt(std.f32.pow(p.x - a, 2.0) + std.f32.pow(p.y - b, 2.0))
+                let k = std.f32.exp(-d / 70.0)
+                blood_animate.base.line(mut c, p.x + 2.0, p.y + 2.0, q.x + 2.0, q.y + 2.0, 1.5 + 3.0 * k, ui.Color.mix_srgb(t.ink_3, t.accent, ui.clamp01(k * 1.5)))
+            }
+        }
+        v.col("t", ui.Box { w: .Fill, h: .Fill, justify: .End, gap: 5.0, pad: ui.Insets.all(24.0) }) { mut v =>
+            blood_animate.base.icon(mut v, "i", "bolt", 26.0, t.accent)
+            blood_animate.base.text(mut v, "a", title, 21.0, ui.FACE_SEMIBOLD, t.paper)
+            blood_animate.base.text(mut v, "b", body, 14.5, ui.FACE_REGULAR, t.paper_2)
+        }
+    }
+    blood_animate.base.follow(mut v, 310.0, 190.0, track)
+}

@@ -1,0 +1,33 @@
+// @title Flow diagram
+// @about Streams that split and join between stages.
+// @init on=true
+// @demo blood_animate.ui.sankey(mut v, "c", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+/// Draws itself in when `shown` turns true. `replay` is sent when it is pressed.
+pub fn sankey<Msg>(mut v: ui.View<Msg>, id: str, shown: bool, t: blood_animate.theme.Tokens, move replay: Msg) {
+    let grow = v.spring("${id}.grow", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.stack(id, ui.Box { w: .Fixed { pt: 370.0 }, h: .Fixed { pt: 220.0 } }) { mut v =>
+        v.on_click(move replay)
+        v.describe_click_label("Replay")
+        v.canvas("art", ui.Size { w: 370.0, h: 220.0 }) { mut c, _ =>
+            let flows: [(f32, f32, f32, u64); 6] = [(28.0, 22.0, 34.0, 0u64), (66.0, 104.0, 26.0, 0u64), (112.0, 56.0, 28.0, 1u64), (142.0, 136.0, 22.0, 1u64), (176.0, 164.0, 24.0, 2u64), (200.0, 196.0, 14.0, 2u64)]
+            let inks = [t.accent, t.warn, t.good]
+            for (a, b, th, g) in flows {
+                let last = blood_animate.base.pt(16.0, a)
+                for i in 0u64..22u64 {
+                    let u = (i + 1u64).to_f32() / 22.0
+                    let q = blood_animate.base.pt(16.0 + u * 338.0, blood_animate.base.lerp(a, b, blood_animate.base.ease(0.0, 1.0, u)))
+                    if c.len() < 250u64 && u <= grow * 1.05 { c.line(last, q, ui.canvas.StrokeStyle { width: th, ink: inks[g].with_alpha(0.42) }) }
+                    last = q
+                }
+            }
+            blood_animate.base.rect(mut c, 6.0, 11.0, 10.0, 68.0, t.accent, t.accent)
+            blood_animate.base.rect(mut c, 6.0, 97.0, 10.0, 57.0, t.warn, t.warn)
+            blood_animate.base.rect(mut c, 6.0, 163.0, 10.0, 46.0, t.good, t.good)
+            blood_animate.base.rect(mut c, 354.0, 4.0, 10.0, 66.0, t.paper, t.paper)
+            blood_animate.base.rect(mut c, 354.0, 90.0, 10.0, 114.0, t.paper_2, t.paper_2)
+        }
+        v.describe_image("Flow diagram")
+    }
+}

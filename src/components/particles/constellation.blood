@@ -1,0 +1,41 @@
+// @title Constellation
+// @about Drifting stars that join up when they come close, and reach for the pointer.
+// @live
+// @wide
+// @demo blood_animate.ui.constellation(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn constellation<Msg>(mut v: ui.View<Msg>, id: str, px: f32, py: f32, t: blood_animate.theme.Tokens, point: |f32, f32| -> Msg) {
+    let mx = v.spring("${id}.x", px, motion.SWIFT) * 600.0
+    let my = v.spring("${id}.y", py, motion.SWIFT) * 340.0
+    v.stack(id, ui.Box { w: .Fixed { pt: 600.0 }, h: .Fixed { pt: 340.0 } }) { mut v =>
+        v.canvas("s", ui.Size { w: 600.0, h: 340.0 }) { mut c, _ =>
+            let time = blood_animate.base.secs(c.t_ns)
+            let xs: [f32; 46] = [0.0; 46]
+            let ys: [f32; 46] = [0.0; 46]
+            for i in 0u64..46u64 {
+                xs[i] = 20.0 + blood_animate.base.hash(i.to_f32() * 1.7) * 560.0 + std.f32.sin(time * (0.2 + 0.2 * blood_animate.base.hash(i.to_f32())) + i.to_f32() * 2.1) * 34.0
+                ys[i] = 20.0 + blood_animate.base.hash(i.to_f32() * 5.3) * 300.0 + std.f32.cos(time * (0.2 + 0.2 * blood_animate.base.hash(i.to_f32() * 3.0)) + i.to_f32() * 3.7) * 30.0
+            }
+            let used = 0u64
+            for i in 0u64..46u64 {
+                let dx = xs[i] - mx
+                let dy = ys[i] - my
+                let d = std.f32.sqrt(dx * dx + dy * dy)
+                if d < 130.0 { blood_animate.base.line(mut c, xs[i], ys[i], mx, my, 1.4, t.accent.with_alpha(1.0 - d / 130.0))
+                used += 1u64 }
+                for j in i + 1u64..46u64 {
+                    let ex = xs[i] - xs[j]
+                    let ey = ys[i] - ys[j]
+                    let e = ex * ex + ey * ey
+                    if e < 5600.0 && used < 200u64 { blood_animate.base.line(mut c, xs[i], ys[i], xs[j], ys[j], 1.2, t.paper_3.with_alpha(0.8 * (1.0 - e / 5600.0)))
+                    used += 1u64 }
+                }
+            }
+            for i in 0u64..46u64 { blood_animate.base.disc(mut c, xs[i], ys[i], 1.6 + 1.8 * blood_animate.base.hash(i.to_f32() * 7.0), if i % 6u64 == 0u64 { t.accent } else { t.paper }) }
+            blood_animate.base.disc(mut c, mx, my, 4.0, t.accent)
+        }
+        v.describe_image("Stars joined by lines")
+    }
+    blood_animate.base.follow(mut v, 600.0, 340.0, point)
+}

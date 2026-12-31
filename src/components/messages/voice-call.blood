@@ -1,0 +1,31 @@
+// @title Group call
+// @about Tiles glow round whoever is speaking.
+// @live
+// @demo blood_animate.ui.voice_call(mut v, "c", ["Mina", "Noor", "Ines", "Rae"], t)
+namespace blood_animate.ui
+
+pub fn voice_call<Msg>(mut v: ui.View<Msg>, id: str, names: [str], t: blood_animate.theme.Tokens) {
+    let who = (blood_animate.base.secs(v.now_ns) / 1.7).to_u64() % names.len()
+    v.col(id, ui.Box { w: .Hug, gap: 10.0 }) { mut v =>
+        for r in 0u64..2u64 {
+            v.row_ix(r, ui.Box { w: .Hug, gap: 10.0 }) { mut v =>
+                for q in 0u64..2u64 {
+                    let i = r * 2u64 + q
+                    let k = v.spring("k${i}", if i == who { 1.0 } else { 0.0 }, motion.POP)
+                    v.stack_ix(q, ui.Box { w: .Fixed { pt: 170.0 }, h: .Fixed { pt: 120.0 }, style: v.style(ui.Style { border: .Some(t.good.with_alpha(k)), border_w: 3.0, ..blood_animate.base.fill(t.ink_3, 20.0) }) }) { mut v =>
+                        v.canvas("w", ui.Size { w: 170.0, h: 120.0 }) { mut c, _ =>
+                            let p = 1.0 + 0.16 * k * std.f32.sin(blood_animate.base.secs(c.t_ns) * 13.0)
+                            blood_animate.base.disc(mut c, 85.0, 50.0, 32.0 * p + 4.0 * k, [t.accent, t.warn, ui.Color.from_rgb(0x6F8FE6u32, 1.0), t.good][i % 4u64].with_alpha(0.3 * k))
+                            blood_animate.base.disc(mut c, 85.0, 50.0, 28.0, [t.accent, t.warn, ui.Color.from_rgb(0x6F8FE6u32, 1.0), t.good][i % 4u64])
+                            blood_animate.base.disc(mut c, 85.0, 43.0, 9.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.9))
+                            c.arc(blood_animate.base.pt(85.0, 68.0), 13.0, -blood_animate.base.PI, 0.0, blood_animate.base.pen(5.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.9)))
+                        }
+                        v.col("n", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .End, pad: ui.Insets.all(9.0) }) { mut v =>
+                            blood_animate.base.text(mut v, "n", names[i], 13.5, ui.FACE_SEMIBOLD, t.paper)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

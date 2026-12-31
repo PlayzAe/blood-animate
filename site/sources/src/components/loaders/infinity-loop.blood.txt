@@ -1,0 +1,22 @@
+// @title Infinity loop
+// @about A comet tracing a figure of eight.
+// @live
+// @small
+// @demo blood_animate.ui.infinity_loop(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn infinity_loop<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 140.0, h: 80.0 }) { mut c, _ =>
+        let time: f32 = blood_animate.base.secs(c.t_ns)
+        for i in 0u64..60u64 {
+            let g = i.to_f32() / 60.0 * blood_animate.base.TAU
+            blood_animate.base.disc(mut c, 70.0 + std.f32.cos(g) * 52.0, 40.0 + std.f32.sin(g * 2.0) * 22.0, 2.0, t.ink_3)
+        }
+        for i in 0u64..34u64 {
+            let k = i.to_f32() / 34.0
+            let g = time * 2.6 + k * 1.5
+            blood_animate.base.disc(mut c, 70.0 + std.f32.cos(g) * 52.0, 40.0 + std.f32.sin(g * 2.0) * 22.0, 1.0 + 5.5 * k, t.accent.with_alpha(k))
+        }
+    }
+    v.describe_image("Infinity loop")
+}

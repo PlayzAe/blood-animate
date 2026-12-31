@@ -1,0 +1,26 @@
+// @title Pong
+// @about Two paddles that never tire. Drag to play the left one.
+// @live
+// @init x=0.5
+// @demo blood_animate.ui.pong(mut v, "c", s.x, t) { x => Msg.Slide { x } }
+namespace blood_animate.ui
+
+pub fn pong<Msg>(mut v: ui.View<Msg>, id: str, paddle: f32, t: blood_animate.theme.Tokens, drag: |f32| -> Msg) {
+    let hand = v.spring("${id}.p", paddle, motion.SWIFT)
+    v.stack(id, ui.Box { w: .Fixed { pt: 360.0 }, h: .Fixed { pt: 220.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x0E0D10u32, 1.0)), radius: 18.0, border: .Some(t.line_2), border_w: 1.0, clip_children: true }) }) { mut v =>
+        v.on_drag { ev => .Some(drag(ui.clamp01((ev.y - ev.rect.y) / ev.rect.h))) }
+        v.describe_label("Move the paddle")
+        v.canvas("g", ui.Size { w: 360.0, h: 220.0 }) { mut c, _ =>
+            for i in 0u64..11u64 { blood_animate.base.line(mut c, 180.0, 10.0 + i.to_f32() * 20.0, 180.0, 18.0 + i.to_f32() * 20.0, 3.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.2)) }
+            let s = blood_animate.base.secs(c.t_ns)
+            let bx = (s * 0.62) % 2.0
+            let by = (s * 0.83 + 0.3) % 2.0
+            let x = 26.0 + (if bx < 1.0 { bx } else { 2.0 - bx }) * 308.0
+            let y = 14.0 + (if by < 1.0 { by } else { 2.0 - by }) * 192.0
+            let mine = if (hand - 0.5).abs() > 0.02 { 30.0 + hand * 160.0 } else { y * 0.86 + 15.0 }
+            blood_animate.base.line(mut c, 16.0, mine - 24.0, 16.0, mine + 24.0, 9.0, t.accent)
+            blood_animate.base.line(mut c, 344.0, y * 0.82 + 4.0, 344.0, y * 0.82 + 52.0 - 18.0, 9.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+            for i in 0u64..6u64 { blood_animate.base.disc(mut c, x - (if bx < 1.0 { 1.0 } else { -1.0 }) * i.to_f32() * 6.0, y - (if by < 1.0 { 1.0 } else { -1.0 }) * i.to_f32() * 5.0, 7.0 - i.to_f32(), ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.9 - i.to_f32() * 0.15)) }
+        }
+    }
+}

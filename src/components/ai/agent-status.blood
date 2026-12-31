@@ -1,0 +1,18 @@
+// @title Agent status
+// @about A pill that says what is happening without words getting in the way.
+// @live
+// @demo blood_animate.ui.agent_status(mut v, "c", "Searching 14 sites", t)
+namespace blood_animate.ui
+
+pub fn agent_status<Msg>(mut v: ui.View<Msg>, id: str, label: str, t: blood_animate.theme.Tokens) {
+    v.row(id, ui.Box { w: .Hug, h: .Fixed { pt: 50.0 }, gap: 12.0, align: .Center, style: v.style(ui.Style { pad: ui.Insets { left: 9.0, top: 0.0, right: 21.0, bottom: 0.0 }, ..blood_animate.base.card(t, 999.0, 0.0) }) }) { mut v =>
+        v.canvas("g", ui.Size { w: 34.0, h: 34.0 }) { mut c, _ =>
+            for i in 0u64..9u64 {
+                let g = blood_animate.base.secs(c.t_ns) * 3.0 - (i % 3u64 + i / 3u64).to_f32() * 0.8
+                let k = std.f32.pow(0.5 + 0.5 * std.f32.sin(g), 2.0)
+                blood_animate.base.disc(mut c, 8.0 + (i % 3u64).to_f32() * 9.0, 8.0 + (i / 3u64).to_f32() * 9.0, 1.8 + 1.9 * k, ui.Color.mix_srgb(t.paper_3, t.accent, k))
+            }
+        }
+        blood_animate.base.text(mut v, "l", label, 15.0, ui.FACE_SEMIBOLD, t.paper)
+    }
+}

@@ -1,0 +1,26 @@
+// @title Volume knob
+// @about Turn it by dragging up and down. Lights follow the level.
+// @init x=0.55
+// @demo blood_animate.ui.volume_knob(mut v, "c", s.x, t) { x => Msg.Slide { x } }
+namespace blood_animate.ui
+
+pub fn volume_knob<Msg>(mut v: ui.View<Msg>, id: str, value: f32, t: blood_animate.theme.Tokens, drag: |f32| -> Msg) {
+    let k = v.spring("${id}.k", value, motion.SWIFT)
+    v.stack(id, ui.Box { w: .Fixed { pt: 220.0 }, h: .Fixed { pt: 220.0 } }) { mut v =>
+        v.on_drag { ev => if ev.kind is .Move { .Some(drag(ui.clamp01(1.0 - (ev.y - ev.rect.y) / ev.rect.h))) } else { .None } }
+        v.describe_label("Volume")
+        v.describe_range(value * 100.0, 0.0, 100.0, true, true)
+        v.canvas("k", ui.Size { w: 220.0, h: 220.0 }) { mut c, _ =>
+            for i in 0u64..31u64 {
+                let u = i.to_f32() / 30.0
+                let a = (0.375 + u * 0.75) * blood_animate.base.TAU
+                blood_animate.base.line(mut c, 110.0 + std.f32.cos(a) * 92.0, 110.0 + std.f32.sin(a) * 92.0, 110.0 + std.f32.cos(a) * 103.0, 110.0 + std.f32.sin(a) * 103.0, 4.0, if u <= k { ui.Color.mix_srgb(t.accent, t.warn, u) } else { t.ink_3 })
+            }
+            blood_animate.base.disc(mut c, 110.0, 116.0, 74.0, t.ink_0.with_alpha(0.5))
+            blood_animate.base.disc(mut c, 110.0, 110.0, 74.0, ui.Color.mix_srgb(t.ink_3, t.paper, 0.08))
+            blood_animate.base.disc(mut c, 110.0, 110.0, 60.0, t.ink_2)
+            let a = (0.375 + k * 0.75) * blood_animate.base.TAU
+            blood_animate.base.line(mut c, 110.0 + std.f32.cos(a) * 36.0, 110.0 + std.f32.sin(a) * 36.0, 110.0 + std.f32.cos(a) * 52.0, 110.0 + std.f32.sin(a) * 52.0, 7.0, t.accent)
+        }
+    }
+}

@@ -1,0 +1,48 @@
+// @title Answer with sources
+// @about Numbered marks in the text light up their source card, and follow-up questions wait underneath.
+// @wide
+// @demo blood_animate.ui.sources_answer(mut v, "c", "Tides turn twice a day because the Earth spins under two bulges of water. The moon makes the larger one.", [("Ocean Service", "Tides and water levels"), ("Royal Museums", "What causes tides"), ("Tide tables", "Bergen, today")], ["Why is one tide higher?", "What is a spring tide?"], s.held, t, { i => Msg.Hold { i } }, { move text => Msg.Type { text } })
+namespace blood_animate.ui
+
+/// `lit` is the source being pointed at, counted from 1.
+pub fn sources_answer<Msg>(mut v: ui.View<Msg>, id: str, answer: str, sources: [(str, str)], next: [str], lit: u32, t: blood_animate.theme.Tokens, point: |u32| -> Msg, ask: |move str| -> Msg) {
+    v.col(id, ui.Box { w: .Fixed { pt: 600.0 }, gap: 16.0 }) { mut v =>
+        v.row("s", ui.Box { w: .Fill, gap: 10.0 }) { mut v =>
+            for i in 0u64..sources.len {
+                let on = lit == i.to_u32() + 1u32
+                let k = v.spring("k${i}", if on { 1.0 } else { 0.0 }, motion.POP)
+                v.col_ix(i, ui.Box { w: .Fixed { pt: 193.0 }, h: .Fixed { pt: 78.0 }, gap: 4.0, style: v.style(ui.Style { border: .Some(ui.Color.mix_srgb(t.line_2, t.accent, k)), scale: 1.0 + 0.03 * k, hover_bg: .Some(t.ink_2), ..blood_animate.base.card(t, 16.0, 13.0) }) }) { mut v =>
+                    v.on_click(point(if on { 0u32 } else { i.to_u32() + 1u32 }))
+                    v.describe_click_label(sources[i].0)
+                    v.row("a", ui.Box { w: .Fill, gap: 8.0, align: .Center }) { mut v =>
+                        blood_animate.base.avatar(mut v, "n", "${i + 1u64}", 20.0, ui.Color.mix_srgb(t.ink_3, t.accent, k), t.paper)
+                        blood_animate.base.text(mut v, "t", sources[i].0, 13.0, ui.FACE_SEMIBOLD, t.paper_2)
+                    }
+                    blood_animate.base.text(mut v, "u", sources[i].1, 14.0, ui.FACE_SEMIBOLD, t.paper)
+                }
+            }
+        }
+        blood_animate.base.text(mut v, "a", answer, 17.5, ui.FACE_REGULAR, t.paper)
+        v.row("m", ui.Box { w: .Fill, gap: 6.0, align: .Center }) { mut v =>
+            blood_animate.base.text(mut v, "l", "Based on", 13.5, ui.FACE_MEDIUM, t.paper_3)
+            for i in 0u64..sources.len {
+                let on = lit == i.to_u32() + 1u32
+                v.row_ix(i, ui.Box { w: .Fixed { pt: 28.0 }, h: .Fixed { pt: 24.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(if on { t.accent } else { t.ink_3 }), hover_bg: .Some(t.accent), radius: 8.0 }) }) { mut v =>
+                    v.on_click(point(if on { 0u32 } else { i.to_u32() + 1u32 }))
+                    v.describe_click_label("Source ${i + 1u64}")
+                    blood_animate.base.text(mut v, "t", "${i + 1u64}", 12.5, ui.FACE_SEMIBOLD, if on { t.accent_ink } else { t.paper })
+                }
+            }
+        }
+        v.col("n", ui.Box { w: .Fill, gap: 0.0 }) { mut v =>
+            for i in 0u64..next.len {
+                v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 46.0 }, align: .Center, justify: .SpaceBetween, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(t.ink_2), radius: 12.0, pad: ui.Insets.xy(10.0, 0.0) }) }) { mut v =>
+                    v.on_click(ask(next[i].clone()))
+                    v.describe_click_label(next[i])
+                    blood_animate.base.text(mut v, "t", next[i], 15.5, ui.FACE_MEDIUM, t.paper)
+                    blood_animate.base.icon(mut v, "i", "arrow-right", 16.0, t.accent)
+                }
+            }
+        }
+    }
+}

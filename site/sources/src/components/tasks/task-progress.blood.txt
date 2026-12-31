@@ -1,0 +1,39 @@
+// @title Task progress
+// @about Tick things off and the bar and count follow.
+// @init i=3
+// @demo blood_animate.ui.task_progress(mut v, "c", ["Pick a name", "Draw the logo", "Record the demo", "Tell everyone"], s.i, t) { i => Msg.Pick { i: s.i ^ (1u32 << i) } }
+namespace blood_animate.ui
+
+/// `mask` holds one bit per finished task.
+pub fn task_progress<Msg>(mut v: ui.View<Msg>, id: str, names: [str], mask: u32, t: blood_animate.theme.Tokens, flip: |u32| -> Msg) {
+    let done = 0u32
+    for i in 0u64..names.len() { if (mask >> i.to_u32()) & 1u32 == 1u32 { done += 1u32 } }
+    let k = v.spring("${id}.k", done.to_f32() / (names.len()).to_f32(), motion.MORPH)
+    v.col(id, ui.Box { w: .Fixed { pt: 330.0 }, gap: 5.0, style: v.style(blood_animate.base.card(t, 20.0, 18.0)) }) { mut v =>
+        v.row("h", ui.Box { w: .Fill, align: .Center, justify: .SpaceBetween }) { mut v =>
+            blood_animate.base.text(mut v, "t", if done.to_u64() == names.len() { "All done" } else { "Launch list" }, 18.0, ui.FACE_SEMIBOLD, t.paper)
+            blood_animate.base.text(mut v, "n", "${done} of ${names.len()}", 14.0, ui.FACE_SEMIBOLD, t.accent)
+        }
+        v.canvas("b", ui.Size { w: 294.0, h: 22.0 }) { mut c, _ =>
+            blood_animate.base.bar(mut c, 0.0, 6.0, 294.0, 10.0, t.ink_3)
+            blood_animate.base.bar(mut c, 0.0, 6.0, 294.0 * k, 10.0, ui.Color.mix_srgb(t.accent, t.good, ui.clamp01(k * 4.0 - 3.0)))
+        }
+        for i in 0u64..names.len() {
+            let on = (mask >> i.to_u32()) & 1u32 == 1u32
+            let u = v.spring("u${i}", if on { 1.0 } else { 0.0 }, motion.POP)
+            v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 42.0 }, gap: 12.0, align: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(t.ink_2), radius: 10.0, pad: ui.Insets.xy(6.0, 0.0) }) }) { mut v =>
+                v.on_click(flip(i.to_u32()))
+                v.describe_label(names[i])
+                v.canvas("c", ui.Size { w: 24.0, h: 24.0 }) { mut c, _ =>
+                    blood_animate.base.ring(mut c, 12.0, 12.0, 10.0, 0.0, 1.0, 2.2, t.paper_3)
+                    if u > 0.02 {
+                        blood_animate.base.disc(mut c, 12.0, 12.0, 11.0 * u, t.good)
+                        blood_animate.base.line(mut c, 7.0, 12.5, 7.0 + 3.6 * u, 12.5 + 3.6 * u, 2.4, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                        blood_animate.base.line(mut c, 10.6, 16.1, 10.6 + 6.6 * u, 16.1 - 7.6 * u, 2.4, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                    }
+                }
+                blood_animate.base.text(mut v, "l", names[i], 15.0, ui.FACE_MEDIUM, ui.Color.mix_srgb(t.paper, t.paper_3, u))
+            }
+        }
+    }
+}

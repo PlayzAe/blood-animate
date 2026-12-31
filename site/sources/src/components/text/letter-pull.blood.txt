@@ -1,0 +1,22 @@
+// @title Letter spring
+// @about Letters swell as the pointer passes over them.
+// @demo blood_animate.ui.letter_pull(mut v, "c", "Touch these", t)
+namespace blood_animate.ui
+
+pub fn letter_pull<Msg>(mut v: ui.View<Msg>, id: str, text: str, t: blood_animate.theme.Tokens) {
+    let ls = blood_animate.base.letters(text)
+    let near: f32 = -9.0
+    v.row(id, ui.Box { w: .Hug, h: .Fixed { pt: 96.0 }, align: .Center }) { mut v =>
+        for i in 0u64..ls.len() {
+            let key = v.id_at("k", i)
+            if v.hover_within(key) { near = i.to_f32() }
+        }
+        for i in 0u64..ls.len() {
+            let d = (i.to_f32() - near).abs()
+            let k = v.spring("s${i}", if d < 0.5 { 1.0 } else if d < 1.5 { 0.5 } else if d < 2.5 { 0.2 } else { 0.0 }, motion.MORPH)
+            v.col_at("k", i, ui.Box { w: .Hug, h: .Fill, justify: .Center, pad: ui.Insets.xy(1.0 + 3.0 * k, 0.0) }) { mut v =>
+                v.text("c", ls[i], v.style(ui.Style { color: .Some(ui.Color.mix_srgb(t.paper, t.accent, k)), font: ui.Font.sized(38.0 + 20.0 * k, ui.FACE_BOLD) }))
+            }
+        }
+    }
+}

@@ -1,0 +1,18 @@
+// @title Clock loader
+// @about A minute hand racing the hour hand.
+// @live
+// @small
+// @demo blood_animate.ui.clock_loader(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn clock_loader<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 84.0, h: 84.0 }) { mut c, _ =>
+        let time: f32 = blood_animate.base.secs(c.t_ns)
+        blood_animate.base.ring(mut c, 42.0, 42.0, 37.0, 0.0, 1.0, 5.0, t.paper)
+        let a = time * 3.4 - blood_animate.base.PI * 0.5
+        let b = time * 0.4 - blood_animate.base.PI * 0.5
+        blood_animate.base.line(mut c, 42.0, 42.0, 42.0 + std.f32.cos(a) * 26.0, 42.0 + std.f32.sin(a) * 26.0, 5.0, t.accent)
+        blood_animate.base.line(mut c, 42.0, 42.0, 42.0 + std.f32.cos(b) * 16.0, 42.0 + std.f32.sin(b) * 16.0, 5.0, t.paper)
+    }
+    v.describe_image("Clock loader")
+}

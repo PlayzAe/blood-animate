@@ -1,0 +1,25 @@
+// @title Hand-drawn underline
+// @about A loose pen stroke under a word.
+// @init on=true
+// @demo blood_animate.ui.underline_draw(mut v, "c", "Really good", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn underline_draw<Msg>(mut v: ui.View<Msg>, id: str, text: str, shown: bool, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let k = v.spring("${id}.k", if shown { 1.0 } else { 0.0 }, motion.DRIFT)
+    v.stack(id, ui.Box { w: .Fixed { pt: 300.0 }, h: .Fixed { pt: 90.0 } }) { mut v =>
+        v.on_click(move msg)
+        v.describe_click_label("Replay")
+        v.row("t", ui.Box { w: .Fill, h: .Fixed { pt: 64.0 }, align: .Center, justify: .Center }) { mut v =>
+            blood_animate.base.text(mut v, "l", text, 46.0, ui.FACE_BOLD, t.paper)
+        }
+        v.canvas("pen", ui.Size { w: 300.0, h: 90.0 }) { mut c, _ =>
+            let last = blood_animate.base.pt(20.0, 70.0)
+            for i in 0u64..40u64 {
+                let u = (i + 1u64).to_f32() / 40.0
+                let q = blood_animate.base.pt(20.0 + u * 262.0, 72.0 - std.f32.sin(u * 3.1) * 9.0 + std.f32.sin(u * 9.0) * 2.0)
+                if u <= k { c.line(last, q, blood_animate.base.pen(3.0 + 3.5 * std.f32.sin(u * blood_animate.base.PI), t.accent)) }
+                last = q
+            }
+        }
+    }
+}

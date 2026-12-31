@@ -1,0 +1,34 @@
+// @title Line chart
+// @about Draws itself in, with a dot on the latest value.
+// @init on=true
+// @demo blood_animate.ui.line_chart(mut v, "c", [3.0, 4.2, 3.6, 5.4, 5.0, 6.8, 6.1, 8.4], s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn line_chart<Msg>(mut v: ui.View<Msg>, id: str, values: [f32], shown: bool, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let k = v.spring("${id}.k", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.stack(id, ui.Box { w: .Fixed { pt: 360.0 }, h: .Fixed { pt: 200.0 } }) { mut v =>
+        v.on_click(move msg)
+        v.describe_click_label("Replay chart")
+        v.canvas("plot", ui.Size { w: 360.0, h: 200.0 }) { mut c, _ =>
+            let top: f32 = 1.0
+            for x in values { if x > top { top = x } }
+            for i in 0u64..5u64 {
+                let y = 10.0 + i.to_f32() * 44.0
+                blood_animate.base.line(mut c, 0.0, y, 360.0, y, 1.0, t.ink_3)
+            }
+            let n = values.len()
+            let step = 340.0 / (n - 1u64).to_f32()
+            let last = blood_animate.base.pt(0.0, 0.0)
+            for i in 0u64..n {
+                let p = blood_animate.base.pt(10.0 + i.to_f32() * step, 186.0 - values[i] / top * 168.0)
+                let part = ui.clamp01(k * (n - 1u64).to_f32() - i.to_f32() + 1.0)
+                if i > 0u64 && part > 0.0 { c.line(last, last.translate((p.x - last.x) * part, (p.y - last.y) * part), blood_animate.base.pen(4.0, t.accent)) }
+                last = p
+            }
+            if k > 0.97 {
+                blood_animate.base.disc(mut c, last.x, last.y, 10.0, t.accent.with_alpha(0.25))
+                blood_animate.base.disc(mut c, last.x, last.y, 5.5, t.paper)
+            }
+        }
+    }
+}

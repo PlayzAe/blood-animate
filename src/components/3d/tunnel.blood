@@ -1,0 +1,28 @@
+// @title Tunnel run
+// @about Square frames rushing past.
+// @live
+// @demo blood_animate.ui.tunnel(mut v, "c", s.view, t) { view => Msg.View { view } }
+namespace blood_animate.ui
+
+pub fn tunnel<Msg>(mut v: ui.View<Msg>, id: str, view: blood_animate.base.View3, t: blood_animate.theme.Tokens, turn: |blood_animate.base.View3| -> Msg) {
+    v.stack(id, ui.Box { w: .Fixed { pt: 300.0 }, h: .Fixed { pt: 220.0 } }) { mut v =>
+        v.canvas("scene", ui.Size { w: 300.0, h: 220.0 }) { mut c, _ =>
+            let time: f32 = blood_animate.base.secs(c.t_ns) * view.speed
+            for i in 0u64..12u64 {
+                let z = (i.to_f32() + blood_animate.base.phase(c.t_ns, 0.7)) / 12.0
+                let k = z * z * 1.25 + 0.02
+                let sw = std.f32.sin(time * 0.9 + view.yaw) * 60.0 * (1.0 - z)
+                let a = 150.0 * k
+                let b = 110.0 * k
+                let x = 150.0 + sw
+                let ink = ui.Color.mix_srgb(t.ink_3, t.accent, z).with_alpha(ui.clamp01(z * 2.0))
+                blood_animate.base.line(mut c, x - a, 110.0 - b, x + a, 110.0 - b, 1.0 + 5.0 * z, ink)
+                blood_animate.base.line(mut c, x + a, 110.0 - b, x + a, 110.0 + b, 1.0 + 5.0 * z, ink)
+                blood_animate.base.line(mut c, x + a, 110.0 + b, x - a, 110.0 + b, 1.0 + 5.0 * z, ink)
+                blood_animate.base.line(mut c, x - a, 110.0 + b, x - a, 110.0 - b, 1.0 + 5.0 * z, ink)
+            }
+        }
+        v.describe_image("Tunnel run")
+    }
+    blood_animate.base.orbit(mut v, view, turn)
+}

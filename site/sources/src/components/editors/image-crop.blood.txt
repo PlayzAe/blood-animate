@@ -1,0 +1,43 @@
+// @title Image crop
+// @about Drag the frame over a picture; the outside dims.
+// @init px=0.55
+// @init py=0.45
+// @live
+// @demo blood_animate.ui.image_crop(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn image_crop<Msg>(mut v: ui.View<Msg>, id: str, x: f32, y: f32, t: blood_animate.theme.Tokens, place: |f32, f32| -> Msg) {
+    let a = v.spring("${id}.a", x, motion.SWIFT)
+    let b = v.spring("${id}.b", y, motion.SWIFT)
+    v.stack(id, ui.Box { w: .Fixed { pt: 360.0 }, h: .Fixed { pt: 250.0 }, style: v.style(ui.Style { radius: 18.0, clip_children: true }) }) { mut v =>
+        v.on_drag { ev => .Some(place(ui.clamp01((ev.x - ev.rect.x) / ev.rect.w), ui.clamp01((ev.y - ev.rect.y) / ev.rect.h))) }
+        v.describe_label("Move the crop")
+        v.canvas("p", ui.Size { w: 360.0, h: 250.0 }) { mut c, _ =>
+            blood_animate.base.rect(mut c, 0.0, 0.0, 360.0, 250.0, ui.Color.from_rgb(0x3C78A8u32, 1.0), ui.Color.from_rgb(0xF0C490u32, 1.0))
+            blood_animate.base.disc(mut c, 250.0, 92.0, 30.0, ui.Color.from_rgb(0xFFF1CFu32, 1.0))
+            c.tri_solid(blood_animate.base.pt(-20.0, 250.0), blood_animate.base.pt(110.0, 96.0), blood_animate.base.pt(240.0, 250.0), ui.Color.from_rgb(0x35506Bu32, 1.0), 0u32)
+            c.tri_solid(blood_animate.base.pt(120.0, 250.0), blood_animate.base.pt(250.0, 136.0), blood_animate.base.pt(390.0, 250.0), ui.Color.from_rgb(0x263A50u32, 1.0), 0u32)
+            let x0 = 10.0 + a * 180.0
+            let y0 = 10.0 + b * 90.0
+            let w0 = 160.0
+            let h0 = 140.0
+            let dim = ui.Color.from_rgb(0x000000u32, 1.0).with_alpha(0.55)
+            blood_animate.base.rect(mut c, 0.0, 0.0, 360.0, y0, dim, dim)
+            blood_animate.base.rect(mut c, 0.0, y0 + h0, 360.0, 250.0 - y0 - h0, dim, dim)
+            blood_animate.base.rect(mut c, 0.0, y0, x0, h0, dim, dim)
+            blood_animate.base.rect(mut c, x0 + w0, y0, 360.0 - x0 - w0, h0, dim, dim)
+            for i in 0u64..2u64 {
+                blood_animate.base.line(mut c, x0 + w0 * (i + 1u64).to_f32() / 3.0, y0, x0 + w0 * (i + 1u64).to_f32() / 3.0, y0 + h0, 1.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.5))
+                blood_animate.base.line(mut c, x0, y0 + h0 * (i + 1u64).to_f32() / 3.0, x0 + w0, y0 + h0 * (i + 1u64).to_f32() / 3.0, 1.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.5))
+            }
+            for i in 0u64..4u64 {
+                let cx = if i % 2u64 == 0u64 { x0 } else { x0 + w0 }
+                let cy = if i < 2u64 { y0 } else { y0 + h0 }
+                let sx = if i % 2u64 == 0u64 { 1.0 } else { -1.0 }
+                let sy = if i < 2u64 { 1.0 } else { -1.0 }
+                blood_animate.base.line(mut c, cx, cy, cx + 22.0 * sx, cy, 5.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                blood_animate.base.line(mut c, cx, cy, cx, cy + 22.0 * sy, 5.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+            }
+        }
+    }
+}

@@ -1,0 +1,20 @@
+// @title Flip card
+// @about Turns over to show what is on the back.
+// @demo blood_animate.ui.flip_card(mut v, "c", "What pulls the tide?", "Mostly the moon, with some help from the sun.", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn flip_card<Msg>(mut v: ui.View<Msg>, id: str, front: str, back: str, flipped: bool, t: blood_animate.theme.Tokens, move flip: Msg) {
+    let k = v.spring("${id}.k", if flipped { 1.0 } else { 0.0 }, motion.DRIFT)
+    let w = std.num.max<f32>(std.f32.cos(k * blood_animate.base.PI).abs(), 0.02)
+    let b = k > 0.5
+    v.row(id, ui.Box { w: .Fixed { pt: 300.0 }, h: .Fixed { pt: 196.0 }, align: .Center, justify: .Center }) { mut v =>
+        v.on_click(move flip)
+        v.describe_click_label("Flip")
+        v.col("c", ui.Box { w: .Fixed { pt: 290.0 * w }, h: .Fixed { pt: 186.0 + 10.0 * std.f32.sin(k * blood_animate.base.PI) }, align: .Center, justify: .Center, gap: 12.0, style: v.style(ui.Style { clip_children: true, pad: ui.Insets.all(18.0 * w), ..blood_animate.base.card(t, 24.0, 0.0) }).clone() }) { mut v =>
+            if w > 0.45 {
+                blood_animate.base.icon(mut v, "i", if b { "moon" } else { "info" }, 34.0, t.accent)
+                blood_animate.base.text_mid(mut v, "t", if b { back } else { front }, 19.0, ui.FACE_SEMIBOLD, t.paper)
+            }
+        }
+    }
+}

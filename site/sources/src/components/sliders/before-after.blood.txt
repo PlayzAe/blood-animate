@@ -1,0 +1,39 @@
+// @title Before and after
+// @about Drag the divider to compare two versions.
+// @init x=0.5
+// @demo blood_animate.ui.before_after(mut v, "c", s.x, t) { x => Msg.Slide { x } }
+namespace blood_animate.ui
+
+pub fn before_after<Msg>(mut v: ui.View<Msg>, id: str, at: f32, t: blood_animate.theme.Tokens, drag: |f32| -> Msg) {
+    let k = v.spring("${id}.k", at, motion.SWIFT)
+    v.stack(id, ui.Box { w: .Fixed { pt: 360.0 }, h: .Fixed { pt: 220.0 }, style: v.style(ui.Style { radius: 16.0, clip_children: true }) }) { mut v =>
+        blood_animate.base.slide(mut v, 0.0, drag)
+        v.describe_label("Compare")
+        v.canvas("p", ui.Size { w: 360.0, h: 220.0 }) { mut c, _ =>
+            for side in 0u64..2u64 {
+                let x0 = if side == 0u64 { 0.0 } else { 360.0 * k }
+                let x1 = if side == 0u64 { 360.0 * k } else { 360.0 }
+                c.set_clip(ui.Rect.new(x0, 0.0, x1 - x0, 220.0))
+                let dull = side == 1u64
+                let sky = if dull { t.ink_3 } else { ui.Color.mix_srgb(t.accent, t.warn, 0.45) }
+                let low = if dull { t.ink_2 } else { t.warn }
+                blood_animate.base.rect(mut c, 0.0, 0.0, 360.0, 220.0, sky, low)
+                blood_animate.base.disc(mut c, 262.0, 74.0, 28.0, if dull { t.paper_3 } else { ui.Color.from_rgb(0xFFF3D6u32, 1.0) })
+                for i in 0u64..4u64 {
+                    let y = 128.0 + i.to_f32() * 26.0
+                    let ink = if dull { ui.Color.mix_srgb(t.ink_3, t.ink_0, 0.25 + i.to_f32() * 0.2) } else { ui.Color.mix_srgb(t.accent, t.ink_0, 0.25 + i.to_f32() * 0.2) }
+                    for n in 0u64..20u64 {
+                        let u = n.to_f32() * 19.0
+                        let h0 = y + std.f32.sin(u * 0.021 + i.to_f32() * 1.7) * 18.0
+                        blood_animate.base.line(mut c, u, h0, u, 224.0, 20.0, ink)
+                    }
+                }
+            }
+            c.clear_clip()
+            blood_animate.base.line(mut c, 360.0 * k, 0.0, 360.0 * k, 220.0, 4.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+            blood_animate.base.disc(mut c, 360.0 * k, 110.0, 20.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+            blood_animate.base.paint_icon(mut c, "chevron-left", 360.0 * k - 19.0, 101.0, 18.0, ui.Color.from_rgb(0x1A181Cu32, 1.0))
+            blood_animate.base.paint_icon(mut c, "chevron-right", 360.0 * k + 1.0, 101.0, 18.0, ui.Color.from_rgb(0x1A181Cu32, 1.0))
+        }
+    }
+}

@@ -1,0 +1,31 @@
+// @title Piano
+// @about Two octaves you can play. White and black keys dip as you press.
+// @demo blood_animate.ui.piano(mut v, "c", s.i, t) { i, down => if down { Msg.Key { code: i } } else { Msg.Key { code: 0u32 } } }
+namespace blood_animate.ui
+
+pub fn piano<Msg>(mut v: ui.View<Msg>, id: str, held: u32, t: blood_animate.theme.Tokens, press: |u32, bool| -> Msg) {
+    v.stack(id, ui.Box { w: .Fixed { pt: 420.0 }, h: .Fixed { pt: 190.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x16141Au32, 1.0)), radius: 14.0, pad: ui.Insets.all(8.0), border: .Some(t.line_2), border_w: 1.0 }) }) { mut v =>
+        v.row("w", ui.Box { w: .Fill, h: .Fill, gap: 2.0 }) { mut v =>
+            for i in 0u64..14u64 {
+                let me = i.to_u32() + 1u32
+                let k = v.spring("w${i}", if held == me { 1.0 } else { 0.0 }, motion.LEAD)
+                v.col_ix(i, ui.Box { w: .Fixed { pt: 27.0 }, h: .Fixed { pt: 174.0 - 3.0 * k }, justify: .End, style: v.style(ui.Style { bg: .Some(ui.Color.mix_srgb(ui.Color.from_rgb(0xF7F4EEu32, 1.0), t.accent, k * 0.75)), radii: .Some(ui.CornerRadii.new(2.0, 2.0, 6.0, 6.0)) }) }) { mut v =>
+                    v.on_drag { ev => match ev.kind { .Start => .Some(press(me, true)), .End => .Some(press(me, false)), .Cancel => .Some(press(me, false)), _ => .None } }
+                    v.describe_label("White key ${me}")
+                }
+            }
+        }
+        for i in 0u64..13u64 {
+            if i % 7u64 != 2u64 && i % 7u64 != 6u64 {
+                let me = i.to_u32() + 21u32
+                let k = v.spring("b${i}", if held == me { 1.0 } else { 0.0 }, motion.LEAD)
+                blood_animate.base.place(mut v, "p${i}", 19.0 + i.to_f32() * 29.0, 0.0) { mut v =>
+                    v.col("k", ui.Box { w: .Fixed { pt: 18.0 }, h: .Fixed { pt: 106.0 - 4.0 * k }, style: v.style(ui.Style { bg: .Some(ui.Color.mix_srgb(ui.Color.from_rgb(0x1B191Fu32, 1.0), t.accent, k)), radii: .Some(ui.CornerRadii.new(0.0, 0.0, 5.0, 5.0)), border: .Some(ui.Color.from_rgb(0x3A3640u32, 1.0)), border_w: 1.0 }) }) { mut v =>
+                        v.on_drag { ev => match ev.kind { .Start => .Some(press(me, true)), .End => .Some(press(me, false)), .Cancel => .Some(press(me, false)), _ => .None } }
+                        v.describe_label("Black key ${me}")
+                    }
+                }
+            }
+        }
+    }
+}

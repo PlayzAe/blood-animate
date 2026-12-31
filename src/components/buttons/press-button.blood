@@ -1,0 +1,21 @@
+// @title Press button
+// @about A chunky key with a visible edge that travels down when pressed.
+// @demo blood_animate.ui.press_button(mut v, "go", "Start game", s.open, t, { d => if d { Msg.Open } else { Msg.Close } })
+namespace blood_animate.ui
+
+pub fn press_button<Msg>(mut v: ui.View<Msg>, id: str, label: str, down: bool, t: blood_animate.theme.Tokens, press: |bool| -> Msg) {
+    let k = v.spring("${id}.k", if down { 1.0 } else { 0.0 }, motion.LEAD)
+    let edge = ui.Color.mix_srgb(t.accent, t.ink_0, 0.5)
+    v.stack(id, ui.Box { w: .Fixed { pt: 190.0 }, h: .Fixed { pt: 64.0 } }) { mut v =>
+        v.on_drag { ev => match ev.kind { .Start => .Some(press(true)), .End => .Some(press(false)), .Cancel => .Some(press(false)), _ => .None } }
+        v.describe_label(label)
+        blood_animate.base.place(mut v, "edge", 0.0, 8.0) { mut v =>
+            blood_animate.base.block(mut v, "b", 190.0, 56.0, edge, 16.0)
+        }
+        blood_animate.base.place(mut v, "cap", 0.0, 7.0 * k) { mut v =>
+            v.row("face", ui.Box { w: .Fixed { pt: 190.0 }, h: .Fixed { pt: 56.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(t.accent), radius: 16.0, border: .Some(ui.Color.mix_srgb(t.accent, t.paper, 0.35)), border_w: 1.0 }) }) { mut v =>
+                blood_animate.base.text(mut v, "l", label, 17.0, ui.FACE_BOLD, t.accent_ink)
+            }
+        }
+    }
+}

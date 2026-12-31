@@ -1,0 +1,38 @@
+// @title Strange attractor
+// @about The Lorenz path, tracing itself forever.
+// @live
+// @demo blood_animate.ui.lorenz(mut v, "c", s.view, t) { view => Msg.View { view } }
+namespace blood_animate.ui
+
+pub fn lorenz<Msg>(mut v: ui.View<Msg>, id: str, view: blood_animate.base.View3, t: blood_animate.theme.Tokens, turn: |blood_animate.base.View3| -> Msg) {
+    v.stack(id, ui.Box { w: .Fixed { pt: 320.0 }, h: .Fixed { pt: 250.0 } }) { mut v =>
+        v.canvas("scene", ui.Size { w: 320.0, h: 250.0 }) { mut c, _ =>
+            let time: f32 = blood_animate.base.secs(c.t_ns) * view.speed
+            let x: f32 = 0.6
+            let y: f32 = 0.8
+            let z: f32 = 14.0 + std.f32.sin(time * 0.2) * 2.0
+            let last = blood_animate.base.pt(0.0, 0.0)
+            for i in 0u64..250u64 {
+                for n in 0u64..2u64 {
+                    let dx = 10.0 * (y - x)
+                    let dy = x * (28.0 - z) - y
+                    let dz = x * y - 2.6666667 * z
+                    x += dx * 0.009
+                    y += dy * 0.009
+                    z += dz * 0.009
+                }
+                let p = blood_animate.base.p3(x / 21.0, (25.0 - z) / 23.0, y / 26.0).turn(time * 0.35 + view.yaw, 0.0 + view.pitch).grow(view.zoom).flat(290.0)
+                let q = blood_animate.base.pt(p.x + 15.0, p.y - 20.0)
+                if i > 6u64 {
+                    let k = blood_animate.base.phase(c.t_ns, 5.0) * 250.0
+                    let d = k - i.to_f32()
+                    let hot = if d > 0.0 { std.f32.exp(-d / 26.0) } else { 0.0 }
+                    c.line(last, q, blood_animate.base.pen(1.5 + 2.5 * hot, ui.Color.mix_srgb(ui.Color.mix_srgb(t.accent, t.ink_0, 0.45), t.paper, hot)))
+                }
+                last = q
+            }
+        }
+        v.describe_image("Strange attractor")
+    }
+    blood_animate.base.orbit(mut v, view, turn)
+}

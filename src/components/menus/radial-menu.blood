@@ -1,0 +1,36 @@
+// @title Radial menu
+// @about Actions spring out in a ring around the button.
+// @init open=true
+// @demo blood_animate.ui.radial_menu(mut v, "c", ["copy", "download", "share", "star", "edit", "trash"], s.open, t, if s.open { Msg.Close } else { Msg.Open }, { i => Msg.Pick { i } })
+namespace blood_animate.ui
+
+pub fn radial_menu<Msg>(mut v: ui.View<Msg>, id: str, icons: [str], open: bool, t: blood_animate.theme.Tokens, move toggle: Msg, pick: |u32| -> Msg) {
+    let k = v.spring("${id}.k", if open { 1.0 } else { 0.0 }, motion.MORPH)
+    v.stack(id, ui.Box { w: .Fixed { pt: 270.0 }, h: .Fixed { pt: 270.0 } }) { mut v =>
+        for i in 0u64..icons.len() {
+            let a = (i.to_f32() / (icons.len()).to_f32() - 0.25 + (1.0 - k) * 0.25) * blood_animate.base.TAU
+            let r = 100.0 * k
+            if k > 0.03 {
+                blood_animate.base.place(mut v, "p${i}", 111.0 + std.f32.cos(a) * r, 111.0 + std.f32.sin(a) * r) { mut v =>
+                    v.row("b", ui.Box { w: .Fixed { pt: 48.0 }, h: .Fixed { pt: 48.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { opacity: ui.clamp01(k), scale: 0.4 + 0.6 * k, hover_bg: .Some(t.accent), ..blood_animate.base.card(t, 999.0, 0.0) }) }) { mut v =>
+                        v.on_click(pick(i.to_u32()))
+                        v.describe_click_label(icons[i])
+                        blood_animate.base.icon(mut v, "i", icons[i], 20.0, t.paper)
+                    }
+                }
+            }
+        }
+        blood_animate.base.place(mut v, "c", 105.0, 105.0) { mut v =>
+            v.row("b", ui.Box { w: .Fixed { pt: 60.0 }, h: .Fixed { pt: 60.0 }, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(t.accent, 999.0)) }) { mut v =>
+                v.on_click(move toggle)
+                v.describe_click_label("Menu")
+                v.canvas("x", ui.Size { w: 24.0, h: 24.0 }) { mut c, _ =>
+                    let m = blood_animate.base.pt(12.0, 12.0)
+                    let g = k * blood_animate.base.PI * 0.25
+                    c.line(blood_animate.base.pt(12.0, 2.0).rotate(m, g), blood_animate.base.pt(12.0, 22.0).rotate(m, g), blood_animate.base.pen(3.0, t.accent_ink))
+                    c.line(blood_animate.base.pt(2.0, 12.0).rotate(m, g), blood_animate.base.pt(22.0, 12.0).rotate(m, g), blood_animate.base.pen(3.0, t.accent_ink))
+                }
+            }
+        }
+    }
+}

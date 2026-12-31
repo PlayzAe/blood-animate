@@ -1,0 +1,26 @@
+// @title Activity feed
+// @about New events push in from the top.
+// @live
+// @demo blood_animate.ui.activity_feed(mut v, "c", [("MK", "Mina finished the logo"), ("IA", "Ines added 12 tiles"), ("NK", "Noor left a comment"), ("RO", "Rae renamed a file"), ("TB", "Theo joined")], t)
+namespace blood_animate.ui
+
+pub fn activity_feed<Msg>(mut v: ui.View<Msg>, id: str, rows: [(str, str)], t: blood_animate.theme.Tokens) {
+    let at = blood_animate.base.secs(v.now_ns) / 1.9
+    let first = at.to_u64()
+    let u = blood_animate.base.ease(0.0, 0.3, at - std.f32.floor(at))
+    v.stack(id, ui.Box { w: .Fixed { pt: 340.0 }, h: .Fixed { pt: 260.0 }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.card(t, 20.0, 12.0) }) }) { mut v =>
+        for i in 0u64..5u64 {
+            let (who, line) = rows[(first + 20u64 - i) % rows.len()]
+            let y = (i.to_f32() - 1.0 + u) * 60.0
+            let a = if i == 0u64 { u } else if i == 4u64 { 1.0 - u } else { 1.0 }
+            if a > 0.02 {
+                blood_animate.base.place(mut v, "p${i}", 0.0, ui.nonneg_f32(y)) { mut v =>
+                    v.row("r", ui.Box { w: .Fill, h: .Fixed { pt: 54.0 }, gap: 13.0, align: .Center, style: v.style(ui.Style { opacity: a, scale: if i == 0u64 { 0.85 + 0.15 * u } else { 1.0 }, pad: ui.Insets.xy(11.0, 0.0), ..blood_animate.base.fill(if i == 0u64 { t.ink_3 } else { t.ink_2 }, 14.0) }) }) { mut v =>
+                        blood_animate.base.avatar(mut v, "a", who, 34.0, if i == 0u64 { t.accent } else { t.ink_3 }, if i == 0u64 { t.accent_ink } else { t.paper })
+                        blood_animate.base.text(mut v, "l", line, 14.0, ui.FACE_MEDIUM, t.paper)
+                    }
+                }
+            }
+        }
+    }
+}

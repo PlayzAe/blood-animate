@@ -1,0 +1,26 @@
+// @title Twisting ribbon
+// @about A band of colour that shows both its sides.
+// @live
+// @demo blood_animate.ui.ribbon(mut v, "c", s.view, t) { view => Msg.View { view } }
+namespace blood_animate.ui
+
+pub fn ribbon<Msg>(mut v: ui.View<Msg>, id: str, view: blood_animate.base.View3, t: blood_animate.theme.Tokens, turn: |blood_animate.base.View3| -> Msg) {
+    v.stack(id, ui.Box { w: .Fixed { pt: 340.0 }, h: .Fixed { pt: 180.0 } }) { mut v =>
+        v.canvas("scene", ui.Size { w: 340.0, h: 180.0 }) { mut c, _ =>
+            let time: f32 = blood_animate.base.secs(c.t_ns) * view.speed
+            for i in 0u64..60u64 {
+                let u = i.to_f32() / 60.0
+                let g = (i + 1u64).to_f32() / 60.0
+                let a = u * 7.0 + time * 1.5 + view.yaw * 2.0
+                let b = g * 7.0 + time * 1.5 + view.yaw * 2.0
+                let ya = 90.0 + std.f32.sin(u * 5.0 + time) * 26.0
+                let yb = 90.0 + std.f32.sin(g * 5.0 + time) * 26.0
+                let ha = std.f32.cos(a) * 36.0
+                let hb = std.f32.cos(b) * 36.0
+                blood_animate.base.quad(mut c, blood_animate.base.pt(12.0 + u * 316.0, ya - ha), blood_animate.base.pt(12.0 + g * 316.0 + 0.6, yb - hb), blood_animate.base.pt(12.0 + g * 316.0 + 0.6, yb + hb), blood_animate.base.pt(12.0 + u * 316.0, ya + ha), if ha > 0.0 { ui.Color.mix_srgb(t.accent, t.paper, 0.35 * std.f32.sin(a).abs()) } else { ui.Color.mix_srgb(t.accent, t.ink_0, 0.35 + 0.35 * std.f32.sin(a).abs()) })
+            }
+        }
+        v.describe_image("Twisting ribbon")
+    }
+    blood_animate.base.orbit(mut v, view, turn)
+}

@@ -1,0 +1,29 @@
+// @title Memory cards
+// @about Cards turn over to show their pictures.
+// @init i=9
+// @demo blood_animate.ui.memory_cards(mut v, "c", s.i, t) { i => Msg.Pick { i: s.i ^ (1u32 << i) } }
+namespace blood_animate.ui
+
+/// `up` holds one bit per card that is face up.
+pub fn memory_cards<Msg>(mut v: ui.View<Msg>, id: str, up: u32, t: blood_animate.theme.Tokens, flip: |u32| -> Msg) {
+    let faces = ["sun", "moon", "heart", "sun", "star", "heart", "moon", "star"]
+    v.col(id, ui.Box { w: .Hug, gap: 9.0 }) { mut v =>
+        for r in 0u64..2u64 {
+            v.row_ix(r, ui.Box { w: .Hug, gap: 9.0 }) { mut v =>
+                for q in 0u64..4u64 {
+                    let n = r * 4u64 + q
+                    let on = (up >> n.to_u32()) & 1u32 == 1u32
+                    let k = v.spring("k${n}", if on { 1.0 } else { 0.0 }, motion.REFLOW)
+                    let w = std.num.max<f32>(std.f32.cos(k * blood_animate.base.PI).abs(), 0.03)
+                    v.row_ix(q, ui.Box { w: .Fixed { pt: 84.0 }, h: .Fixed { pt: 108.0 }, align: .Center, justify: .Center }) { mut v =>
+                        v.on_click(flip(n.to_u32()))
+                        v.describe_click_label("Card ${n + 1u64}")
+                        v.row("c", ui.Box { w: .Fixed { pt: 84.0 * w }, h: .Fixed { pt: 108.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { clip_children: true, border: .Some(ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.25)), border_w: 2.0, ..blood_animate.base.fill(if k > 0.5 { ui.Color.from_rgb(0xF6F2EAu32, 1.0) } else { t.accent }, 14.0) }) }) { mut v =>
+                            if k > 0.6 { blood_animate.base.icon(mut v, "i", faces[n], 40.0, [ui.Color.from_rgb(0xE5202Bu32, 1.0), ui.Color.from_rgb(0x3F5FBFu32, 1.0), ui.Color.from_rgb(0xD98A1Fu32, 1.0), ui.Color.from_rgb(0x2F9D62u32, 1.0)][n % 4u64]) } else if k < 0.4 { blood_animate.base.icon(mut v, "b", "bolt", 30.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.35)) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

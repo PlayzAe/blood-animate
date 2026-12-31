@@ -1,0 +1,38 @@
+// @title Model cards
+// @about Three models side by side. The chosen one lifts, and its bars grow to show what it is good at.
+// @wide
+// @init i=1
+// @demo blood_animate.ui.model_cards(mut v, "c", [("Ember", "Fast replies", [0.95f32, 0.5, 0.9]), ("Tide", "A good default", [0.7f32, 0.8, 0.6]), ("Obsidian", "Hard problems", [0.35f32, 0.98, 0.25])], s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+/// The three numbers are speed, reasoning and how cheap it is, 0..1.
+pub fn model_cards<Msg>(mut v: ui.View<Msg>, id: str, models: [(str, str, [f32; 3])], chosen: u32, t: blood_animate.theme.Tokens, choose: |u32| -> Msg) {
+    v.row(id, ui.Box { w: .Hug, h: .Fixed { pt: 320.0 }, gap: 14.0, align: .End }) { mut v =>
+        for i in 0u64..models.len {
+            let (name, note, bars) = models[i]
+            let k = v.spring("k${i}", if i.to_u32() == chosen { 1.0 } else { 0.0 }, motion.MORPH)
+            let ink = blood_animate.base.hue([0.03f32, 0.58, 0.74][i % 3u64], 0.75, 0.6)
+            v.col_ix(i, ui.Box { w: .Fixed { pt: 200.0 }, h: .Fixed { pt: 270.0 + 30.0 * k }, gap: 9.0, style: v.style(ui.Style { border: .Some(ui.Color.mix_srgb(t.line_2, ink, k)), border_w: 1.0 + k, hover_bg: .Some(t.ink_2), ..blood_animate.base.card(t, 24.0, 18.0) }) }) { mut v =>
+                v.on_click(choose(i.to_u32()))
+                v.describe_click_label(name)
+                v.canvas("orb", ui.Size { w: 60.0, h: 60.0 }) { mut c, _ =>
+                    let time = blood_animate.base.secs(c.t_ns) * (0.4 + k)
+                    for r in 0u64..14u64 { let a = r.to_f32() / 14.0 * blood_animate.base.TAU + time
+                    let q = 20.0 + 5.0 * std.f32.sin(time * 2.0 + r.to_f32() * 1.4) * k
+                    blood_animate.base.disc(mut c, 30.0 + std.f32.cos(a) * q * 0.8, 30.0 + std.f32.sin(a) * q * 0.8, 7.0, ui.Color.mix_srgb(ink, ui.Color.from_rgb(0xFFFFFFu32, 1.0), r.to_f32() / 28.0).with_alpha(0.55)) }
+                    blood_animate.base.disc(mut c, 30.0, 30.0, 11.0, ink)
+                }
+                blood_animate.base.text(mut v, "n", name, 21.0, ui.FACE_BOLD, t.paper)
+                blood_animate.base.text(mut v, "o", note, 14.0, ui.FACE_REGULAR, t.paper_2)
+                v.spacer("s", .Fixed { pt: 1.0 }, .Fill)
+                for b in 0u64..3u64 {
+                    blood_animate.base.text(mut v, "t${b}", ["Speed", "Reasoning", "Value"][b], 12.5, ui.FACE_MEDIUM, t.paper_3)
+                    v.row("b${b}", ui.Box { w: .Fill, h: .Fixed { pt: 6.0 }, style: v.style(blood_animate.base.fill(t.ink_3, 3.0)) }) { mut v =>
+                        let w = v.spring("w", bars[b] * (0.25 + 0.75 * k), motion.DRIFT)
+                        blood_animate.base.block(mut v, "f", 162.0 * w, 6.0, ui.Color.mix_srgb(t.paper_3, ink, k), 3.0)
+                    }
+                }
+            }
+        }
+    }
+}

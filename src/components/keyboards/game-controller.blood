@@ -1,0 +1,34 @@
+// @title Game controller
+// @about Sticks, buttons and a pad you can press.
+// @demo blood_animate.ui.game_controller(mut v, "c", s.i, t) { i, down => if down { Msg.Key { code: i } } else { Msg.Key { code: 0u32 } } }
+namespace blood_animate.ui
+
+pub fn game_controller<Msg>(mut v: ui.View<Msg>, id: str, held: u32, t: blood_animate.theme.Tokens, press: |u32, bool| -> Msg) {
+    v.stack(id, ui.Box { w: .Fixed { pt: 400.0 }, h: .Fixed { pt: 240.0 } }) { mut v =>
+        v.canvas("body", ui.Size { w: 400.0, h: 240.0 }) { mut c, _ =>
+            blood_animate.base.bar(mut c, 40.0, 30.0, 320.0, 120.0, t.ink_3)
+            c.line(blood_animate.base.pt(92.0, 100.0), blood_animate.base.pt(62.0, 186.0), blood_animate.base.pen(88.0, t.ink_3))
+            c.line(blood_animate.base.pt(308.0, 100.0), blood_animate.base.pt(338.0, 186.0), blood_animate.base.pen(88.0, t.ink_3))
+            blood_animate.base.disc(mut c, 150.0, 138.0, 30.0, ui.Color.mix_srgb(t.ink_3, t.ink_0, 0.5))
+            blood_animate.base.disc(mut c, 150.0, 138.0, 20.0, t.paper_3)
+            blood_animate.base.disc(mut c, 250.0, 138.0, 30.0, ui.Color.mix_srgb(t.ink_3, t.ink_0, 0.5))
+            blood_animate.base.disc(mut c, 250.0, 138.0, 20.0, t.paper_3)
+            blood_animate.base.bar(mut c, 170.0, 52.0, 60.0, 34.0, ui.Color.mix_srgb(t.ink_3, t.ink_0, 0.45))
+        }
+        let at: [(f32, f32); 8] = [(292.0, 48.0), (322.0, 76.0), (292.0, 104.0), (262.0, 76.0), (80.0, 48.0), (108.0, 76.0), (80.0, 104.0), (52.0, 76.0)]
+        let inks = [t.warn, t.bad, t.good, ui.Color.from_rgb(0x4C7DF0u32, 1.0)]
+        for i in 0u64..8u64 {
+            let (x, y) = at[i]
+            let me = i.to_u32() + 1u32
+            let k = v.spring("b${i}", if held == me { 1.0 } else { 0.0 }, motion.LEAD)
+            let ink = if i < 4u64 { inks[i] } else { t.ink_0 }
+            blood_animate.base.place(mut v, "p${i}", x, y) { mut v =>
+                v.row("b", ui.Box { w: .Fixed { pt: 28.0 }, h: .Fixed { pt: 28.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.mix_srgb(ink, t.paper, 0.35 * k)), radius: if i < 4u64 { 999.0 } else { 7.0 }, scale: 1.0 - 0.14 * k }) }) { mut v =>
+                    v.on_drag { ev => match ev.kind { .Start => .Some(press(me, true)), .End => .Some(press(me, false)), .Cancel => .Some(press(me, false)), _ => .None } }
+                    v.describe_label("Button ${me}")
+                    if i > 3u64 { blood_animate.base.icon(mut v, "i", ["chevron-up", "chevron-right", "chevron-down", "chevron-left"][i - 4u64], 15.0, t.paper) }
+                }
+            }
+        }
+    }
+}

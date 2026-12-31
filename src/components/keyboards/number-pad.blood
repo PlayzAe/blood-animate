@@ -1,0 +1,33 @@
+// @title Number pad
+// @about A phone keypad that fills a six-digit code.
+// @init n=4
+// @demo blood_animate.ui.number_pad(mut v, "c", s.n, 6u64, t) { d => Msg.Step { by: d } }
+namespace blood_animate.ui
+
+pub fn number_pad<Msg>(mut v: ui.View<Msg>, id: str, filled: i64, length: u64, t: blood_animate.theme.Tokens, step: |i64| -> Msg) {
+    v.col(id, ui.Box { w: .Hug, gap: 16.0, align: .Center }) { mut v =>
+        v.row("dots", ui.Box { w: .Hug, gap: 13.0 }) { mut v =>
+            for i in 0u64..length {
+                let k = v.spring("d${i}", if i.to_i64() < filled { 1.0 } else { 0.0 }, motion.POP)
+                v.stack_ix(i, ui.Box { w: .Fixed { pt: 14.0 }, h: .Fixed { pt: 14.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.mix_srgb(t.ink_3, t.accent, k)), radius: 999.0, scale: 0.8 + 0.3 * k }) }) { mut v => }
+            }
+        }
+        let keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "x"]
+        v.col("pad", ui.Box { w: .Hug, gap: 8.0 }) { mut v =>
+            for r in 0u64..4u64 {
+                v.row_ix(r, ui.Box { w: .Hug, gap: 8.0 }) { mut v =>
+                    for q in 0u64..3u64 {
+                        let key = keys[r * 3u64 + q]
+                        if key == "" { v.spacer("s${q}", .Fixed { pt: 76.0 }, .Fixed { pt: 50.0 }) } else {
+                            v.row_ix(q, ui.Box { w: .Fixed { pt: 76.0 }, h: .Fixed { pt: 50.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(t.ink_2), hover_bg: .Some(t.ink_3), pressed_bg: .Some(t.accent), radius: 14.0 }) }) { mut v =>
+                                v.on_click(step(if key == "x" { if filled > 0i64 { -1i64 } else { 0i64 } } else if filled < length.to_i64() { 1i64 } else { -filled }))
+                                v.describe_click_label(if key == "x" { "Delete" } else { key })
+                                if key == "x" { blood_animate.base.icon(mut v, "i", "arrow-left", 20.0, t.paper_2) } else { blood_animate.base.text(mut v, "l", key, 22.0, ui.FACE_SEMIBOLD, t.paper) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

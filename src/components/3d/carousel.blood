@@ -1,0 +1,42 @@
+// @title Card carousel
+// @about Cards on a turning drum. Drag left or right to spin it.
+// @init x=0.5
+// @live
+// @demo blood_animate.ui.carousel(mut v, "c", s.x, t) { x => Msg.Slide { x } }
+namespace blood_animate.ui
+
+pub fn carousel<Msg>(mut v: ui.View<Msg>, id: str, at: f32, t: blood_animate.theme.Tokens, drag: |f32| -> Msg) {
+    let turn = v.spring("${id}.t", at * blood_animate.base.TAU, motion.DRIFT)
+    v.stack(id, ui.Box { w: .Fixed { pt: 360.0 }, h: .Fixed { pt: 220.0 } }) { mut v =>
+        v.on_drag { ev => .Some(drag(ui.clamp01((ev.x - ev.rect.x) / ev.rect.w))) }
+        v.describe_label("Spin the carousel")
+        v.canvas("drum", ui.Size { w: 360.0, h: 220.0 }) { mut c, _ =>
+            let inks = [t.accent, t.warn, t.good, t.paper, t.paper_2, t.bad]
+            let order: [u64; 6] = [0u64, 1u64, 2u64, 3u64, 4u64, 5u64]
+            for i in 0u64..6u64 {
+                for k in 0u64..5u64 {
+                    let za = std.f32.cos(turn + (order[k]).to_f32() * blood_animate.base.TAU / 6.0)
+                    let zb = std.f32.cos(turn + (order[k + 1u64]).to_f32() * blood_animate.base.TAU / 6.0)
+                    if za > zb {
+                        let hold = order[k]
+                        order[k] = order[k + 1u64]
+                        order[k + 1u64] = hold
+                    }
+                }
+            }
+            for n in order {
+                let a = turn + n.to_f32() * blood_animate.base.TAU / 6.0
+                let z = std.f32.cos(a)
+                let s = 0.62 + 0.38 * (z * 0.5 + 0.5)
+                let x = 180.0 + std.f32.sin(a) * 125.0
+                let l = a - 0.36
+                let r = a + 0.36
+                let xl = 180.0 + std.f32.sin(l) * 150.0
+                let xr = 180.0 + std.f32.sin(r) * 150.0
+                let hl = 78.0 * (0.62 + 0.38 * (std.f32.cos(l) * 0.5 + 0.5))
+                let hr = 78.0 * (0.62 + 0.38 * (std.f32.cos(r) * 0.5 + 0.5))
+                blood_animate.base.quad(mut c, blood_animate.base.pt(xl, 110.0 - hl), blood_animate.base.pt(xr, 110.0 - hr), blood_animate.base.pt(xr, 110.0 + hr), blood_animate.base.pt(xl, 110.0 + hl), ui.Color.mix_srgb(inks[n], t.ink_0, 0.7 - 0.7 * s * s))
+            }
+        }
+    }
+}

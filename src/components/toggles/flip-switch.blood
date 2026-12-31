@@ -1,0 +1,24 @@
+// @title Rocker switch
+// @about A physical rocker that tips from side to side.
+// @init on=true
+// @small
+// @demo blood_animate.ui.flip_switch(mut v, "c", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn flip_switch<Msg>(mut v: ui.View<Msg>, id: str, on: bool, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let k = v.spring("${id}.k", if on { 1.0 } else { 0.0 }, motion.POP)
+    v.stack(id, ui.Box { w: .Fixed { pt: 84.0 }, h: .Fixed { pt: 134.0 }, style: v.style(ui.Style { bg: .Some(t.ink_3), radius: 16.0, border: .Some(t.line_2), border_w: 1.0 }) }) { mut v =>
+        v.on_click(move msg)
+        v.describe_switch(on)
+        v.describe_label("Rocker")
+        v.canvas("r", ui.Size { w: 84.0, h: 134.0 }) { mut c, _ =>
+            let top = ui.Color.mix_srgb(ui.Color.mix_srgb(t.ink_1, t.paper, 0.18), t.ink_0, k)
+            let low = ui.Color.mix_srgb(t.ink_0, ui.Color.mix_srgb(t.ink_1, t.paper, 0.18), k)
+            let mid = 67.0
+            blood_animate.base.quad(mut c, blood_animate.base.pt(12.0 + 5.0 * k, 12.0 + 4.0 * k), blood_animate.base.pt(72.0 - 5.0 * k, 12.0 + 4.0 * k), blood_animate.base.pt(72.0, mid), blood_animate.base.pt(12.0, mid), top)
+            blood_animate.base.quad(mut c, blood_animate.base.pt(12.0, mid), blood_animate.base.pt(72.0, mid), blood_animate.base.pt(67.0 + 5.0 * k, 118.0 + 4.0 * k), blood_animate.base.pt(17.0 - 5.0 * k, 118.0 + 4.0 * k), low)
+            blood_animate.base.line(mut c, 42.0, 28.0, 42.0, 44.0, 4.0, ui.Color.mix_srgb(t.paper_3, t.accent, k))
+            blood_animate.base.ring(mut c, 42.0, 97.0, 8.0, 0.0, 1.0, 3.5, t.paper_3)
+        }
+    }
+}

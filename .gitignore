@@ -1,0 +1,4 @@
+.cache/
+backup-*/
+node_modules/
+*.tgz

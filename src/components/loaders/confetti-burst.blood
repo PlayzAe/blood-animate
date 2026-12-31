@@ -1,0 +1,28 @@
+// @title Confetti burst
+// @about Paper bits thrown up, then pulled down by gravity.
+// @init on=true
+// @demo blood_animate.ui.confetti_burst(mut v, "c", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn confetti_burst<Msg>(mut v: ui.View<Msg>, id: str, fired: bool, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let k = v.spring("${id}.k", if fired { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.stack(id, ui.Box { w: .Fixed { pt: 340.0 }, h: .Fixed { pt: 240.0 } }) { mut v =>
+        v.canvas("bits", ui.Size { w: 340.0, h: 240.0 }) { mut c, _ =>
+            let inks = [t.accent, t.warn, t.good, t.paper]
+            let s = 0.42 * k
+            for i in 0u64..60u64 {
+                let r = i.to_f32()
+                let a = -blood_animate.base.PI * (0.12 + 0.76 * blood_animate.base.hash(r))
+                let sp = 260.0 + 260.0 * blood_animate.base.hash(r + 70.0)
+                let x = 170.0 + std.f32.cos(a) * sp * s * 1.5
+                let y = 190.0 + std.f32.sin(a) * sp * s * 1.7 + 330.0 * s * s
+                let turn = r + k * 9.0 * (blood_animate.base.hash(r + 9.0) - 0.3)
+                let q = 5.5 * std.f32.cos(turn).abs() + 1.0
+                if k > 0.01 { c.line(blood_animate.base.pt(x - 4.0, y).rotate(blood_animate.base.pt(x, y), turn), blood_animate.base.pt(x + 4.0, y).rotate(blood_animate.base.pt(x, y), turn), ui.canvas.StrokeStyle { width: q, ink: inks[i % 4u64] }) }
+            }
+        }
+        v.col("low", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .End }) { mut v =>
+            v.button_box("go", if fired { "Reset" } else { "Celebrate" }, .Fixed { pt: 130.0 }, .Fixed { pt: 42.0 }, v.style(ui.Style { bg: .Some(t.accent), color: .Some(t.accent_ink), radius: 999.0, font: ui.Font.aligned(14.0, ui.FACE_SEMIBOLD, .Center) }), move msg)
+        }
+    }
+}

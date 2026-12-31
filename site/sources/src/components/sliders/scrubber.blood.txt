@@ -1,0 +1,29 @@
+// @title Timeline scrubber
+// @about Frames, a playhead and clips you can scrub through.
+// @init x=0.36
+// @demo blood_animate.ui.scrubber(mut v, "c", s.x, t) { x => Msg.Slide { x } }
+namespace blood_animate.ui
+
+pub fn scrubber<Msg>(mut v: ui.View<Msg>, id: str, at: f32, t: blood_animate.theme.Tokens, seek: |f32| -> Msg) {
+    let k = v.spring("${id}.k", at, motion.SWIFT)
+    v.stack(id, ui.Box { w: .Fixed { pt: 400.0 }, h: .Fixed { pt: 150.0 }, style: v.style(blood_animate.base.card(t, 16.0, 0.0)) }) { mut v =>
+        blood_animate.base.slide(mut v, 16.0, seek)
+        v.describe_label("Seek")
+        v.canvas("t", ui.Size { w: 400.0, h: 150.0 }) { mut c, _ =>
+            for i in 0u64..47u64 {
+                let x = 16.0 + i.to_f32() * 8.0
+                blood_animate.base.line(mut c, x, if i % 5u64 == 0u64 { 14.0 } else { 20.0 }, x, 26.0, 1.4, t.paper_3)
+            }
+            let clips: [(f32, f32, f32, u64); 6] = [(16.0, 120.0, 38.0, 0u64), (142.0, 90.0, 38.0, 1u64), (238.0, 146.0, 38.0, 0u64), (56.0, 180.0, 74.0, 2u64), (246.0, 100.0, 74.0, 2u64), (16.0, 368.0, 110.0, 3u64)]
+            let inks = [t.accent, t.warn, t.good, t.paper_3]
+            for (x, w0, y, g) in clips { blood_animate.base.rect(mut c, x, y, w0, 28.0, inks[g].with_alpha(0.85), inks[g].with_alpha(0.85)) }
+            for i in 0u64..60u64 {
+                let hh = 4.0 + 16.0 * blood_animate.base.hash(i.to_f32())
+                blood_animate.base.line(mut c, 22.0 + i.to_f32() * 6.1, 124.0 - hh * 0.5, 22.0 + i.to_f32() * 6.1, 124.0 + hh * 0.5, 2.0, t.ink_0)
+            }
+            let x = 16.0 + 368.0 * k
+            blood_animate.base.line(mut c, x, 12.0, x, 142.0, 2.5, t.paper)
+            c.tri_solid(blood_animate.base.pt(x - 8.0, 6.0), blood_animate.base.pt(x + 8.0, 6.0), blood_animate.base.pt(x, 18.0), t.paper, 0u32)
+        }
+    }
+}

@@ -1,0 +1,29 @@
+// @title Branching chat
+// @about A map of where the conversation split.
+// @init on=true
+// @demo blood_animate.ui.prompt_history(mut v, "c", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+/// Draws itself in when `shown` turns true. `replay` is sent when it is pressed.
+pub fn prompt_history<Msg>(mut v: ui.View<Msg>, id: str, shown: bool, t: blood_animate.theme.Tokens, move replay: Msg) {
+    let grow = v.spring("${id}.grow", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.stack(id, ui.Box { w: .Fixed { pt: 260.0 }, h: .Fixed { pt: 230.0 } }) { mut v =>
+        v.on_click(move replay)
+        v.describe_click_label("Replay")
+        v.canvas("art", ui.Size { w: 260.0, h: 230.0 }) { mut c, _ =>
+            let p = [blood_animate.base.pt(130.0, 22.0), blood_animate.base.pt(130.0, 80.0), blood_animate.base.pt(66.0, 140.0), blood_animate.base.pt(194.0, 140.0), blood_animate.base.pt(66.0, 202.0), blood_animate.base.pt(150.0, 202.0), blood_animate.base.pt(232.0, 202.0)]
+            let e: [(u64, u64); 6] = [(0u64, 1u64), (1u64, 2u64), (1u64, 3u64), (2u64, 4u64), (3u64, 5u64), (3u64, 6u64)]
+            for (a, b) in e {
+                let on = b == 1u64 || b == 3u64 || b == 5u64
+                let m = (p[a].y + p[b].y) * 0.5
+                c.cubic_bezier(p[a], blood_animate.base.pt(p[a].x, m), blood_animate.base.pt(p[b].x, m), p[b], ui.canvas.StrokeStyle { s1: blood_animate.base.stagger(grow, b, 7u64), ..blood_animate.base.pen(3.5, if on { t.accent } else { t.ink_3 }) })
+            }
+            for i in 0u64..7u64 {
+                let on = i == 0u64 || i == 1u64 || i == 3u64 || i == 5u64
+                blood_animate.base.disc(mut c, p[i].x, p[i].y, blood_animate.base.stagger(grow, i, 7u64) * (if i == 5u64 { 15.0 } else { 11.0 }), if on { t.accent } else { t.paper_3 })
+                if i == 5u64 { blood_animate.base.disc(mut c, p[i].x, p[i].y, 6.0 * grow, t.accent_ink) }
+            }
+        }
+        v.describe_image("Branching chat")
+    }
+}

@@ -1,0 +1,22 @@
+// @title Activity rings
+// @about Three goals as nested rings.
+// @init on=true
+// @demo blood_animate.ui.activity_rings(mut v, "c", 0.86, 0.64, 0.42, s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn activity_rings<Msg>(mut v: ui.View<Msg>, id: str, a: f32, b: f32, d: f32, shown: bool, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let k = v.spring("${id}.k", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.stack(id, ui.Box { w: .Fixed { pt: 210.0 }, h: .Fixed { pt: 210.0 } }) { mut v =>
+        v.on_click(move msg)
+        v.describe_click_label("Replay rings")
+        v.canvas("r", ui.Size { w: 210.0, h: 210.0 }) { mut c, _ =>
+            let inks = [t.accent, t.good, t.warn]
+            let vals = [a, b, d]
+            for i in 0u64..3u64 {
+                let r = 90.0 - i.to_f32() * 27.0
+                blood_animate.base.ring(mut c, 105.0, 105.0, r, 0.0, 1.0, 22.0, inks[i].with_alpha(0.2))
+                blood_animate.base.ring(mut c, 105.0, 105.0, r, 0.0, vals[i] * ui.clamp01(k * 1.5 - i.to_f32() * 0.25), 22.0, inks[i])
+            }
+        }
+    }
+}

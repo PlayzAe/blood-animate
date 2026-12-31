@@ -1,0 +1,31 @@
+// @title Molecule
+// @about Atoms and bonds with depth-sorted shading.
+// @live
+// @demo blood_animate.ui.molecule(mut v, "c", s.view, t) { view => Msg.View { view } }
+namespace blood_animate.ui
+
+pub fn molecule<Msg>(mut v: ui.View<Msg>, id: str, view: blood_animate.base.View3, t: blood_animate.theme.Tokens, turn: |blood_animate.base.View3| -> Msg) {
+    v.stack(id, ui.Box { w: .Fixed { pt: 280.0 }, h: .Fixed { pt: 260.0 } }) { mut v =>
+        v.canvas("scene", ui.Size { w: 280.0, h: 260.0 }) { mut c, _ =>
+            let time: f32 = blood_animate.base.secs(c.t_ns) * view.speed
+            let at = [blood_animate.base.p3(0.0, 0.0, 0.0), blood_animate.base.p3(0.75, 0.35, 0.25), blood_animate.base.p3(-0.7, 0.4, 0.35), blood_animate.base.p3(0.05, -0.8, 0.3), blood_animate.base.p3(-0.1, 0.1, -0.85), blood_animate.base.p3(1.05, -0.3, 0.6), blood_animate.base.p3(-1.05, 0.0, 0.75)]
+            let bond: [(u64, u64); 6] = [(0u64, 1u64), (0u64, 2u64), (0u64, 3u64), (0u64, 4u64), (1u64, 5u64), (2u64, 6u64)]
+            for (a, b) in bond { c.line(at[a].turn(time * 0.7 + view.yaw, 0.4 + view.pitch).grow(view.zoom).flat(260.0), at[b].turn(time * 0.7 + view.yaw, 0.4 + view.pitch).grow(view.zoom).flat(260.0), blood_animate.base.pen(8.0, t.ink_3)) }
+            for layer in 0u64..8u64 {
+                for i in 0u64..7u64 {
+                    let p = at[i].turn(time * 0.7 + view.yaw, 0.4 + view.pitch).grow(view.zoom)
+                    let slot = (ui.clamp01(0.5 + p.z * 0.4) * 7.99).to_u64()
+                    if slot == layer {
+                        let q = p.flat(260.0)
+                        let r = [27.0f32, 20.0, 20.0, 20.0, 20.0, 14.0, 14.0][i] * (0.85 + 0.25 * p.z)
+                        let ink = if i == 0u64 { t.accent } else if i > 4u64 { t.paper } else { t.warn }
+                        blood_animate.base.disc(mut c, q.x, q.y, r, ui.Color.mix_srgb(ink, t.ink_0, 0.3 - 0.25 * p.z))
+                        blood_animate.base.disc(mut c, q.x - r * 0.3, q.y - r * 0.32, r * 0.26, t.paper.with_alpha(0.65))
+                    }
+                }
+            }
+        }
+        v.describe_image("Molecule")
+    }
+    blood_animate.base.orbit(mut v, view, turn)
+}

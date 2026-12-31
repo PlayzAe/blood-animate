@@ -1,0 +1,33 @@
+// @title Story rings
+// @about Rings spin while loading and go grey once seen.
+// @live
+// @init i=1
+// @demo blood_animate.ui.story_ring(mut v, "c", ["Mina", "Noor", "Ines", "Rae"], s.i, t) { i => Msg.Pick { i: s.i | (1u32 << i) } }
+namespace blood_animate.ui
+
+/// `seen` holds one bit per story.
+pub fn story_ring<Msg>(mut v: ui.View<Msg>, id: str, names: [str], seen: u32, t: blood_animate.theme.Tokens, open: |u32| -> Msg) {
+    v.row(id, ui.Box { w: .Hug, gap: 16.0 }) { mut v =>
+        for i in 0u64..names.len() {
+            let done = (seen >> i.to_u32()) & 1u32 == 1u32
+            let k = v.spring("k${i}", if done { 1.0 } else { 0.0 }, motion.SETTLE)
+            v.col_ix(i, ui.Box { w: .Fixed { pt: 76.0 }, gap: 8.0, align: .Center }) { mut v =>
+                v.on_click(open(i.to_u32()))
+                v.describe_click_label("Open ${names[i]}")
+                v.stack("r", ui.Box { w: .Fixed { pt: 76.0 }, h: .Fixed { pt: 76.0 } }) { mut v =>
+                    v.canvas("c", ui.Size { w: 76.0, h: 76.0 }) { mut c, _ =>
+                        let a = blood_animate.base.secs(c.t_ns) * 0.35 + i.to_f32() * 0.2
+                        for n in 0u64..24u64 {
+                            let u = n.to_f32() / 24.0
+                            blood_animate.base.ring(mut c, 38.0, 38.0, 35.0, a + u, a + u + 0.036, 4.0, ui.Color.mix_srgb(ui.Color.mix_srgb(t.accent, t.warn, (u * 2.0 - 1.0).abs()), t.ink_3, k))
+                        }
+                    }
+                    blood_animate.base.place(mut v, "a", 9.0, 9.0) { mut v =>
+                        blood_animate.base.avatar(mut v, "a", ["MK", "NK", "IA", "RO"][i % 4u64], 58.0, [t.accent, ui.Color.from_rgb(0x6F8FE6u32, 1.0), t.good, t.warn][i % 4u64], ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                    }
+                }
+                blood_animate.base.text_mid(mut v, "n", names[i], 13.0, ui.FACE_MEDIUM, ui.Color.mix_srgb(t.paper, t.paper_3, k))
+            }
+        }
+    }
+}

@@ -1,0 +1,55 @@
+// @title Sidebar
+// @about An app sidebar that collapses to an icon rail on a spring.
+// @credit Layout idea from Aceternity UI by @manuarora700
+// @wide
+// @init on=true
+// @demo blood_animate.ui.sidebar(mut v, "nav", ["home", "mail", "users", "chart", "settings"], ["Overview", "Inbox", "Customers", "Reports", "Settings"], s.i, s.on, t, .Toggle) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn sidebar<Msg>(mut v: ui.View<Msg>, id: str, icons: [str], labels: [str], active: u32, open: bool, t: blood_animate.theme.Tokens, move toggle: Msg, pick: |u32| -> Msg) {
+    let k = v.spring("${id}.k", if open { 1.0 } else { 0.0 }, motion.REFLOW)
+    let y = v.spring("${id}.y", active.to_f32() * 42.0, motion.MORPH)
+    let w = 64.0 + 156.0 * k
+    v.col(id, ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: 440.0 }, gap: 18.0, style: v.style(ui.Style { clip_children: true, pad: ui.Insets.all(12.0), ..blood_animate.base.card(t, 18.0, 0.0) }) }) { mut v =>
+        v.row("top", ui.Box { w: .Fill, h: .Fixed { pt: 40.0 }, gap: 12.0, align: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(t.ink_2), radius: 10.0, pad: ui.Insets.xy(5.0, 0.0) }) }) { mut v =>
+            v.on_click(move toggle)
+            v.describe_click_label(if open { "Collapse sidebar" } else { "Expand sidebar" })
+            v.row("mark", ui.Box { w: .Fixed { pt: 30.0 }, h: .Fixed { pt: 30.0 }, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(t.accent, 9.0)) }) { mut v =>
+                blood_animate.base.icon(mut v, "i", "bolt", 17.0, t.accent_ink)
+            }
+            v.row("n", ui.Box { w: .Fill, style: v.style(ui.Style { opacity: k }) }) { mut v =>
+                if k > 0.4 { blood_animate.base.text(mut v, "l", "Northwind", 15.0, ui.FACE_SEMIBOLD, t.paper) }
+            }
+        }
+        v.stack("links", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+            blood_animate.base.place(mut v, "glide", 0.0, y) { mut v =>
+                v.rect("b", ui.Box { w: .Fill, h: .Fixed { pt: 40.0 }, style: v.style(blood_animate.base.fill(t.ink_3, 10.0)) })
+            }
+            v.col("rows", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
+                for i in 0u64..icons.len() {
+                    let on = i.to_u32() == active
+                    v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 40.0 }, gap: 14.0, align: .Center, style: v.style(ui.Style { pad: ui.Insets.xy(10.0, 0.0), radius: 10.0 }) }) { mut v =>
+                        v.on_click(pick(i.to_u32()))
+                        v.describe_click_label(labels[i])
+                        blood_animate.base.icon(mut v, "i", icons[i], 20.0, if on { t.accent } else { t.paper_2 })
+                        if k > 0.4 {
+                            v.row("n", ui.Box { w: .Fill, style: v.style(ui.Style { opacity: k }) }) { mut v =>
+                                blood_animate.base.text(mut v, "l", labels[i], 14.0, if on { ui.FACE_SEMIBOLD } else { ui.FACE_MEDIUM }, if on { t.paper } else { t.paper_2 })
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        v.row("me", ui.Box { w: .Fill, h: .Fixed { pt: 40.0 }, gap: 12.0, align: .Center, pad: ui.Insets.xy(4.0, 0.0) }) { mut v =>
+            v.row("av", ui.Box { w: .Fixed { pt: 32.0 }, h: .Fixed { pt: 32.0 }, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(t.ink_3, 999.0)) }) { mut v =>
+                blood_animate.base.text(mut v, "l", "MK", 12.0, ui.FACE_SEMIBOLD, t.paper)
+            }
+            if k > 0.4 {
+                v.row("n", ui.Box { w: .Fill, style: v.style(ui.Style { opacity: k }) }) { mut v =>
+                    blood_animate.base.text(mut v, "l", "Mina Kaur", 14.0, ui.FACE_MEDIUM, t.paper)
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,28 @@
+// @title Analogue clock
+// @about Sweeping hands on a proper face.
+// @live
+// @demo blood_animate.ui.analog_clock(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn analog_clock<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 220.0, h: 220.0 }) { mut c, _ =>
+        let time: f32 = blood_animate.base.secs(c.t_ns)
+        blood_animate.base.disc(mut c, 110.0, 110.0, 106.0, t.ink_3)
+        blood_animate.base.disc(mut c, 110.0, 110.0, 98.0, t.ink_1)
+        for i in 0u64..60u64 {
+            let a = i.to_f32() / 60.0 * blood_animate.base.TAU
+            let big = i % 5u64 == 0u64
+            let r = if big { 78.0 } else { 86.0 }
+            blood_animate.base.line(mut c, 110.0 + std.f32.cos(a) * r, 110.0 + std.f32.sin(a) * r, 110.0 + std.f32.cos(a) * 90.0, 110.0 + std.f32.sin(a) * 90.0, if big { 3.5 } else { 1.4 }, if big { t.paper } else { t.paper_3 })
+        }
+        let s = time + 36600.0
+        let hh = (s / 43200.0 - 0.25) * blood_animate.base.TAU
+        let mm = (s / 3600.0 - 0.25) * blood_animate.base.TAU
+        let ss = (time / 60.0 - 0.25) * blood_animate.base.TAU
+        blood_animate.base.line(mut c, 110.0, 110.0, 110.0 + std.f32.cos(hh) * 48.0, 110.0 + std.f32.sin(hh) * 48.0, 8.0, t.paper)
+        blood_animate.base.line(mut c, 110.0, 110.0, 110.0 + std.f32.cos(mm) * 72.0, 110.0 + std.f32.sin(mm) * 72.0, 5.5, t.paper)
+        blood_animate.base.line(mut c, 110.0 - std.f32.cos(ss) * 18.0, 110.0 - std.f32.sin(ss) * 18.0, 110.0 + std.f32.cos(ss) * 80.0, 110.0 + std.f32.sin(ss) * 80.0, 2.4, t.accent)
+        blood_animate.base.disc(mut c, 110.0, 110.0, 7.0, t.accent)
+    }
+    v.describe_image("Analogue clock")
+}

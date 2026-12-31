@@ -1,0 +1,19 @@
+// @title Scramble text
+// @about Letters shuffle through noise before they lock.
+// @live
+// @demo blood_animate.ui.scramble_text(mut v, "c", "ACCESS GRANTED", t)
+namespace blood_animate.ui
+
+pub fn scramble_text<Msg>(mut v: ui.View<Msg>, id: str, text: str, t: blood_animate.theme.Tokens) {
+    let glyphs = blood_animate.base.letters("ABCDEFGHKLMNPRSTUVXYZ0123456789#%&")
+    let ls = blood_animate.base.letters(text)
+    let k = blood_animate.base.phase(v.now_ns, 3.6) * 1.9
+    let tick = std.f32.floor(blood_animate.base.secs(v.now_ns) * 18.0)
+    v.row(id, ui.Box { w: .Hug }) { mut v =>
+        for i in 0u64..ls.len() {
+            let ok = k > (i + 2u64).to_f32() / (ls.len() + 2u64).to_f32()
+            let r = (blood_animate.base.hash(tick + i.to_f32() * 7.0) * (glyphs.len() - 1u64).to_f32()).to_u64()
+            blood_animate.base.letter(mut v, i, if ok || ls[i] == " " { ls[i] } else { glyphs[r] }, 31.0, ui.FACE_MONO, if ok { t.paper } else { t.accent }, 0.0, 1.0, 1.0, 0.0)
+        }
+    }
+}

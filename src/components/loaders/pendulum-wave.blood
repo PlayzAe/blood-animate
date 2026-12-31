@@ -1,0 +1,19 @@
+// @title Pendulum wave
+// @about Fifteen pendulums drifting in and out of step.
+// @live
+// @demo blood_animate.ui.pendulum_wave(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn pendulum_wave<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 240.0, h: 170.0 }) { mut c, _ =>
+        let time: f32 = blood_animate.base.secs(c.t_ns)
+        for i in 0u64..15u64 {
+            let a = std.f32.sin(time * (2.2 + i.to_f32() * 0.12)) * 0.5
+            let l = 88.0 + i.to_f32() * 4.0
+            let x = 36.0 + i.to_f32() * 12.0
+            blood_animate.base.line(mut c, x, 0.0, x + std.f32.sin(a) * l, std.f32.cos(a) * l, 1.0, t.ink_3)
+            blood_animate.base.disc(mut c, x + std.f32.sin(a) * l, std.f32.cos(a) * l, 6.5, ui.Color.mix_srgb(t.accent, t.warn, i.to_f32() / 14.0))
+        }
+    }
+    v.describe_image("Pendulum wave")
+}

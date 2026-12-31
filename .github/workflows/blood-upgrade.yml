@@ -1,0 +1,13 @@
+name: Blood Check & Upgrade Watcher
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+jobs:
+  check-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check latest anomalyco/blood release
+        run: echo "Wire blood pkg update + blood rewrite + blood check + blood test here (see SerumUI docs/UPGRADING.md)."

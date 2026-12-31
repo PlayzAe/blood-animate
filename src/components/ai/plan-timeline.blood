@@ -1,0 +1,49 @@
+// @title Agent planning
+// @about The plan writes itself line by line. Each step has its own dot, and the first one carries code.
+// @live
+// @deps code-editor
+// @demo blood_animate.ui.plan_timeline(mut v, "c", ["Measure the dock before it opens", "Give the row its full width", "Spring only the icons", "Check it at phone size"], "let w = icons.len() * 56.0", s.since, t) { ns => Msg.Since { ns } }
+namespace blood_animate.ui
+
+pub fn plan_timeline<Msg>(mut v: ui.View<Msg>, id: str, steps: [str], code: str, since: u64, t: blood_animate.theme.Tokens, again: |u64| -> Msg) {
+    let at = blood_animate.base.clock(v.now_ns, since, 11.0)
+    let n = (steps.len).to_f32()
+    v.stack(id, ui.Box { w: .Fixed { pt: 430.0 }, h: .Fixed { pt: 96.0 + n * 50.0 } }) { mut v =>
+        v.on_click(again(v.now_ns))
+        v.describe_click_label("Play again")
+        v.row("h", ui.Box { w: .Hug, h: .Fixed { pt: 28.0 }, gap: 9.0, align: .Center }) { mut v =>
+            blood_animate.base.icon(mut v, "i", "sparkle", 17.0, t.accent)
+            if at < n * 1.4 { blood_animate.base.shimmer(mut v, "t", "Agent is planning", 16.0, ui.FACE_SEMIBOLD, t.paper_3, t.paper) } else { blood_animate.base.text(mut v, "t", "Plan ready", 16.0, ui.FACE_SEMIBOLD, t.paper) }
+        }
+        v.canvas("rail", ui.Size { w: 24.0, h: 96.0 + n * 50.0 }) { mut c, _ =>
+            let y: f32 = 56.0
+            for i in 0u64..steps.len {
+                let k = blood_animate.base.ease(i.to_f32() * 1.4, i.to_f32() * 1.4 + 0.5, at)
+                if k > 0.0 {
+                    let gap: f32 = if i == 0u64 { 92.0 } else { 50.0 }
+                    let next = blood_animate.base.ease(i.to_f32() * 1.4 + 0.9, i.to_f32() * 1.4 + 1.4, at)
+                    if i + 1u64 < steps.len { blood_animate.base.line(mut c, 9.0, y + 9.0, 9.0, y + 9.0 + (gap - 18.0) * next, 2.0, t.ink_3) }
+                    blood_animate.base.disc(mut c, 9.0, y, 6.0 * k, if next > 0.9 { t.accent } else { t.paper_3 })
+                    if next < 0.9 { blood_animate.base.ring(mut c, 9.0, y, 9.0, blood_animate.base.phase(c.t_ns, 1.0), blood_animate.base.phase(c.t_ns, 1.0) + 0.4, 2.0, t.accent) }
+                    y += gap
+                }
+            }
+        }
+        let y: f32 = 44.0
+        for i in 0u64..steps.len {
+            let into = at - i.to_f32() * 1.4
+            if into > 0.0 { blood_animate.base.place(mut v, "s${i}", 32.0, y) { mut v => blood_animate.base.text(mut v, "t", blood_animate.base.first_words(steps[i], into * 1.4), 15.5, ui.FACE_MEDIUM, t.paper) } }
+            if i == 0u64 && into > 0.7 {
+                let k = blood_animate.base.ease(0.7, 1.2, into)
+                blood_animate.base.place(mut v, "code", 32.0, y + 30.0 + 6.0 * (1.0 - k)) { mut v =>
+                    v.row("c", ui.Box { w: .Fixed { pt: 380.0 }, h: .Fixed { pt: 38.0 }, align: .Center, style: v.style(ui.Style { opacity: k, pad: ui.Insets.xy(13.0, 0.0), ..blood_animate.base.fill(t.ink_2, 10.0) }) }) { mut v =>
+                        let p = 0u64
+                        for (part, ink) in blood_animate.ui.code_parts(code, t) { p += 1u64
+                        blood_animate.base.text(mut v, "p${p}", part, 13.5, ui.FACE_MONO, ink) }
+                    }
+                }
+            }
+            y += if i == 0u64 { 92.0 } else { 50.0 }
+        }
+    }
+}

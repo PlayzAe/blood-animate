@@ -1,0 +1,105 @@
+// @title Code editor
+// @about Click in and type. Files, line numbers, a real caret and colours as you go.
+// @wide
+// @live
+// @init i=0
+// @init list=["fn draw(s: State, mut v: View) {\n    let t = palette(.Blood, true)\n    v.col(\"root\") { mut v =>\n        dock(mut v, s.tab, t)\n    }\n}\n// Click anywhere and type.", "pub enum Msg {\n    Open\n    Close\n    Pick { i: u32 }\n}", "# Notes\nPress the plus to add a file."]
+// @init caret=0
+// @demo blood_animate.ui.code_editor(mut v, "c", ["main.blood", "msg.blood", "notes.md"], s.list, s.i, s.caret, t, { i => Msg.Pick { i } }, Msg.Add { text: "// A new file
+// @demo " }) { move text, caret => Msg.Edit { i: s.i, text, caret } }
+namespace blood_animate.ui
+
+/// `names` labels the first files. Later ones are numbered. `caret` is a byte offset in the open file.
+pub fn code_editor<Msg>(mut v: ui.View<Msg>, id: str, names: [str], files: [str], open: u32, caret: u32, t: blood_animate.theme.Tokens, pick: |u32| -> Msg, move add: Msg, edit: |move str, u32| -> Msg) {
+    let text = files[open.to_u64()]
+    let here = std.text.floor_char_boundary(text, if caret.to_u64() > text.len() { text.len() } else { caret.to_u64() })
+    let font = ui.Font.sized(14.0, ui.FACE_MONO)
+    let cell = blood_animate.base.text_width(mut v, "0000000000", font) / 10.0
+    v.row(id, ui.Box { w: .Fixed { pt: 690.0 }, h: .Fixed { pt: 360.0 }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.card(t, 18.0, 0.0) }) }) { mut v =>
+        v.col("side", ui.Box { w: .Fixed { pt: 172.0 }, h: .Fill, gap: 3.0, style: v.style(ui.Style { pad: ui.Insets.all(10.0), ..blood_animate.base.fill(t.ink_2, 0.0) }) }) { mut v =>
+            v.row("h", ui.Box { w: .Fill, h: .Fixed { pt: 34.0 }, align: .Center, justify: .SpaceBetween, pad: ui.Insets { left: 10.0, top: 0.0, right: 2.0, bottom: 0.0 } }) { mut v =>
+                blood_animate.base.text(mut v, "t", "Files", 13.0, ui.FACE_SEMIBOLD, t.paper_2)
+                v.row("add", ui.Box { w: .Fixed { pt: 30.0 }, h: .Fixed { pt: 30.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(t.ink_3), radius: 8.0 }) }) { mut v =>
+                    v.on_click(move add)
+                    v.describe_click_label("New file")
+                    blood_animate.base.icon(mut v, "i", "plus", 16.0, t.paper)
+                }
+            }
+            for i in 0u64..files.len {
+                let on = i.to_u32() == open
+                v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 36.0 }, gap: 9.0, align: .Center, style: v.style(ui.Style { bg: .Some(if on { t.accent.with_alpha(0.2) } else { ui.Color.clear() }), hover_bg: .Some(t.ink_3), radius: 9.0, pad: ui.Insets.xy(10.0, 0.0) }) }) { mut v =>
+                    v.on_click(pick(i.to_u32()))
+                    v.describe_click_label(file_label(names, i))
+                    blood_animate.base.icon(mut v, "i", "file", 15.0, if on { t.accent } else { t.paper_3 })
+                    blood_animate.base.text(mut v, "l", file_label(names, i), 13.5, ui.FACE_MEDIUM, if on { t.paper } else { t.paper_2 })
+                }
+            }
+        }
+        v.stack("ed", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { clip_children: true, bg: .Some(t.ink_1) }) }) { mut v =>
+            let blink = blood_animate.base.phase(v.now_ns, 1.1) < 0.6
+            let from = 0u64
+            let n = 0u64
+            for line in text.split("\n") {
+                let y = 18.0 + n.to_f32() * 24.0
+                let now = here >= from && here <= from + line.len()
+                if now { let _ = v.paint_rect(ui.PaintRect { at: ui.Rect { x: 0.0, y: y - 2.0, w: 520.0, h: 24.0 }, fill: t.paper.with_alpha(0.05) }) }
+                let _ = v.paint_text("${n + 1u64}", ui.PaintText { at: ui.Rect { x: 0.0, y: y + 1.0, w: 34.0, h: 20.0 }, color: if now { t.paper } else { t.paper_3 }, font: ui.Font.aligned(12.5, ui.FACE_MONO, .Right) })
+                let x: f32 = 52.0
+                for (part, ink) in code_parts(line, t) {
+                    let _ = v.paint_text(part, ui.PaintText { at: ui.Rect { x, y, w: 520.0, h: 20.0 }, color: ink, font })
+                    x += (part.len()).to_f32() * cell
+                }
+                if now && blink { let _ = v.paint_rect(ui.PaintRect { at: ui.Rect { x: 52.0 + (here - from).to_f32() * cell, y, w: 2.0, h: 19.0 }, fill: t.accent }) }
+                from += line.len() + 1u64
+                n += 1u64
+            }
+            v.describe_label("Editing ${file_label(names, open.to_u64())}")
+        }
+        blood_animate.base.typing(mut v, text, here.to_u32(), |x: f32, y: f32| -> u32 {
+            let want = ui.nonneg_f32((y - 16.0) / 24.0).to_u64()
+            let start = 0u64
+            let row = 0u64
+            for line in text.split("\n") {
+                let col = ui.nonneg_f32((x - 52.0) / cell + 0.5).to_u64()
+                if row == want || start + line.len() >= text.len() { return (start + (if col < line.len() { col } else { line.len() })).to_u32() }
+                start += line.len() + 1u64
+                row += 1u64
+            }
+            text.len().to_u32()
+        }, edit)
+    }
+}
+
+priv fn file_label(names: [str], i: u64) -> str { if i < names.len { names[i].clone() } else { "file${i + 1u64}.blood" } }
+
+priv fn word_byte(b: u8) -> bool { b == 95u8 || (b >= 48u8 && b <= 57u8) || (b >= 65u8 && b <= 90u8) || (b >= 97u8 && b <= 122u8) }
+
+/// Splits one line of code into coloured pieces.
+pub fn code_parts(line: str, t: blood_animate.theme.Tokens) -> Vec<(str, ui.Color)> {
+    let out: Vec<(str, ui.Color)> = []
+    let bytes = std.bytes.of_str(line)
+    let i = 0u64
+    while i < bytes.len() {
+        let from = i
+        let b = bytes[i]
+        let ink = t.paper_2
+        if (b == 47u8 && i + 1u64 < bytes.len() && bytes[i + 1u64] == 47u8) || (b == 35u8 && i == 0u64) {
+            i = bytes.len()
+            ink = t.paper_3
+        } else if b == 34u8 {
+            i += 1u64
+            while i < bytes.len() && bytes[i] != 34u8 { i += 1u64 }
+            if i < bytes.len() { i += 1u64 }
+            ink = t.good
+        } else if word_byte(b) {
+            while i < bytes.len() && word_byte(bytes[i]) { i += 1u64 }
+            let w = line[from..i]
+            ink = if b >= 48u8 && b <= 57u8 { ui.Color.from_rgb(0x6F9BFFu32, 1.0) } else if w == "fn" || w == "let" || w == "mut" || w == "pub" || w == "if" || w == "else" || w == "for" || w == "in" || w == "match" || w == "enum" || w == "struct" || w == "return" || w == "true" || w == "false" || w == "while" { ui.Color.mix_srgb(t.accent, t.paper, 0.25) } else if i < bytes.len() && bytes[i] == 40u8 { t.warn } else if b >= 65u8 && b <= 90u8 { ui.Color.from_rgb(0x62C3D0u32, 1.0) } else { t.paper }
+        } else {
+            while i < bytes.len() && !word_byte(bytes[i]) && bytes[i] != 34u8 && bytes[i] != 47u8 { i += 1u64 }
+            if i == from { i += 1u64 }
+        }
+        out.push((line[from..i].clone(), ink))
+    }
+    move out
+}

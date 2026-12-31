@@ -1,0 +1,32 @@
+// @title Expanding rows
+// @about A row opens to show its details in place.
+// @init i=1
+// @demo blood_animate.ui.expandable_table(mut v, "c", ["Order 1042", "Order 1041", "Order 1039"], s.i, t) { i => Msg.Pick { i: if s.i == i { 9u32 } else { i } } }
+namespace blood_animate.ui
+
+pub fn expandable_table<Msg>(mut v: ui.View<Msg>, id: str, rows: [str], open: u32, t: blood_animate.theme.Tokens, toggle: |u32| -> Msg) {
+    v.col(id, ui.Box { w: .Fixed { pt: 360.0 }, gap: 6.0 }) { mut v =>
+        for i in 0u64..rows.len() {
+            let on = i.to_u32() == open
+            let k = v.spring("k${i}", if on { 1.0 } else { 0.0 }, motion.REFLOW)
+            v.col_ix(i, ui.Box { w: .Fill, style: v.style(ui.Style { clip_children: true, border: .Some(ui.Color.mix_srgb(t.ink_3, t.accent, k)), ..blood_animate.base.card(t, 16.0, 0.0) }) }) { mut v =>
+                v.row("h", ui.Box { w: .Fill, h: .Fixed { pt: 54.0 }, align: .Center, justify: .SpaceBetween, pad: ui.Insets.xy(18.0, 0.0) }) { mut v =>
+                    v.on_click(toggle(i.to_u32()))
+                    v.describe_click_label(rows[i])
+                    blood_animate.base.text(mut v, "t", rows[i], 15.0, ui.FACE_SEMIBOLD, t.paper)
+                    v.row("r", ui.Box { w: .Hug, style: v.style(ui.Style { rotation: 90.0 * k }) }) { mut v =>
+                        blood_animate.base.icon(mut v, "c", "chevron-right", 18.0, ui.Color.mix_srgb(t.paper_3, t.accent, k))
+                    }
+                }
+                v.col("b", ui.Box { w: .Fill, h: .Fixed { pt: 88.0 * k }, gap: 9.0, style: v.style(ui.Style { clip_children: true, opacity: k, pad: ui.Insets.xy(18.0, 0.0) }) }) { mut v =>
+                    for n in 0u64..3u64 {
+                        v.row_ix(n, ui.Box { w: .Fill, align: .Center, justify: .SpaceBetween }) { mut v =>
+                            blood_animate.base.text(mut v, "a", ["Items", "Sent to", "Arrives"][n], 13.5, ui.FACE_MEDIUM, t.paper_2)
+                            blood_animate.base.text(mut v, "b", ["2 mugs, 1 cloth", "12 Quay Street", "Thursday"][n], 13.5, ui.FACE_SEMIBOLD, t.paper)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

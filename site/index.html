@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blood Animate</title>
+  <meta name="description" content="Animated components, 3D scenes and shaders for Blood. Every preview is the real compiled component. Copy one file and it is yours.">
+  <meta name="theme-color" content="#0d0c0e">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1s8 8.500 8 14a8 8 0 0 1-16 0c0-5.500 8-14 8-14z' fill='%23e5202b'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./fonts/fonts.css">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip" href="#main" data-skip>Skip to content</a>
+  <header class="top">
+    <div><a class="logo" href="#home"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M12 1s8 8.500 8 14a8 8 0 0 1-16 0c0-5.500 8-14 8-14z" fill="currentColor"/></svg><span>Blood Animate</span></a>
+      <nav aria-label="Main" id="nav">
+        <a href="#browse"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg>Browse</a><a href="#playground"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M7 4.500v15L19.500 12z"/></svg>Playground</a><a href="#docs"><svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM9 11h6M9 15h6"/></svg>Docs</a><a href="#saved" class="phone"><svg aria-hidden="true" class="i"><use href="#i-save"/></svg>Saved</a>
+      </nav></div>
+    <button type="button" class="find" id="find" aria-label="Search everything"><svg aria-hidden="true" class="i"><use href="#i-search"/></svg><span id="findText">Search everything</span><kbd>/</kbd></button>
+    <div><a class="btn" href="#saved" id="savedLink"><svg aria-hidden="true" class="i"><use href="#i-save"/></svg>Saved<span id="savedCount"></span></a>
+      <button type="button" class="icon" id="theme" popovertarget="colours" aria-label="Site colour"><span></span></button>
+      <a class="btn" id="github" href="https://github.com/PlayzAe/blood-animate" rel="noreferrer">GitHub</a></div>
+  </header>
+  <main id="main" tabindex="-1"><p class="loading">Loading the library</p></main>
+  <footer class="foot">
+    <p class="big" aria-hidden="true">Blood Animate</p>
+    <div><p>Made by <a href="https://github.com/PlayzAe" rel="noreferrer">PlayzAe</a>. MIT licence. Every preview is compiled Blood running in WebAssembly, or a WGSL file running on WebGPU.</p>
+      <nav aria-label="Footer"><a href="#browse">Browse</a><a href="#playground">Playground</a><a href="#docs">Docs</a><a href="./llms.txt">llms.txt</a><a href="./llms-full.txt">llms-full.txt</a></nav></div>
+  </footer>
+  <div id="colours" class="swatches" popover role="group" aria-label="Site colour"></div>
+
+  <dialog id="search" aria-label="Search">
+    <form method="dialog"><label class="field"><svg aria-hidden="true" class="i"><use href="#i-search"/></svg><input id="q" type="text" aria-label="Search components and shaders" placeholder="Search everything" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="hits"></label><button class="shut" aria-label="Close search"><svg aria-hidden="true" class="i"><use href="#i-x"/></svg></button></form>
+    <div class="sheet">
+      <div class="tabs" id="tabs" role="group" aria-label="Show"></div>
+      <div class="ideas" id="ideas"></div>
+      <div class="sbar"><h2 id="hitsT">Inspiration</h2><a href="#browse" id="hitsAll"></a></div>
+      <div id="hits" role="listbox" aria-label="Results"></div>
+    </div>
+  </dialog>
+  <dialog id="ask" aria-labelledby="askT">
+    <form method="dialog"><h2 id="askT">Remember this for you?</h2><p>To keep saved items, this site needs to store a short list in your browser. It stays on this device, nobody else sees it, and you can clear it on the Saved page.</p><div class="acts"><button class="btn go" value="yes">Yes, remember</button><button class="btn" value="no">Not now</button></div></form>
+  </dialog>
+  <div id="say" role="status" class="toast"></div>
+
+  <!-- One Blood surface, moved to wherever a live preview is needed. host.js finds these ids. -->
+  <div id="surface" data-height="auto" hidden><canvas id="back"></canvas><canvas id="labels"></canvas><div id="access"></div></div>
+
+  <svg hidden aria-hidden="true">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V4h11v1"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-replay" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.500-5.800L4 8.500M4 4v4.500h4.500"/></symbol>
+  </svg>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+// @title Dot map
+// @about World regions as dots, with pinging places.
+// @live
+// @demo blood_animate.ui.dot_map(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn dot_map<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 380.0, h: 200.0 }) { mut c, _ =>
+        let land: [(f32, f32, f32, f32); 11] = [(62.0, 52.0, 46.0, 30.0), (92.0, 78.0, 22.0, 18.0), (120.0, 140.0, 24.0, 42.0), (194.0, 50.0, 26.0, 22.0), (202.0, 112.0, 32.0, 44.0), (262.0, 50.0, 62.0, 30.0), (252.0, 86.0, 22.0, 20.0), (286.0, 84.0, 34.0, 24.0), (322.0, 150.0, 24.0, 16.0), (140.0, 24.0, 16.0, 12.0), (306.0, 118.0, 20.0, 8.0)]
+        for y in 0u64..19u64 {
+            for x in 0u64..37u64 {
+                let px = 5.0 + x.to_f32() * 10.2
+                let py = 8.0 + y.to_f32() * 10.2
+                let hit = false
+                for (cx, cy, rx, ry) in land {
+                    let dx = (px - cx) / rx
+                    let dy = (py - cy) / ry
+                    if dx * dx + dy * dy < 1.0 { hit = true }
+                }
+                if hit && c.len() < 246u64 { blood_animate.base.disc(mut c, px, py, 3.0, t.paper_3.with_alpha(0.6)) }
+            }
+        }
+        for i in 0u64..3u64 {
+            let (x, y) = [(70.0f32, 60.0f32), (196.0, 52.0), (292.0, 88.0)][i]
+            let k = blood_animate.base.phase(c.t_ns + i * 500000000u64, 1.6)
+            blood_animate.base.disc(mut c, x, y, 5.0 + 17.0 * k, t.accent.with_alpha(0.5 * (1.0 - k)))
+            blood_animate.base.disc(mut c, x, y, 5.0, t.accent)
+        }
+    }
+    v.describe_image("Dot map")
+}

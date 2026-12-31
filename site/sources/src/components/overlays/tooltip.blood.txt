@@ -1,0 +1,38 @@
+// @title Tooltip
+// @about A label that rises from the thing you point at.
+// @init on=true
+// @demo blood_animate.ui.tooltip(mut v, "c", ["bell", "search", "settings"], ["Alerts", "Find", "Settings"], t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn tooltip<Msg>(mut v: ui.View<Msg>, id: str, icons: [str], labels: [str], t: blood_animate.theme.Tokens, pick: |u32| -> Msg) {
+    let near = 1u64
+    for i in 0u64..icons.len() {
+        let key = v.scope_id().child(id).child("r").child("b${i}")
+        if v.hover_within(key) { near = i }
+    }
+    let x = v.spring("${id}.x", near.to_f32() * 62.0, motion.MORPH)
+    v.stack(id, ui.Box { w: .Fixed { pt: 230.0 }, h: .Fixed { pt: 120.0 } }) { mut v =>
+        blood_animate.base.place(mut v, "t", x, 6.0) { mut v =>
+            v.col("c", ui.Box { w: .Fixed { pt: 106.0 }, align: .Center }) { mut v =>
+                v.row("b", ui.Box { w: .Hug, h: .Fixed { pt: 34.0 }, align: .Center, style: v.style(ui.Style { bg: .Some(t.paper), radius: 9.0, pad: ui.Insets.xy(13.0, 0.0) }) }) { mut v =>
+                    blood_animate.base.text(mut v, "l", labels[near], 13.5, ui.FACE_SEMIBOLD, t.ink_0)
+                }
+                v.canvas("n", ui.Size { w: 14.0, h: 7.0 }) { mut c, _ =>
+                    c.tri_solid(blood_animate.base.pt(0.0, 0.0), blood_animate.base.pt(14.0, 0.0), blood_animate.base.pt(7.0, 7.0), t.paper, 0u32)
+                }
+            }
+        }
+        v.col("low", ui.Box { w: .Fill, h: .Fill, justify: .End, pad: ui.Insets.xy(27.0, 0.0) }) { mut v => }
+        blood_animate.base.place(mut v, "bar", 27.0, 58.0) { mut v =>
+            v.row("r", ui.Box { w: .Hug, gap: 10.0 }) { mut v =>
+                for i in 0u64..icons.len() {
+                    v.row("b${i}", ui.Box { w: .Fixed { pt: 52.0 }, h: .Fixed { pt: 52.0 }, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(if i == near { t.accent } else { t.ink_3 }, 15.0)) }) { mut v =>
+                        v.on_click(pick(i.to_u32()))
+                        v.describe_click_label(labels[i])
+                        blood_animate.base.icon(mut v, "i", icons[i], 21.0, if i == near { t.accent_ink } else { t.paper })
+                    }
+                }
+            }
+        }
+    }
+}

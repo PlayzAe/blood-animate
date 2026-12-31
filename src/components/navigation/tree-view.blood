@@ -1,0 +1,23 @@
+// @title Tree view
+// @about A file tree with folders that open and a selected row.
+// @init on=true; i=2
+// @demo blood_animate.ui.tree_view(mut v, "files", [("src", 0u32, true), ("components", 1u32, true), ("button.blood", 2u32, false), ("dialog.blood", 2u32, false), ("main.blood", 1u32, false), ("package.blood", 0u32, false)], s.i, s.on, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+/// Each row is `(label, depth, is_folder)`, already in display order.
+pub fn tree_view<Msg>(mut v: ui.View<Msg>, id: str, rows: [(str, u32, bool)], selected: u32, shown: bool, t: blood_animate.theme.Tokens, pick: |u32| -> Msg) {
+    let grow = v.spring("${id}.enter", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.col(id, ui.Box { w: .Fixed { pt: 280.0 }, gap: 1.0, style: v.style(blood_animate.base.card(t, 14.0, 8.0)) }) { mut v =>
+        for i in 0u64..rows.len() {
+            let (label, depth, folder) = rows[i]
+            let on = i.to_u32() == selected
+            v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 34.0 }, gap: 8.0, align: .Center, style: v.style(blood_animate.base.arrive(grow, i, rows.len(), ui.Style { bg: .Some(if on { t.accent.with_alpha(0.16) } else { ui.Color.clear() }), hover_bg: .Some(if on { t.accent.with_alpha(0.22) } else { t.ink_2 }), radius: 8.0, pad: ui.Insets { left: 8.0 + depth.to_f32() * 20.0, top: 0.0, right: 8.0, bottom: 0.0 } })) }) { mut v =>
+                v.on_click(pick(i.to_u32()))
+                v.describe_click_label(label)
+                if folder { blood_animate.base.icon(mut v, "c", "chevron-down", 14.0, t.paper_3) } else { v.spacer("c", .Fixed { pt: 14.0 }, .Fixed { pt: 14.0 }) }
+                blood_animate.base.icon(mut v, "i", if folder { "folder" } else { "file" }, 17.0, if folder { t.warn } else if on { t.accent } else { t.paper_2 })
+                blood_animate.base.text(mut v, "l", label, 13.5, ui.FACE_MEDIUM, if on { t.accent } else { t.paper })
+            }
+        }
+    }
+}

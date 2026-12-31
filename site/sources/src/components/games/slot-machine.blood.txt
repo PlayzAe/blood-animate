@@ -1,0 +1,30 @@
+// @title Slot machine
+// @about Three reels that spin and stop one at a time.
+// @init n=2
+// @demo blood_animate.ui.slot_machine(mut v, "c", s.n, t, Msg.Step { by: 1i64 })
+namespace blood_animate.ui
+
+pub fn slot_machine<Msg>(mut v: ui.View<Msg>, id: str, pulls: i64, t: blood_animate.theme.Tokens, move pull: Msg) {
+    let k = v.spring("${id}.k", pulls.to_f32(), motion.CAMERA)
+    v.col(id, ui.Box { w: .Hug, gap: 16.0, align: .Center, style: v.style(blood_animate.base.card(t, 26.0, 18.0)) }) { mut v =>
+        v.row("r", ui.Box { w: .Hug, gap: 9.0 }) { mut v =>
+            for i in 0u64..3u64 {
+                let at = k * (7.0 + i.to_f32() * 3.0)
+                let whole = std.f32.floor(at)
+                let part = at - whole
+                let names = ["heart", "star", "bolt", "moon", "sun"]
+                let inks = [t.accent, t.warn, ui.Color.from_rgb(0x6F8FE6u32, 1.0), ui.Color.from_rgb(0xC06BD0u32, 1.0), t.good]
+                v.stack_ix(i, ui.Box { w: .Fixed { pt: 80.0 }, h: .Fixed { pt: 110.0 }, style: v.style(ui.Style { clip_children: true, border: .Some(t.line_2), border_w: 2.0, ..blood_animate.base.fill(ui.Color.from_rgb(0xF6F2EAu32, 1.0), 16.0) }) }) { mut v =>
+                    v.canvas("c", ui.Size { w: 80.0, h: 110.0 }) { mut c, _ =>
+                        for n in 0u64..3u64 {
+                            let y = 30.0 + (n.to_f32() - 1.0 + part) * 100.0
+                            let s = ((whole - n.to_f32() + 1000.0).to_u64() + i) % 5u64
+                            blood_animate.base.paint_icon(mut c, names[s], 15.0, y, 50.0, inks[s])
+                        }
+                    }
+                }
+            }
+        }
+        blood_animate.base.action(mut v, "p", "Pull", true, t, move pull)
+    }
+}

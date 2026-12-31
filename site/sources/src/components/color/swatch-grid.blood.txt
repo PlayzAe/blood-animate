@@ -1,0 +1,25 @@
+// @title Swatch grid
+// @about Forty colours; the chosen one swells.
+// @init i=18
+// @demo blood_animate.ui.swatch_grid(mut v, "c", s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn swatch_grid<Msg>(mut v: ui.View<Msg>, id: str, active: u32, t: blood_animate.theme.Tokens, pick: |u32| -> Msg) {
+    let hues = [ui.Color.from_rgb(0xE5202Bu32, 1.0), ui.Color.from_rgb(0xF0772Cu32, 1.0), ui.Color.from_rgb(0xF3AA36u32, 1.0), ui.Color.from_rgb(0x9DBB5Cu32, 1.0), ui.Color.from_rgb(0x2FA39Au32, 1.0), ui.Color.from_rgb(0x2F7FE0u32, 1.0), ui.Color.from_rgb(0x7A5CD6u32, 1.0), ui.Color.from_rgb(0xEE83A1u32, 1.0)]
+    v.col(id, ui.Box { w: .Hug, gap: 6.0 }) { mut v =>
+        for r in 0u64..5u64 {
+            v.row_ix(r, ui.Box { w: .Hug, gap: 6.0 }) { mut v =>
+                for q in 0u64..8u64 {
+                    let n = r * 8u64 + q
+                    let on = n.to_u32() == active
+                    let k = v.spring("k${n}", if on { 1.0 } else { 0.0 }, motion.MORPH)
+                    let ink = if r < 2u64 { ui.Color.mix_srgb(hues[q], ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0.55 - r.to_f32() * 0.28) } else { ui.Color.mix_srgb(hues[q], ui.Color.from_rgb(0x0B0A0Cu32, 1.0), (r.to_f32() - 2.0) * 0.27) }
+                    v.stack_ix(q, ui.Box { w: .Fixed { pt: 40.0 }, h: .Fixed { pt: 40.0 }, style: v.style(ui.Style { bg: .Some(ink), radius: 10.0 + 10.0 * k, scale: 0.94 + 0.16 * k, border: .Some(if on { t.paper } else { ui.Color.clear() }), border_w: 3.0 }) }) { mut v =>
+                        v.on_click(pick(n.to_u32()))
+                        v.describe_click_label("Colour ${n + 1u64}")
+                    }
+                }
+            }
+        }
+    }
+}

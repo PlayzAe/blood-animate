@@ -1,0 +1,25 @@
+// @title Neon sign
+// @about A tube that buzzes and now and then goes out.
+// @live
+// @demo blood_animate.ui.neon_sign(mut v, "c", "open late", t)
+namespace blood_animate.ui
+
+pub fn neon_sign<Msg>(mut v: ui.View<Msg>, id: str, text: str, t: blood_animate.theme.Tokens) {
+    let s = blood_animate.base.secs(v.now_ns)
+    let off = blood_animate.base.hash(std.f32.floor(s * 9.0)) > 0.86 && std.f32.sin(s * 0.9) > 0.2
+    let a: f32 = if off { 0.25 } else { 1.0 }
+    v.stack(id, ui.Box { w: .Fixed { pt: 320.0 }, h: .Fixed { pt: 120.0 }, style: v.style(ui.Style { border: .Some(t.accent.with_alpha(a)), border_w: 3.0, ..blood_animate.base.fill(ui.Color.from_rgb(0x120C10u32, 1.0), 24.0) }) }) { mut v =>
+        for i in 0u64..5u64 {
+            let d = (i + 1u64).to_f32() * 1.3
+            blood_animate.base.place(mut v, "g${i}", 58.0 - d, 32.0) { mut v =>
+                blood_animate.base.text(mut v, "t", text, 46.0, ui.FACE_SEMIBOLD, t.accent.with_alpha(0.13 * a))
+            }
+            blood_animate.base.place(mut v, "h${i}", 58.0 + d, 32.0) { mut v =>
+                blood_animate.base.text(mut v, "t", text, 46.0, ui.FACE_SEMIBOLD, t.accent.with_alpha(0.13 * a))
+            }
+        }
+        blood_animate.base.place(mut v, "m", 58.0, 32.0) { mut v =>
+            blood_animate.base.text(mut v, "t", text, 46.0, ui.FACE_SEMIBOLD, ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0.7 * a))
+        }
+    }
+}

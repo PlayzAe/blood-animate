@@ -1,0 +1,35 @@
+// @title Formatting toolbar
+// @about Styles pop as you turn them on, and the sample follows.
+// @init i=1
+// @demo blood_animate.ui.rich_text_toolbar(mut v, "c", s.i, t) { i => Msg.Pick { i: s.i ^ (1u32 << i) } }
+namespace blood_animate.ui
+
+/// `on` holds one bit each for bold, underline, highlight and large.
+pub fn rich_text_toolbar<Msg>(mut v: ui.View<Msg>, id: str, on: u32, t: blood_animate.theme.Tokens, flip: |u32| -> Msg) {
+    let bit = [on & 1u32 != 0u32, on & 2u32 != 0u32, on & 4u32 != 0u32, on & 8u32 != 0u32]
+    let big = v.spring("${id}.b", if bit[3] { 40.0 } else { 27.0 }, motion.MORPH)
+    let under = v.spring("${id}.u", if bit[1] { 1.0 } else { 0.0 }, motion.REFLOW)
+    let mark = v.spring("${id}.m", if bit[2] { 1.0 } else { 0.0 }, motion.REFLOW)
+    v.col(id, ui.Box { w: .Fixed { pt: 350.0 }, gap: 20.0, align: .Center }) { mut v =>
+        v.row("t", ui.Box { w: .Hug, gap: 4.0, style: v.style(blood_animate.base.card(t, 16.0, 5.0)) }) { mut v =>
+            for i in 0u64..4u64 {
+                let k = v.spring("k${i}", if bit[i] { 1.0 } else { 0.0 }, motion.POP)
+                v.row_ix(i, ui.Box { w: .Fixed { pt: 50.0 }, h: .Fixed { pt: 44.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(t.accent.with_alpha(k)), hover_bg: .Some(if bit[i] { t.accent } else { t.ink_3 }), radius: 12.0, scale: 1.0 + 0.05 * k }) }) { mut v =>
+                    v.on_click(flip(i.to_u32()))
+                    v.describe_click_label(["Bold", "Underline", "Highlight", "Large"][i])
+                    blood_animate.base.text(mut v, "l", ["B", "U", "H", "Aa"][i], 18.0, if i == 0u64 { ui.FACE_BOLD } else { ui.FACE_SEMIBOLD }, ui.Color.mix_srgb(t.paper, t.accent_ink, k))
+                }
+            }
+        }
+        v.stack("s", ui.Box { w: .Fixed { pt: 330.0 }, h: .Fixed { pt: 74.0 } }) { mut v =>
+            let w = big * 7.0
+            v.canvas("m", ui.Size { w: 330.0, h: 74.0 }) { mut c, _ =>
+                if mark > 0.01 { blood_animate.base.line(mut c, 165.0 - w * 0.5, 37.0, 165.0 - w * 0.5 + w * mark, 37.0, big * 1.25, t.warn.with_alpha(0.4)) }
+                if under > 0.01 { blood_animate.base.line(mut c, 165.0 - w * 0.5, 37.0 + big * 0.62, 165.0 - w * 0.5 + w * under, 37.0 + big * 0.62, 3.5, t.accent) }
+            }
+            v.row("r", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                blood_animate.base.text(mut v, "t", "Write it loud", big, if bit[0] { ui.FACE_BOLD } else { ui.FACE_REGULAR }, t.paper)
+            }
+        }
+    }
+}

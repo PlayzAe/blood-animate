@@ -1,0 +1,42 @@
+// @title Data table
+// @about Sortable rows that slide to their new places.
+// @demo blood_animate.ui.data_table(mut v, "c", [("Clay mug", 214.0, 18.0), ("Linen cloth", 148.0, 12.0), ("Oak tray", 61.0, 46.0), ("Wool throw", 97.0, 88.0)], s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn data_table<Msg>(mut v: ui.View<Msg>, id: str, rows: [(str, f32, f32)], sort: u32, t: blood_animate.theme.Tokens, by: |u32| -> Msg) {
+    v.col(id, ui.Box { w: .Fixed { pt: 390.0 }, style: v.style(blood_animate.base.card(t, 20.0, 10.0)) }) { mut v =>
+        v.row("h", ui.Box { w: .Fill, h: .Fixed { pt: 40.0 }, pad: ui.Insets.xy(14.0, 0.0), align: .Center }) { mut v =>
+            for i in 0u64..3u64 {
+                let on = i.to_u32() == sort
+                v.row_ix(i, ui.Box { w: .Fixed { pt: [166.0f32, 84.0, 84.0][i] }, h: .Fixed { pt: 32.0 }, gap: 6.0, align: .Center }) { mut v =>
+                    v.on_click(by(i.to_u32()))
+                    v.describe_click_label("Sort by ${["Item", "Sold", "Price"][i]}")
+                    blood_animate.base.text(mut v, "l", ["Item", "Sold", "Price"][i], 13.0, ui.FACE_SEMIBOLD, if on { t.accent } else { t.paper_2 })
+                    if on { blood_animate.base.icon(mut v, "a", "arrow-down", 13.0, t.accent) }
+                }
+            }
+        }
+        v.stack("b", ui.Box { w: .Fill, h: .Fixed { pt: (rows.len()).to_f32() * 48.0 } }) { mut v =>
+            for i in 0u64..rows.len() {
+                let (name, sold, price) = rows[i]
+                let rank = 0u64
+                for n in 0u64..rows.len() {
+                    let (_, s2, p2) = rows[n]
+                    if n != i && ((sort == 0u32 && n < i) || (sort == 1u32 && s2 > sold) || (sort == 2u32 && p2 > price)) { rank += 1u64 }
+                }
+                let y = v.spring("y${i}", rank.to_f32() * 48.0, motion.MORPH)
+                blood_animate.base.place(mut v, "r${i}", 0.0, ui.nonneg_f32(y)) { mut v =>
+                    v.row("c", ui.Box { w: .Fixed { pt: 370.0 }, h: .Fixed { pt: 46.0 }, align: .Center, style: v.style(ui.Style { bg: .Some(if rank % 2u64 == 0u64 { t.ink_2 } else { t.ink_1 }), radius: 12.0, pad: ui.Insets.xy(14.0, 0.0) }) }) { mut v =>
+                        v.row("a", ui.Box { w: .Fixed { pt: 166.0 } }) { mut v =>
+                            blood_animate.base.text(mut v, "t", name, 14.5, ui.FACE_SEMIBOLD, t.paper)
+                        }
+                        v.row("b", ui.Box { w: .Fixed { pt: 84.0 } }) { mut v =>
+                            blood_animate.base.text(mut v, "t", "${sold.to_u32()}", 14.5, ui.FACE_MEDIUM, t.paper)
+                        }
+                        blood_animate.base.text(mut v, "p", "$$${price.to_u32()}", 14.5, ui.FACE_MEDIUM, t.paper)
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,24 @@
+// @title Reaction slider
+// @about A face that changes from sad to thrilled as you drag.
+// @init x=0.7
+// @demo blood_animate.ui.emoji_slider(mut v, "c", s.x, t) { x => Msg.Slide { x } }
+namespace blood_animate.ui
+
+pub fn emoji_slider<Msg>(mut v: ui.View<Msg>, id: str, value: f32, t: blood_animate.theme.Tokens, drag: |f32| -> Msg) {
+    let k = v.spring("${id}.k", value, motion.POP)
+    v.stack(id, ui.Box { w: .Fixed { pt: 320.0 }, h: .Fixed { pt: 90.0 } }) { mut v =>
+        blood_animate.base.slide(mut v, 34.0, drag)
+        v.describe_label("How was it?")
+        v.canvas("s", ui.Size { w: 320.0, h: 90.0 }) { mut c, _ =>
+            blood_animate.base.bar(mut c, 8.0, 38.0, 304.0, 16.0, t.ink_3)
+            let x = 34.0 + 252.0 * k
+            blood_animate.base.bar(mut c, 8.0, 38.0, x - 8.0, 16.0, ui.Color.mix_srgb(t.accent, t.good, k))
+            let r = 25.0 + 9.0 * k
+            blood_animate.base.disc(mut c, x, 46.0, r, ui.Color.mix_srgb(t.warn, t.good, ui.clamp01(k * 1.3 - 0.4)))
+            blood_animate.base.disc(mut c, x - r * 0.33, 46.0 - r * 0.18, r * 0.11, ui.Color.from_rgb(0x1A181Cu32, 1.0))
+            blood_animate.base.disc(mut c, x + r * 0.33, 46.0 - r * 0.18, r * 0.11, ui.Color.from_rgb(0x1A181Cu32, 1.0))
+            let b = (k - 0.45) * r * 0.95
+            c.quad_bezier(blood_animate.base.pt(x - r * 0.42, 46.0 + r * 0.34 - b * 0.4), blood_animate.base.pt(x, 46.0 + r * 0.34 + b), blood_animate.base.pt(x + r * 0.42, 46.0 + r * 0.34 - b * 0.4), blood_animate.base.pen(r * 0.12, ui.Color.from_rgb(0x1A181Cu32, 1.0)))
+        }
+    }
+}

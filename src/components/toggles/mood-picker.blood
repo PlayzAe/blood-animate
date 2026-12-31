@@ -1,0 +1,29 @@
+// @title Mood picker
+// @about Five faces that react to being chosen.
+// @init i=3
+// @demo blood_animate.ui.mood_picker(mut v, "c", s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn mood_picker<Msg>(mut v: ui.View<Msg>, id: str, active: u32, t: blood_animate.theme.Tokens, pick: |u32| -> Msg) {
+    v.row(id, ui.Box { w: .Hug, h: .Fixed { pt: 78.0 }, gap: 8.0, align: .Center }) { mut v =>
+        for i in 0u64..5u64 {
+            let on = i.to_u32() == active
+            let k = v.spring("k${i}", if on { 1.0 } else { 0.0 }, motion.MORPH)
+            let size = 54.0 + 18.0 * k
+            v.stack_ix(i, ui.Box { w: .Fixed { pt: size }, h: .Fixed { pt: size } }) { mut v =>
+                v.on_click(pick(i.to_u32()))
+                v.describe_click_label(["Awful", "Poor", "Okay", "Good", "Great"][i])
+                v.canvas("f", ui.Size { w: size, h: size }) { mut c, _ =>
+                    let m = size * 0.5
+                    blood_animate.base.disc(mut c, m, m, m, ui.Color.mix_srgb(t.ink_3, t.warn, k))
+                    let ink = if on { t.accent_ink } else { t.paper_2 }
+                    let eye = size * 0.055
+                    blood_animate.base.disc(mut c, m - size * 0.16, m - size * 0.09, eye, ink)
+                    blood_animate.base.disc(mut c, m + size * 0.16, m - size * 0.09, eye, ink)
+                    let bend = (i.to_f32() - 2.0) * size * 0.11
+                    c.quad_bezier(blood_animate.base.pt(m - size * 0.2, m + size * 0.18 - bend * 0.35), blood_animate.base.pt(m, m + size * 0.18 + bend), blood_animate.base.pt(m + size * 0.2, m + size * 0.18 - bend * 0.35), blood_animate.base.pen(size * 0.06, ink))
+                }
+            }
+        }
+    }
+}

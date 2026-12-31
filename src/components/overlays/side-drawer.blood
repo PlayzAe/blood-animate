@@ -1,0 +1,33 @@
+// @title Side drawer
+// @about A panel slides in and nudges the page aside.
+// @init open=true
+// @demo blood_animate.ui.side_drawer(mut v, "c", "Filters", ["In stock", "On sale", "New"], s.open, t, if s.open { Msg.Close } else { Msg.Open })
+namespace blood_animate.ui
+
+pub fn side_drawer<Msg>(mut v: ui.View<Msg>, id: str, title: str, rows: [str], open: bool, t: blood_animate.theme.Tokens, move toggle: Msg) {
+    let k = v.spring("${id}.k", if open { 1.0 } else { 0.0 }, motion.REFLOW)
+    v.stack(id, ui.Box { w: .Fixed { pt: 420.0 }, h: .Fixed { pt: 270.0 }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.fill(t.ink_2, 18.0) }) }) { mut v =>
+        blood_animate.base.place(mut v, "pg", 20.0, 20.0) { mut v =>
+            v.col("c", ui.Box { w: .Fixed { pt: 250.0 }, gap: 12.0, style: v.style(ui.Style { opacity: 1.0 - 0.5 * k }) }) { mut v =>
+                blood_animate.base.action(mut v, "b", "Toggle drawer", true, t, move toggle)
+                for i in 0u64..2u64 {
+                    v.row_ix(i, ui.Box { w: .Hug, gap: 12.0 }) { mut v =>
+                        blood_animate.base.block(mut v, "a", 116.0, 82.0, t.ink_3, 13.0)
+                        blood_animate.base.block(mut v, "b", 116.0, 82.0, t.ink_3, 13.0)
+                    }
+                }
+            }
+        }
+        blood_animate.base.place(mut v, "at", 420.0 - 210.0 * k, 0.0) { mut v =>
+            v.col("d", ui.Box { w: .Fixed { pt: 210.0 }, h: .Fixed { pt: 270.0 }, gap: 10.0, style: v.style(ui.Style { bg: .Some(t.ink_1), pad: ui.Insets.all(20.0), shadow_blur: 34.0, shadow_alpha: 0.4 }) }) { mut v =>
+                blood_animate.base.text(mut v, "t", title, 20.0, ui.FACE_SEMIBOLD, t.paper)
+                for i in 0u64..rows.len() {
+                    v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 40.0 }, align: .Center, justify: .SpaceBetween }) { mut v =>
+                        blood_animate.base.text(mut v, "l", rows[i], 14.5, ui.FACE_MEDIUM, t.paper)
+                        blood_animate.base.block(mut v, "c", 20.0, 20.0, if i == 0u64 { t.accent } else { t.ink_3 }, 6.0)
+                    }
+                }
+            }
+        }
+    }
+}

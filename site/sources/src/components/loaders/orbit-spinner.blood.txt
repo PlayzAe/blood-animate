@@ -1,0 +1,25 @@
+// @title Orbit spinner
+// @about Three moons on tilted orbits round a core.
+// @live
+// @small
+// @demo blood_animate.ui.orbit_spinner(mut v, "c", t)
+namespace blood_animate.ui
+
+pub fn orbit_spinner<Msg>(mut v: ui.View<Msg>, id: str, t: blood_animate.theme.Tokens) {
+    v.canvas(id, ui.Size { w: 110.0, h: 110.0 }) { mut c, _ =>
+        let time: f32 = blood_animate.base.secs(c.t_ns)
+        blood_animate.base.disc(mut c, 55.0, 55.0, 8.0 + std.f32.sin(time * 4.0), t.accent)
+        for i in 0u64..3u64 {
+            let tilt = i.to_f32() * blood_animate.base.PI / 3.0
+            let a = time * (2.4 + 0.4 * i.to_f32()) + i.to_f32() * 2.0
+            let p = blood_animate.base.pt(55.0 + std.f32.cos(a) * 42.0, 55.0 + std.f32.sin(a) * 15.0).rotate(blood_animate.base.pt(55.0, 55.0), tilt)
+            for k in 0u64..24u64 {
+                let u = k.to_f32() / 24.0 * blood_animate.base.TAU
+                let q = blood_animate.base.pt(55.0 + std.f32.cos(u) * 42.0, 55.0 + std.f32.sin(u) * 15.0).rotate(blood_animate.base.pt(55.0, 55.0), tilt)
+                blood_animate.base.disc(mut c, q.x, q.y, 0.8, t.paper_3)
+            }
+            blood_animate.base.disc(mut c, p.x, p.y, 5.0, if i == 0u64 { t.accent } else { t.paper })
+        }
+    }
+    v.describe_image("Orbit spinner")
+}

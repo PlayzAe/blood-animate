@@ -1,0 +1,29 @@
+// @title Cube of cubes
+// @about Twenty-seven blocks breathing in and out.
+// @live
+// @demo blood_animate.ui.cube_grid(mut v, "c", s.view, t) { view => Msg.View { view } }
+namespace blood_animate.ui
+
+pub fn cube_grid<Msg>(mut v: ui.View<Msg>, id: str, view: blood_animate.base.View3, t: blood_animate.theme.Tokens, turn: |blood_animate.base.View3| -> Msg) {
+    let w: f32 = 280.0
+    v.stack(id, ui.Box { w: .Fixed { pt: 280.0 }, h: .Fixed { pt: 280.0 } }) { mut v =>
+        v.canvas("scene", ui.Size { w: 280.0, h: 280.0 }) { mut c, _ =>
+            let time: f32 = blood_animate.base.secs(c.t_ns) * view.speed
+            let gap = 0.5 + 0.16 * std.f32.sin(time * 1.8)
+            for z in 0u64..3u64 {
+                for y in 0u64..3u64 {
+                    for x in 0u64..3u64 {
+                        let p = blood_animate.base.p3((x.to_f32() - 1.0) * gap, (y.to_f32() - 1.0) * gap, (z.to_f32() - 1.0) * gap).turn(time * 0.6 + view.yaw, 0.55 + view.pitch).grow(view.zoom)
+                        let q = p.flat(w)
+                        let k = ui.clamp01(0.5 + p.z * 0.55)
+                        let r = 9.0 + 9.0 * k
+                        blood_animate.base.disc(mut c, q.x, q.y, r, ui.Color.mix_srgb(t.ink_3, t.accent, k))
+                        blood_animate.base.disc(mut c, q.x - r * 0.3, q.y - r * 0.3, r * 0.28, t.paper.with_alpha(k * 0.7))
+                    }
+                }
+            }
+        }
+        v.describe_image("Cube of cubes")
+    }
+    blood_animate.base.orbit(mut v, view, turn)
+}

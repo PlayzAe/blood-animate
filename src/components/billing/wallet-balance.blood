@@ -1,0 +1,22 @@
+// @title Wallet balance
+// @about A balance that counts, over a week of spending.
+// @init on=true
+// @demo blood_animate.ui.wallet_balance(mut v, "c", 2475.0, s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn wallet_balance<Msg>(mut v: ui.View<Msg>, id: str, balance: f32, shown: bool, t: blood_animate.theme.Tokens, move replay: Msg) {
+    let grow = v.spring("${id}.g", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.col(id, ui.Box { w: .Fixed { pt: 310.0 }, gap: 6.0, style: v.style(ui.Style { bg: .Some(t.accent), radius: 24.0, pad: ui.Insets.all(22.0) }) }) { mut v =>
+        v.on_click(move replay)
+        v.describe_click_label("Replay")
+        blood_animate.base.text(mut v, "a", "Available", 14.0, ui.FACE_MEDIUM, t.accent_ink)
+        let n = (balance * blood_animate.base.ease(0.0, 0.8, grow)).to_u32()
+        blood_animate.base.text(mut v, "b", if n >= 1000u32 { "$$${n / 1000u32},${if n % 1000u32 < 10u32 { "00" } else if n % 1000u32 < 100u32 { "0" } else { "" }}${n % 1000u32}" } else { "$$${n}" }, 44.0, ui.FACE_BOLD, t.accent_ink)
+        v.canvas("w", ui.Size { w: 266.0, h: 86.0 }) { mut c, _ =>
+            for i in 0u64..7u64 {
+                let hh = (18.0 + 60.0 * blood_animate.base.hash(i.to_f32() + 5.0)) * blood_animate.base.stagger(grow, i, 7u64)
+                blood_animate.base.bar(mut c, i.to_f32() * 38.5 + 2.0, 84.0 - hh, 28.0, hh, t.accent_ink.with_alpha(if i == 4u64 { 1.0 } else { 0.35 }))
+            }
+        }
+    }
+}

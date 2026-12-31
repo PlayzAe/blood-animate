@@ -1,0 +1,183 @@
+// @title Prompt composer
+// @about Pick a mode, search and star models, set the effort, attach files, record, send. Every control works.
+// @live
+// @wide
+// @demo blood_animate.ui.prompt_composer(mut v, "c", s.composer, t) { move next => Msg.Compose { next } }
+namespace blood_animate.ui
+
+/// Everything the composer remembers. Keep one in your state.
+pub struct Composer { pub text: str = "", pub find: str = "", pub mode: u32 = 0, pub model: u32 = 1, pub effort: u32 = 2, pub menu: u32 = 0, pub auto: bool = false, pub stars: u32 = 3, pub starred: bool = false, pub files: u32 = 0, pub rec: u64 = 0, pub sent: u32 = 0, pub hush: bool = false }
+
+/// Model names with their maker's colour, as (name, note, colour).
+priv fn composer_models() -> [(str, str, u32); 6] { [("Ember 4", "Fast, for small edits", 0xE87B58u32), ("Tide Pro", "Balanced", 0x1D74F5u32), ("Halyard", "Long documents", 0x35B36Bu32), ("Kestrel Mini", "Cheapest", 0xF4C531u32), ("Obsidian", "Hard reasoning", 0x9B7BFFu32), ("Marrow", "Open weights", 0xE5202Bu32)] }
+
+pub fn prompt_composer<Msg>(mut v: ui.View<Msg>, id: str, q: Composer, t: blood_animate.theme.Tokens, change: |move Composer| -> Msg) {
+    let models = composer_models()
+    let modes = [("Plan", "list", "Think first, change nothing"), ("Ask", "chat", "Answer questions"), ("Build", "bolt", "Write and run the code")]
+    let efforts = ["Low", "Medium", "High", "Max"]
+    let ready = !std.text.trim(q.text).is_empty()
+    let lit = v.spring("${id}.lit", if ready { 1.0 } else { 0.0 }, motion.POP)
+    let mode_up = v.spring("${id}.m1", if q.menu == 1u32 { 1.0 } else { 0.0 }, motion.SETTLE)
+    let model_up = v.spring("${id}.m2", if q.menu == 2u32 { 1.0 } else { 0.0 }, motion.SETTLE)
+    let rec = v.spring("${id}.r", if q.rec > 0u64 { 1.0 } else { 0.0 }, motion.REFLOW)
+    let pill = ui.Color.mix_srgb(t.ink_2, t.ink_3, 0.45)
+    let (name, _, tint) = models[q.model.to_u64()]
+    v.stack(id, ui.Box { w: .Fixed { pt: 560.0 }, h: .Fixed { pt: 520.0 } }) { mut v =>
+        if q.menu > 0u32 {
+            // A press anywhere else closes the open menu.
+            v.stack("away", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                v.on_click(change(Composer { menu: 0u32, ..q.clone() }))
+                v.describe_click_label("Close menu")
+            }
+        }
+        blood_animate.base.place(mut v, "card", 0.0, 312.0) { mut v =>
+            v.col("c", ui.Box { w: .Fixed { pt: 560.0 }, h: .Fixed { pt: 156.0 }, style: v.style(ui.Style { border: .Some(ui.Color.mix_srgb(t.line_2, t.paper_3, lit * 0.6)), ..blood_animate.base.card(t, 24.0, 12.0) }) }) { mut v =>
+                v.field("q", ["Plan, build, automate. @ for context", "Ask about this project", "Describe what to build"][q.mode.to_u64()], q.text, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 46.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), color: .Some(t.paper), font: ui.Font.sized(16.5, ui.FACE_REGULAR), pad: ui.Insets.xy(8.0, 0.0) }) }) { move text => change(Composer { text, ..q.clone() }) }
+                if ready { v.on_key(.Enter, ui.Mods {}, change(Composer { text: "", files: 0u32, sent: q.sent + 1u32, ..q.clone() })) }
+                v.row("files", ui.Box { w: .Fill, h: .Fixed { pt: 40.0 }, gap: 6.0, align: .Center }) { mut v =>
+                    for i in 0u32..q.files {
+                        let f = v.spring("f${i}", 1.0, motion.MORPH)
+                        v.row("f${i}", ui.Box { w: .Hug, h: .Fixed { pt: 30.0 }, gap: 7.0, align: .Center, style: v.style(ui.Style { bg: .Some(pill), hover_bg: .Some(t.ink_3), radius: 9.0, scale: f, pad: ui.Insets.xy(10.0, 0.0) }) }) { mut v =>
+                            v.on_click(change(Composer { files: q.files - 1u32, ..q.clone() }))
+                            v.describe_click_label("Remove file")
+                            blood_animate.base.icon(mut v, "i", ["file", "image", "code"][(i % 3u32).to_u64()], 14.0, t.accent)
+                            blood_animate.base.text(mut v, "t", ["brief.md", "home.png", "dock.blood"][(i % 3u32).to_u64()], 12.5, ui.FACE_MEDIUM, t.paper)
+                        }
+                    }
+                }
+                v.row("bar", ui.Box { w: .Fill, h: .Fixed { pt: 44.0 }, gap: 6.0, align: .Center }) { mut v =>
+                    let over = blood_animate.base.hovering(mut v, "add")
+                    let wide = v.spring("addw", if over { 1.0 } else { 0.0 }, motion.SWIFT)
+                    v.row("add", ui.Box { w: .Fixed { pt: 38.0 + 72.0 * wide }, h: .Fixed { pt: 38.0 }, gap: 8.0, align: .Center, style: v.style(ui.Style { bg: .Some(pill), hover_bg: .Some(t.ink_3), radius: 99.0, clip_children: true, pad: ui.Insets.xy(10.0, 0.0) }) }) { mut v =>
+                        v.on_click(change(Composer { files: if q.files < 3u32 { q.files + 1u32 } else { 3u32 }, ..q.clone() }))
+                        v.describe_click_label("Add files")
+                        blood_animate.base.icon(mut v, "i", "plus", 18.0, t.paper_2)
+                        if wide > 0.4 { v.text("t", "Add files", v.style(ui.Style { color: .Some(t.paper), font: ui.Font.sized(13.5, ui.FACE_MEDIUM), opacity: wide })) }
+                    }
+                    v.row("mode", ui.Box { w: .Hug, h: .Fixed { pt: 38.0 }, gap: 7.0, align: .Center, style: v.style(ui.Style { bg: .Some(pill), hover_bg: .Some(t.ink_3), radius: 99.0, pad: ui.Insets.xy(13.0, 0.0) }) }) { mut v =>
+                        v.on_click(change(Composer { menu: if q.menu == 1u32 { 0u32 } else { 1u32 }, ..q.clone() }))
+                        v.describe_click_label("Change mode")
+                        blood_animate.base.icon(mut v, "i", modes[q.mode.to_u64()].1, 15.0, t.accent)
+                        blood_animate.base.text(mut v, "t", modes[q.mode.to_u64()].0, 13.5, ui.FACE_SEMIBOLD, t.paper)
+                        blood_animate.base.icon(mut v, "c", "chevron-down", 12.0, t.paper_3)
+                    }
+                    v.row("model", ui.Box { w: .Hug, h: .Fixed { pt: 38.0 }, gap: 8.0, align: .Center, style: v.style(ui.Style { bg: .Some(pill), hover_bg: .Some(t.ink_3), radius: 99.0, pad: ui.Insets.xy(12.0, 0.0) }) }) { mut v =>
+                        v.on_click(change(Composer { menu: if q.menu == 2u32 { 0u32 } else { 2u32 }, ..q.clone() }))
+                        v.describe_click_label("Change model")
+                        v.stack("dot", ui.Box { w: .Fixed { pt: 14.0 }, h: .Fixed { pt: 14.0 }, style: v.style(blood_animate.base.fill(if q.auto { t.good } else { ui.Color.from_rgb(tint, 1.0) }, 5.0)) }) { mut v => }
+                        blood_animate.base.text(mut v, "t", if q.auto { "Auto" } else { name }, 13.5, ui.FACE_SEMIBOLD, t.paper)
+                        if !q.auto { blood_animate.base.text(mut v, "e", efforts[q.effort.to_u64()], 13.5, ui.FACE_MEDIUM, t.paper_3) }
+                        blood_animate.base.icon(mut v, "c", "chevron-down", 12.0, t.paper_3)
+                    }
+                    v.spacer("s", .Fill, .Fixed { pt: 1.0 })
+                    let secs = if q.rec > 0u64 && v.now_ns > q.rec { blood_animate.base.secs(v.now_ns - q.rec).to_u64() } else { 0u64 }
+                    v.row("rec", ui.Box { w: .Fixed { pt: 38.0 + 70.0 * rec }, h: .Fixed { pt: 38.0 }, gap: 8.0, align: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.mix_srgb(pill, t.bad, rec * 0.9)), hover_bg: .Some(ui.Color.mix_srgb(t.ink_3, t.bad, rec)), radius: 99.0, clip_children: true, pad: ui.Insets.xy(10.0, 0.0) }) }) { mut v =>
+                        v.on_click(change(Composer { rec: if q.rec > 0u64 { 0u64 } else { v.now_ns + 1u64 }, text: if q.rec > 0u64 { "${q.text}${if q.text.is_empty() { "" } else { " " }}Make the dock bounce" } else { q.text.clone() }, ..q.clone() }))
+                        v.describe_click_label(if q.rec > 0u64 { "Stop recording" } else { "Record" })
+                        if rec > 0.5 {
+                            v.canvas("w", ui.Size { w: 18.0, h: 18.0 }) { mut c, _ => for i in 0u64..4u64 { let h = 3.0 + 6.0 * std.f32.sin(blood_animate.base.secs(c.t_ns) * 9.0 + i.to_f32() * 1.7).abs()
+                            blood_animate.base.line(mut c, 2.5 + i.to_f32() * 4.4, 9.0 - h, 2.5 + i.to_f32() * 4.4, 9.0 + h, 2.2, ui.Color.from_rgb(0xFFFFFFu32, 1.0)) } }
+                            blood_animate.base.text(mut v, "t", "0:${if secs < 10u64 { "0" } else { "" }}${secs}", 13.5, ui.FACE_SEMIBOLD, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                        } else { blood_animate.base.icon(mut v, "i", "mic", 18.0, t.paper_2) }
+                    }
+                    v.row("go", ui.Box { w: .Fixed { pt: 38.0 }, h: .Fixed { pt: 38.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.mix_srgb(pill, t.accent, lit)), radius: 99.0, scale: 0.94 + 0.06 * lit }) }) { mut v =>
+                        if ready { v.on_click(change(Composer { text: "", files: 0u32, sent: q.sent + 1u32, menu: 0u32, ..q.clone() })) }
+                        v.describe_click_label("Send")
+                        blood_animate.base.icon(mut v, "i", "arrow-up", 18.0, ui.Color.mix_srgb(t.paper_3, t.accent_ink, lit))
+                    }
+                }
+            }
+        }
+        if !q.hush {
+            blood_animate.base.place(mut v, "plan", 14.0, 474.0) { mut v =>
+                v.row("b", ui.Box { w: .Fixed { pt: 532.0 }, h: .Fixed { pt: 44.0 }, gap: 10.0, align: .Center, style: v.style(ui.Style { bg: .Some(t.good.with_alpha(0.1 + 0.03 * std.f32.sin(blood_animate.base.secs(v.now_ns) * 2.0))), border: .Some(t.good.with_alpha(0.3)), border_w: 1.0, radius: 15.0, pad: ui.Insets { left: 14.0, top: 0.0, right: 6.0, bottom: 0.0 } }) }) { mut v =>
+                    blood_animate.base.icon(mut v, "i", "sparkle", 16.0, t.good)
+                    blood_animate.base.text(mut v, "t", if q.sent > 0u32 { "${q.sent} sent today, ${if q.sent < 20u32 { 20u32 - q.sent } else { 0u32 }} left" } else { "20 free messages left today" }, 13.5, ui.FACE_MEDIUM, t.paper)
+                    v.spacer("s", .Fill, .Fixed { pt: 1.0 })
+                    blood_animate.base.text(mut v, "u", "Upgrade", 13.5, ui.FACE_SEMIBOLD, t.good)
+                    v.row("x", ui.Box { w: .Fixed { pt: 32.0 }, h: .Fixed { pt: 32.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(t.good.with_alpha(0.2)), radius: 10.0 }) }) { mut v =>
+                        v.on_click(change(Composer { hush: true, ..q.clone() }))
+                        v.describe_click_label("Hide")
+                        blood_animate.base.icon(mut v, "i", "x", 13.0, t.paper_2)
+                    }
+                }
+            }
+        }
+        if mode_up > 0.02 {
+            blood_animate.base.place(mut v, "mm", 52.0, 238.0 + 12.0 * (1.0 - mode_up)) { mut v =>
+                v.col("m", ui.Box { w: .Fixed { pt: 264.0 }, h: .Fixed { pt: 164.0 }, gap: 2.0, style: v.style(ui.Style { opacity: ui.clamp01(mode_up), scale: 0.94 + 0.06 * mode_up, anchor_y: 1.0, anchor_x: 0.2, ..blood_animate.base.card(t, 18.0, 6.0) }) }) { mut v =>
+                    for i in 0u64..3u64 {
+                        let on = i.to_u32() == q.mode
+                        v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 49.0 }, gap: 11.0, align: .Center, style: v.style(ui.Style { bg: .Some(if on { t.ink_3 } else { ui.Color.clear() }), hover_bg: .Some(t.ink_3), radius: 13.0, pad: ui.Insets.xy(11.0, 0.0) }) }) { mut v =>
+                            v.on_click(change(Composer { mode: i.to_u32(), menu: 0u32, ..q.clone() }))
+                            v.describe_click_label(modes[i].0)
+                            blood_animate.base.icon(mut v, "i", modes[i].1, 17.0, if on { t.accent } else { t.paper_2 })
+                            v.col("t", ui.Box { w: .Fill, gap: 1.0 }) { mut v =>
+                                blood_animate.base.text(mut v, "a", modes[i].0, 14.0, ui.FACE_SEMIBOLD, t.paper)
+                                blood_animate.base.text(mut v, "b", modes[i].2, 12.5, ui.FACE_REGULAR, t.paper_2)
+                            }
+                            if on { blood_animate.base.icon(mut v, "c", "check", 17.0, t.accent) }
+                        }
+                    }
+                }
+            }
+        }
+        if model_up > 0.02 {
+            let shown: Vec<u64> = []
+            for i in 0u64..6u64 { if (!q.starred || (q.stars >> i.to_u32()) & 1u32 == 1u32) && std.text.lower(models[i].0).contains(std.text.lower(q.find)) { shown.push(i) } }
+            blood_animate.base.place(mut v, "mo", 136.0, 0.0 + 12.0 * (1.0 - model_up)) { mut v =>
+                v.col("m", ui.Box { w: .Fixed { pt: 330.0 }, h: .Fixed { pt: 402.0 }, gap: 5.0, style: v.style(ui.Style { opacity: ui.clamp01(model_up), scale: 0.94 + 0.06 * model_up, anchor_y: 1.0, anchor_x: 0.3, clip_children: true, ..blood_animate.base.card(t, 20.0, 8.0) }) }) { mut v =>
+                    v.row("f", ui.Box { w: .Fill, h: .Fixed { pt: 40.0 }, gap: 6.0, align: .Center, style: v.style(ui.Style { pad: ui.Insets.xy(11.0, 0.0), ..blood_animate.base.fill(t.ink_2, 13.0) }) }) { mut v =>
+                        blood_animate.base.icon(mut v, "i", "search", 15.0, t.paper_3)
+                        v.field("q", "Find a model", q.find, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 34.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), color: .Some(t.paper), font: ui.Font.sized(14.0, ui.FACE_REGULAR) }) }) { move find => change(Composer { find, ..q.clone() }) }
+                        v.row("s", ui.Box { w: .Fixed { pt: 28.0 }, h: .Fixed { pt: 28.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(if q.starred { t.warn.with_alpha(0.22) } else { ui.Color.clear() }), hover_bg: .Some(t.ink_3), radius: 9.0 }) }) { mut v =>
+                            v.on_click(change(Composer { starred: !q.starred, ..q.clone() }))
+                            v.describe_click_label("Only starred")
+                            blood_animate.base.icon(mut v, "i", "star", 15.0, if q.starred { t.warn } else { t.paper_3 })
+                        }
+                    }
+                    v.row("auto", ui.Box { w: .Fill, h: .Fixed { pt: 38.0 }, align: .Center, justify: .SpaceBetween, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(t.ink_2), radius: 12.0, pad: ui.Insets.xy(11.0, 0.0) }) }) { mut v =>
+                        v.on_click(change(Composer { auto: !q.auto, ..q.clone() }))
+                        v.describe_click_label("Choose a model automatically")
+                        blood_animate.base.text(mut v, "t", "Pick for me", 14.0, ui.FACE_SEMIBOLD, t.paper)
+                        let k = v.spring("k", if q.auto { 1.0 } else { 0.0 }, motion.MORPH)
+                        v.canvas("sw", ui.Size { w: 38.0, h: 22.0 }) { mut c, _ => blood_animate.base.bar(mut c, 0.0, 0.0, 38.0, 22.0, ui.Color.mix_srgb(t.ink_3, t.good, ui.clamp01(k)))
+                        blood_animate.base.disc(mut c, 11.0 + 16.0 * k, 11.0, 8.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0)) }
+                    }
+                    if shown.is_empty() { v.row("no", ui.Box { w: .Fill, h: .Fixed { pt: 60.0 }, align: .Center, justify: .Center }) { mut v => blood_animate.base.text(mut v, "t", "No model by that name", 13.5, ui.FACE_MEDIUM, t.paper_3) } }
+                    for i in shown {
+                        let on = i.to_u32() == q.model && !q.auto
+                        let star = (q.stars >> i.to_u32()) & 1u32 == 1u32
+                        v.row("r${i}", ui.Box { w: .Fill, h: .Fixed { pt: 38.0 }, gap: 10.0, align: .Center, style: v.style(ui.Style { bg: .Some(if on { t.ink_3 } else { ui.Color.clear() }), hover_bg: .Some(t.ink_2), radius: 12.0, opacity: if q.auto { 0.5 } else { 1.0 }, pad: ui.Insets { left: 11.0, top: 0.0, right: 5.0, bottom: 0.0 } }) }) { mut v =>
+                            v.on_click(change(Composer { model: i.to_u32(), auto: false, ..q.clone() }))
+                            v.describe_click_label(models[i].0)
+                            v.stack("d", ui.Box { w: .Fixed { pt: 16.0 }, h: .Fixed { pt: 16.0 }, style: v.style(blood_animate.base.fill(ui.Color.from_rgb(models[i].2, 1.0), 6.0)) }) { mut v => }
+                            blood_animate.base.text(mut v, "a", models[i].0, 14.0, ui.FACE_SEMIBOLD, t.paper)
+                            blood_animate.base.text(mut v, "b", models[i].1, 12.5, ui.FACE_REGULAR, t.paper_3)
+                            v.spacer("s", .Fill, .Fixed { pt: 1.0 })
+                            v.row("st", ui.Box { w: .Fixed { pt: 28.0 }, h: .Fixed { pt: 28.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(t.ink_3), radius: 9.0 }) }) { mut v =>
+                                v.on_click(change(Composer { stars: q.stars ^ (1u32 << i.to_u32()), ..q.clone() }))
+                                v.describe_click_label("Star ${models[i].0}")
+                                blood_animate.base.icon(mut v, "i", "star", 14.0, if star { t.warn } else { t.ink_3 })
+                            }
+                        }
+                    }
+                    v.spacer("gap", .Fixed { pt: 1.0 }, .Fill)
+                    v.stack("eff", ui.Box { w: .Fill, h: .Fixed { pt: 38.0 }, style: v.style(blood_animate.base.fill(t.ink_2, 13.0)) }) { mut v =>
+                        let x = v.spring("x", (q.effort.to_u64()).to_f32() * 77.0 + 3.0, motion.MORPH)
+                        blood_animate.base.place(mut v, "k", x, 3.0) { mut v => v.stack("b", ui.Box { w: .Fixed { pt: 77.0 }, h: .Fixed { pt: 32.0 }, style: v.style(blood_animate.base.fill(t.accent, 11.0)) }) { mut v => } }
+                        v.row("r", ui.Box { w: .Fill, h: .Fill, align: .Center, pad: ui.Insets.xy(3.0, 0.0) }) { mut v =>
+                            for i in 0u64..4u64 {
+                                v.row_ix(i, ui.Box { w: .Fixed { pt: 77.0 }, h: .Fixed { pt: 38.0 }, align: .Center, justify: .Center }) { mut v =>
+                                    v.on_click(change(Composer { effort: i.to_u32(), ..q.clone() }))
+                                    v.describe_click_label("${efforts[i]} effort")
+                                    blood_animate.base.text(mut v, "t", efforts[i], 13.0, ui.FACE_SEMIBOLD, if i.to_u32() == q.effort { t.accent_ink } else { t.paper_2 })
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

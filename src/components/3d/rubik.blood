@@ -1,0 +1,203 @@
+// @title Puzzle cube
+// @about A cube you can really solve. Drag a square to turn its layer. Drag beside it, or hold the right or middle button, to roll the whole cube any way round. Shift and drag moves it.
+// @live
+// @wide
+// @demo blood_animate.ui.rubik(mut v, "c", s.cube, t) { cube => Msg.Cube { cube } }
+namespace blood_animate.ui
+
+/// Everything the cube remembers. `at` holds the 54 stickers, nine to a side.
+@derive(Copy)
+pub struct PuzzleCube { pub at: [u8; 54] = [0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,5,5,5,5,5,5,5,5,5], pub way: blood_animate.base.Facing = CUBE_START, pub x: f32 = 0.0, pub y: f32 = 0.0, pub grip: u32 = 0, pub grip_x: f32 = 0.0, pub grip_y: f32 = 0.0, pub zoom: f32 = 1.0, pub held: u32 = 0, pub axis: u32 = 0, pub layer: i32 = 0, pub dir: i32 = 0, pub since: u64 = 0, pub moves: u32 = 0 }
+
+const CUBE_START: blood_animate.base.Facing = blood_animate.base.Facing { x: blood_animate.base.P3 { x: 0.82533, y: 0.2707, z: 0.49552 }, y: blood_animate.base.P3 { x: 0.0, y: 0.87758, z: -0.47943 }, z: blood_animate.base.P3 { x: -0.56464, y: 0.39568, z: 0.72431 } }
+
+/// Which way side `f` faces, and the two directions across it.
+priv fn cube_side(f: u64) -> (blood_animate.base.P3, blood_animate.base.P3, blood_animate.base.P3) {
+    let n = [blood_animate.base.p3(1.0, 0.0, 0.0), blood_animate.base.p3(-1.0, 0.0, 0.0), blood_animate.base.p3(0.0, 1.0, 0.0), blood_animate.base.p3(0.0, -1.0, 0.0), blood_animate.base.p3(0.0, 0.0, 1.0), blood_animate.base.p3(0.0, 0.0, -1.0)][f]
+    (n, blood_animate.base.p3(n.y.abs(), n.z.abs(), n.x.abs()), blood_animate.base.p3(n.z.abs(), n.x.abs(), n.y.abs()))
+}
+
+priv fn cube_mix(n: blood_animate.base.P3, a: blood_animate.base.P3, u: f32, b: blood_animate.base.P3, w: f32, out: f32) -> blood_animate.base.P3 { blood_animate.base.p3(n.x * out + a.x * u + b.x * w, n.y * out + a.y * u + b.y * w, n.z * out + a.z * u + b.z * w) }
+
+priv fn cube_along(p: blood_animate.base.P3, axis: u32) -> f32 { if axis == 0u32 { p.x } else if axis == 1u32 { p.y } else { p.z } }
+
+/// Turns a point about one axis.
+priv fn cube_spin(p: blood_animate.base.P3, axis: u32, by: f32) -> blood_animate.base.P3 {
+    let s = std.f32.sin(by)
+    let c = std.f32.cos(by)
+    if axis == 0u32 { blood_animate.base.p3(p.x, p.y * c - p.z * s, p.y * s + p.z * c) } else if axis == 1u32 { blood_animate.base.p3(p.x * c + p.z * s, p.y, p.z * c - p.x * s) } else { blood_animate.base.p3(p.x * c - p.y * s, p.x * s + p.y * c, p.z) }
+}
+
+/// The cube after the held square was dragged by `dx`, `dy`: its layer makes a quarter turn that way.
+fn PuzzleCube.pushed(q: PuzzleCube, dx: f32, dy: f32, now: u64) -> PuzzleCube {
+    let me = q.held.to_u64() - 1u64
+    let (n, a, b) = cube_side(me / 9u64)
+    let ra = a.facing(q.way)
+    let rb = b.facing(q.way)
+    let along_a = ra.x * dx + ra.y * dy
+    let along_b = rb.x * dx + rb.y * dy
+    // Pushing the square along `d` turns the layer about n x d.
+    let sweep = if along_a.abs() > along_b.abs() { along_a } else { along_b }
+    let d = if along_a.abs() > along_b.abs() { a } else { b }
+    let ax = blood_animate.base.p3(n.y * d.z - n.z * d.y, n.z * d.x - n.x * d.z, n.x * d.y - n.y * d.x)
+    let axis = if ax.x.abs() > 0.5 { 0u32 } else if ax.y.abs() > 0.5 { 1u32 } else { 2u32 }
+    let p = cube_mix(n, a, (me % 9u64 / 3u64).to_f32() - 1.0, b, (me % 3u64).to_f32() - 1.0, 1.0)
+    let where = cube_along(p, axis)
+    let layer = if where > 0.5 { 1i32 } else if where < -0.5 { -1i32 } else { 0i32 }
+    let dir = if cube_along(ax, axis) * sweep > 0.0 { 1i32 } else { -1i32 }
+    q.turned(axis, layer, dir, now)
+}
+
+/// Where a turned point lands on the 560 by 340 scene.
+fn PuzzleCube.show(q: PuzzleCube, p: blood_animate.base.P3) -> ui.canvas.Pt {
+    let at = p.flat(320.0)
+    blood_animate.base.pt(at.x + 120.0 + q.x, at.y + 10.0 + q.y)
+}
+
+/// The cube after the hand moved to `x`, `y` while holding it. `grip` 1 rolls it and 2 slides it.
+pub fn PuzzleCube.pulled(q: PuzzleCube, x: f32, y: f32) -> PuzzleCube {
+    let dx = x - q.grip_x
+    let dy = y - q.grip_y
+    if q.grip == 1u32 { return PuzzleCube { way: q.way.roll(dx, dy), grip_x: x, grip_y: y, ..q } }
+    if q.grip == 2u32 { return PuzzleCube { x: std.num.max<f32>(std.num.min<f32>(q.x + dx, 190.0), -190.0), y: std.num.max<f32>(std.num.min<f32>(q.y + dy, 90.0), -90.0), grip_x: x, grip_y: y, ..q } }
+    q
+}
+
+/// The cube after a quarter turn of one layer.
+pub fn PuzzleCube.turned(q: PuzzleCube, axis: u32, layer: i32, dir: i32, now: u64) -> PuzzleCube {
+    let next = q.at
+    for i in 0u64..54u64 {
+        let (n, a, b) = cube_side(i / 9u64)
+        let p = cube_mix(n, a, (i % 9u64 / 3u64).to_f32() - 1.0, b, (i % 3u64).to_f32() - 1.0, 1.0)
+        if (cube_along(p, axis) - layer.to_f32()).abs() > 0.5 { continue }
+        let m = cube_spin(n, axis, dir.to_f32() * blood_animate.base.PI * 0.5)
+        let r = cube_spin(p, axis, dir.to_f32() * blood_animate.base.PI * 0.5)
+        for g in 0u64..6u64 {
+            let (gn, ga, gb) = cube_side(g)
+            if gn.x * m.x + gn.y * m.y + gn.z * m.z > 0.5 {
+                let u = (r.x * ga.x + r.y * ga.y + r.z * ga.z + 1.5).to_u64()
+                let w = (r.x * gb.x + r.y * gb.y + r.z * gb.z + 1.5).to_u64()
+                next[g * 9u64 + u * 3u64 + w] = q.at[i]
+            }
+        }
+    }
+    PuzzleCube { at: next, axis, layer, dir, since: now, moves: q.moves + 1u32, held: 0u32, ..q }
+}
+
+pub fn PuzzleCube.solved(q: PuzzleCube) -> bool {
+    for i in 0u64..54u64 { if q.at[i] != q.at[i / 9u64 * 9u64] { return false } }
+    true
+}
+
+pub fn rubik<Msg>(mut v: ui.View<Msg>, id: str, q: PuzzleCube, t: blood_animate.theme.Tokens, change: |PuzzleCube| -> Msg) {
+    let now = v.now_ns
+    let k = if q.dir == 0i32 { 1.0 } else { blood_animate.base.ease(0.0, 0.32, blood_animate.base.secs(now - q.since)) }
+    let left = (k - 1.0) * q.dir.to_f32() * blood_animate.base.PI * 0.5
+    let white = ui.Color.from_rgb(0xFFFFFFu32, 1.0)
+    v.col(id, ui.Box { w: .Hug, gap: 10.0, align: .Center }) { mut v =>
+        v.stack("cube", ui.Box { w: .Fixed { pt: 560.0 }, h: .Fixed { pt: 340.0 } }) { mut v =>
+            v.canvas("scene", ui.Size { w: 560.0, h: 340.0 }) { mut c, _ =>
+                let inks = [ui.Color.from_rgb(0xE5202Bu32, 1.0), ui.Color.from_rgb(0xFF8A2Bu32, 1.0), ui.Color.from_rgb(0xF6F3ECu32, 1.0), ui.Color.from_rgb(0xF5CB2Eu32, 1.0), ui.Color.from_rgb(0x2C9F5Cu32, 1.0), ui.Color.from_rgb(0x2F6FE0u32, 1.0)]
+                // Draw the three slabs from the far one to the near one, so a turning layer hides correctly.
+                let toward = blood_animate.base.p3(if q.axis == 0u32 { 1.0 } else { 0.0 }, if q.axis == 1u32 { 1.0 } else { 0.0 }, if q.axis == 2u32 { 1.0 } else { 0.0 }).facing(q.way).z
+                for step in 0u64..3u64 {
+                    let slab = if toward > 0.0 { step.to_f32() - 1.0 } else { 1.0 - step.to_f32() }
+                    let spin = if (slab - q.layer.to_f32()).abs() < 0.5 { left } else { 0.0 }
+                    let mid = slab * 0.4
+                    for f in 0u64..6u64 {
+                        let (n, a, b) = cube_side(f)
+                        let lit = cube_spin(n, q.axis, spin).facing(q.way)
+                        let cut = cube_along(n, q.axis).abs() > 0.5
+                        let out = if cut { 0.2 + mid * cube_along(n, q.axis) } else { 0.6 }
+                        let ends = [blood_animate.base.p3(0.0, 0.0, 0.0); 4]
+                        for i in 0u64..4u64 {
+                            let da: f32 = if i == 0u64 || i == 3u64 { -1.0 } else { 1.0 }
+                            let db: f32 = if i < 2u64 { -1.0 } else { 1.0 }
+                            ends[i] = cube_spin(cube_mix(n, a, if cube_along(a, q.axis) > 0.5 { mid + da * 0.2 } else { da * 0.6 }, b, if cube_along(b, q.axis) > 0.5 { mid + db * 0.2 } else { db * 0.6 }, out), q.axis, spin).facing(q.way).grow(q.zoom)
+                        }
+                        let e = [q.show(ends[0]), q.show(ends[1]), q.show(ends[2]), q.show(ends[3])]
+                        if !cube_seen(e[0], e[1], e[2], n, a, b) { continue }
+                        blood_animate.base.quad(mut c, e[0], e[1], e[2], e[3], ui.Color.from_rgb(0x0C0B0Eu32, 1.0))
+                        if cut && (cube_along(n, q.axis) * slab < 0.5) { continue }
+                        for s in 0u64..9u64 {
+                            let u = (s / 3u64).to_f32() - 1.0
+                            let w = (s % 3u64).to_f32() - 1.0
+                            let c0 = cube_mix(n, a, u, b, w, 1.0)
+                            if (cube_along(c0, q.axis) - slab).abs() > 0.5 { continue }
+                            let me = f * 9u64 + s
+                            let ink = ui.Color.mix_srgb(ui.Color.from_rgb(0x000000u32, 1.0), ui.Color.mix_srgb(inks[q.at[me].to_u64()], white, if q.held == me.to_u32() + 1u32 { 0.35 } else { 0.0 }), 0.52 + 0.48 * ui.clamp01(lit.z * 0.8 + 0.25 - lit.y * 0.25))
+                            let sp = [blood_animate.base.pt(0.0, 0.0); 4]
+                            for i in 0u64..4u64 {
+                                let da: f32 = if i == 0u64 || i == 3u64 { -0.172 } else { 0.172 }
+                                let db: f32 = if i < 2u64 { -0.172 } else { 0.172 }
+                                sp[i] = q.show(cube_spin(cube_mix(n, a, u * 0.4 + da, b, w * 0.4 + db, 0.604), q.axis, spin).facing(q.way).grow(q.zoom))
+                            }
+                            blood_animate.base.quad(mut c, sp[0], sp[1], sp[2], sp[3], ink)
+                        }
+                    }
+                }
+            }
+            v.describe_label("Puzzle cube")
+        }
+        v.on_input(|move ev: ui.InputEvent| -> ui.Reply<Msg> {
+            match ev.kind {
+                .Down { button, .. } => {
+                    let held = if button is .Left && !ev.mods.shift { cube_pick(q, ev.x, ev.y) } else { 0u32 }
+                    .Send(change(PuzzleCube { held, grip: if ev.mods.shift { 2u32 } else if held == 0u32 { 1u32 } else { 0u32 }, grip_x: ev.x, grip_y: ev.y, ..q }))
+                }
+                .Move => {
+                    let dx = ev.x - q.grip_x
+                    let dy = ev.y - q.grip_y
+                    // One turn a drag: `turned` lets go of the square.
+                    if q.held > 0u32 { if dx.abs() + dy.abs() < 16.0 { .Take } else { .Send(change(q.pushed(dx, dy, now))) } } else if q.grip > 0u32 { .Send(change(q.pulled(ev.x, ev.y))) } else { .Pass }
+                }
+                .Up { .. } => .Send(change(PuzzleCube { held: 0u32, grip: 0u32, ..q }))
+                .Cancel => .Send(change(PuzzleCube { held: 0u32, grip: 0u32, ..q }))
+                .Wheel { dy, .. } => .Send(change(PuzzleCube { zoom: std.num.max<f32>(std.num.min<f32>(q.zoom * (1.0 - dy * 0.0016), 1.35), 0.5), ..q }))
+                _ => .Pass
+            }
+        })
+        v.row("foot", ui.Box { w: .Hug, gap: 8.0, align: .Center }) { mut v =>
+            blood_animate.base.pill(mut v, "say", if q.solved() && q.moves > 0u32 { "Solved in ${q.moves}" } else if q.moves == 1u32 { "1 turn" } else { "${q.moves} turns" }, 13.0, if q.solved() && q.moves > 0u32 { t.good.with_alpha(0.25) } else { t.ink_2 }, t.paper)
+            let mixed = q
+            for i in 0u64..18u64 {
+                let r = blood_animate.base.hash(i.to_f32() * 7.3 + (now / 1000000u64 % 9973u64).to_f32())
+                mixed = mixed.turned((r * 2.99).to_u32(), if r * 31.0 - std.f32.floor(r * 31.0) > 0.5 { 1i32 } else { -1i32 }, if r * 57.0 - std.f32.floor(r * 57.0) > 0.5 { 1i32 } else { -1i32 }, now)
+            }
+            blood_animate.base.action(mut v, "mix", "Shuffle", true, t, change(PuzzleCube { moves: 0u32, ..mixed }))
+            blood_animate.base.action(mut v, "new", "Reset", false, t, change(PuzzleCube {}))
+        }
+        blood_animate.base.text(mut v, "how", "Drag a square to turn a layer. Right or middle drag rolls the cube. Shift and drag moves it.", 13.0, ui.FACE_REGULAR, t.paper_3)
+    }
+}
+
+/// True when three corners of a side run the way they do when it faces you.
+priv fn cube_seen(p: ui.canvas.Pt, q: ui.canvas.Pt, r: ui.canvas.Pt, n: blood_animate.base.P3, a: blood_animate.base.P3, b: blood_animate.base.P3) -> bool {
+    let hand = (a.y * b.z - a.z * b.y) * n.x + (a.z * b.x - a.x * b.z) * n.y + (a.x * b.y - a.y * b.x) * n.z
+    ((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)) * hand > 0.0
+}
+
+/// The sticker under a point, counted from 1, or 0.
+priv fn cube_pick(q: PuzzleCube, x: f32, y: f32) -> u32 {
+    for f in 0u64..6u64 {
+        let (n, a, b) = cube_side(f)
+        let o = q.show(cube_mix(n, a, -0.6, b, -0.6, 0.6).facing(q.way).grow(q.zoom))
+        let e = q.show(cube_mix(n, a, 0.6, b, -0.6, 0.6).facing(q.way).grow(q.zoom))
+        let g = q.show(cube_mix(n, a, 0.6, b, 0.6, 0.6).facing(q.way).grow(q.zoom))
+        let h = q.show(cube_mix(n, a, -0.6, b, 0.6, 0.6).facing(q.way).grow(q.zoom))
+        if !cube_seen(o, e, g, n, a, b) { continue }
+        // Perspective is mild, so solving the two edges as a flat grid is close enough.
+        let ux = (e.x - o.x + g.x - h.x) * 0.5
+        let uy = (e.y - o.y + g.y - h.y) * 0.5
+        let wx = (h.x - o.x + g.x - e.x) * 0.5
+        let wy = (h.y - o.y + g.y - e.y) * 0.5
+        let mx = (o.x + e.x + g.x + h.x) * 0.25
+        let my = (o.y + e.y + g.y + h.y) * 0.25
+        let det = ux * wy - uy * wx
+        if det.abs() < 1.0 { continue }
+        let s = ((x - mx) * wy - (y - my) * wx) / det + 0.5
+        let r = ((y - my) * ux - (x - mx) * uy) / det + 0.5
+        if s > 0.0 && s < 1.0 && r > 0.0 && r < 1.0 { return (f * 9u64 + (s * 2.999).to_u64() * 3u64 + (r * 2.999).to_u64()).to_u32() + 1u32 }
+    }
+    0u32
+}

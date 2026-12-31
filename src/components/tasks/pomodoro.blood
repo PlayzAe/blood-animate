@@ -1,0 +1,33 @@
+// @title Focus timer
+// @about A tomato clock that drains, then swaps to a break.
+// @live
+// @demo blood_animate.ui.pomodoro(mut v, "c", 25u32, t)
+namespace blood_animate.ui
+
+pub fn pomodoro<Msg>(mut v: ui.View<Msg>, id: str, minutes: u32, t: blood_animate.theme.Tokens) {
+    let k = blood_animate.base.phase(v.now_ns, 24.0)
+    let rest = k > 0.8
+    let u = if rest { (k - 0.8) / 0.2 } else { k / 0.8 }
+    let left = (1.0 - u) * (if rest { 300.0 } else { minutes.to_f32() * 60.0 })
+    let ink = if rest { t.good } else { t.accent }
+    v.stack(id, ui.Box { w: .Fixed { pt: 230.0 }, h: .Fixed { pt: 230.0 } }) { mut v =>
+        v.canvas("d", ui.Size { w: 230.0, h: 230.0 }) { mut c, _ =>
+            blood_animate.base.disc(mut c, 115.0, 115.0, 110.0, ink.with_alpha(0.14))
+            for s in 0u64..60u64 {
+                let a = s.to_f32() / 60.0
+                if a < 1.0 - u {
+                    let x = (a - 0.25) * blood_animate.base.TAU
+                    let y = (a + 0.0172 - 0.25) * blood_animate.base.TAU
+                    c.tri_solid(blood_animate.base.pt(115.0, 115.0), blood_animate.base.pt(115.0 + std.f32.cos(x) * 98.0, 115.0 + std.f32.sin(x) * 98.0), blood_animate.base.pt(115.0 + std.f32.cos(y) * 98.0, 115.0 + std.f32.sin(y) * 98.0), ink, 0u32)
+                }
+            }
+            blood_animate.base.disc(mut c, 115.0, 115.0, 66.0, t.ink_1)
+        }
+        v.col("t", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+            let m = (left / 60.0).to_u32()
+            let s = left.to_u32() % 60u32
+            blood_animate.base.text_mid(mut v, "n", "${m}:${if s < 10u32 { "0" } else { "" }}${s}", 34.0, ui.FACE_BOLD, t.paper)
+            blood_animate.base.text_mid(mut v, "l", if rest { "Break" } else { "Focus" }, 14.0, ui.FACE_SEMIBOLD, ink)
+        }
+    }
+}

@@ -1,0 +1,51 @@
+// @title Tag input
+// @about Type a word and press Enter or a comma. Chips spring in and wrap, and Backspace takes the last one back.
+// @init list=["design", "motion", "blood"]
+// @demo blood_animate.ui.tag_input(mut v, "c", s.list, s.text, t, { move text => Msg.Type { text } }, { move text => Msg.Add { text } }, { i => Msg.Drop { i } })
+namespace blood_animate.ui
+
+pub fn tag_input<Msg>(mut v: ui.View<Msg>, id: str, tags: [str], value: str, t: blood_animate.theme.Tokens, edit: |move str| -> Msg, add: |move str| -> Msg, remove: |u32| -> Msg) {
+    let wide: f32 = 390.0
+    let font = ui.Font.sized(14.5, ui.FACE_SEMIBOLD)
+    let x: f32 = 10.0
+    let row: f32 = 0.0
+    let spots: Vec<(f32, f32, f32)> = []
+    for tag in tags {
+        let w = blood_animate.base.text_width(mut v, tag, font) + 46.0
+        if x + w > wide - 10.0 && x > 10.0 {
+            x = 10.0
+            row += 1.0
+        }
+        spots.push((x, row, w))
+        x += w + 7.0
+    }
+    if x > wide - 130.0 {
+        x = 10.0
+        row += 1.0
+    }
+    let tall = v.spring("${id}.h", 58.0 + row * 45.0, motion.REFLOW)
+    let live = v.spring("${id}.l", if value.is_empty() { 0.0 } else { 1.0 }, motion.SETTLE)
+    v.stack(id, ui.Box { w: .Fixed { pt: wide }, h: .Fixed { pt: tall }, style: v.style(ui.Style { bg: .Some(t.ink_1), border: .Some(ui.Color.mix_srgb(t.ink_3, t.accent, live)), border_w: 1.5, radius: 18.0, clip_children: true }) }) { mut v =>
+        for i in 0u64..tags.len {
+            let (tx, ty, w) = spots[i]
+            let px = v.spring("x.${tags[i]}", tx, motion.REFLOW)
+            let py = v.spring("y.${tags[i]}", 10.0 + ty * 45.0, motion.REFLOW)
+            blood_animate.base.place(mut v, "p.${tags[i]}.${i}", px, py) { mut v =>
+                v.row("c", ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: 38.0 }, align: .Center, justify: .SpaceBetween, style: v.style(ui.Style { bg: .Some(t.accent.with_alpha(0.18)), hover_bg: .Some(t.accent.with_alpha(0.28)), radius: 11.0, pad: ui.Insets { left: 13.0, top: 0.0, right: 7.0, bottom: 0.0 } }) }) { mut v =>
+                    v.on_click(remove(i.to_u32()))
+                    v.describe_click_label("Remove ${tags[i]}")
+                    blood_animate.base.text(mut v, "l", tags[i], 14.5, ui.FACE_SEMIBOLD, ui.Color.mix_srgb(t.accent, t.paper, 0.35))
+                    blood_animate.base.icon(mut v, "i", "x", 13.0, ui.Color.mix_srgb(t.accent, t.paper, 0.35))
+                }
+            }
+        }
+        blood_animate.base.place(mut v, "f", x, 10.0 + row * 45.0) { mut v =>
+            v.field("i", if tags.len == 0u64 { "Add a tag" } else { "Add another" }, value, ui.FieldSpec { w: .Fixed { pt: wide - x - 8.0 }, h: .Fixed { pt: 38.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), color: .Some(t.paper), font: ui.Font.sized(15.5, ui.FACE_REGULAR), pad: ui.Insets.xy(6.0, 0.0) }) }, |move s: str| -> Msg {
+                if s.ends_with(",") { return add(std.text.trim(s[0u64..s.len() - 1u64])) }
+                edit(move s)
+            })
+            v.on_key(.Enter, ui.Mods {}, add(std.text.trim(value)))
+            if value.is_empty() && tags.len > 0u64 { v.on_key(.Backspace, ui.Mods {}, remove(tags.len.to_u32() - 1u32)) }
+        }
+    }
+}

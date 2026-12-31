@@ -1,0 +1,34 @@
+// @title Bubble wrap
+// @about Forty-eight bubbles to pop. They puff back on reset.
+// @demo blood_animate.ui.bubble_wrap(mut v, "c", s.i, s.n.to_u32(), t) { i => if i < 24u32 { Msg.Pick { i: s.i | (1u32 << i) } } else { Msg.Step { by: if (s.n.to_u32() >> (i - 24u32)) & 1u32 == 1u32 { 0i64 } else { (1u32 << (i - 24u32)).to_i64() } } } }
+namespace blood_animate.ui
+
+/// `low` and `high` hold one bit per popped bubble, 24 in each.
+pub fn bubble_wrap<Msg>(mut v: ui.View<Msg>, id: str, low: u32, high: u32, t: blood_animate.theme.Tokens, pop: |u32| -> Msg) {
+    v.col(id, ui.Box { w: .Hug, style: v.style(ui.Style { pad: ui.Insets.all(10.0), ..blood_animate.base.fill(ui.Color.mix_srgb(ui.Color.from_rgb(0xBFD7EAu32, 1.0), t.ink_0, 0.35), 18.0) }) }) { mut v =>
+        for r in 0u64..6u64 {
+            v.row_ix(r, ui.Box { w: .Hug, pad: ui.Insets { left: if r % 2u64 == 1u64 { 20.0 } else { 0.0 }, top: 0.0, right: if r % 2u64 == 0u64 { 20.0 } else { 0.0 }, bottom: 0.0 } }) { mut v =>
+                for q in 0u64..8u64 {
+                    let n = (r * 8u64 + q).to_u32()
+                    let done = if n < 24u32 { (low >> n) & 1u32 == 1u32 } else { (high >> (n - 24u32)) & 1u32 == 1u32 }
+                    let k = v.spring("k${n}", if done { 1.0 } else { 0.0 }, motion.LEAD)
+                    v.stack_ix(q, ui.Box { w: .Fixed { pt: 43.0 }, h: .Fixed { pt: 41.0 } }) { mut v =>
+                        v.on_click(pop(n))
+                        v.describe_click_label("Pop")
+                        v.canvas("b", ui.Size { w: 43.0, h: 41.0 }) { mut c, _ =>
+                            blood_animate.base.disc(mut c, 21.5, 21.0, 18.5 - 2.0 * k, ui.Color.from_rgb(0xDCEAF5u32, 1.0).with_alpha(0.8 - 0.55 * k))
+                            if k < 0.5 {
+                                blood_animate.base.disc(mut c, 15.5, 14.5, 5.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.95))
+                                c.arc(blood_animate.base.pt(21.5, 21.0), 13.0, 0.3, 1.5, blood_animate.base.pen(3.0, ui.Color.from_rgb(0x8FB3CEu32, 1.0).with_alpha(0.7)))
+                            } else {
+                                blood_animate.base.line(mut c, 13.0, 18.0, 22.0, 23.0, 2.0, ui.Color.from_rgb(0x7FA0B8u32, 1.0))
+                                blood_animate.base.line(mut c, 22.0, 23.0, 30.0, 15.0, 2.0, ui.Color.from_rgb(0x7FA0B8u32, 1.0))
+                                blood_animate.base.line(mut c, 22.0, 23.0, 20.0, 31.0, 2.0, ui.Color.from_rgb(0x7FA0B8u32, 1.0))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

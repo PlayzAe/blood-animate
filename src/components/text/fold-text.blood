@@ -1,0 +1,16 @@
+// @title Folding type
+// @about Letters turn on their edge and back.
+// @live
+// @demo blood_animate.ui.fold_text(mut v, "c", "REVOLVE", t)
+namespace blood_animate.ui
+
+pub fn fold_text<Msg>(mut v: ui.View<Msg>, id: str, text: str, t: blood_animate.theme.Tokens) {
+    let ls = blood_animate.base.letters(text)
+    let s = blood_animate.base.secs(v.now_ns)
+    v.row(id, ui.Box { w: .Hug, gap: 5.0 }) { mut v =>
+        for i in 0u64..ls.len() {
+            let k = std.f32.pow(std.f32.sin(s * 1.6 - i.to_f32() * 0.28).abs(), 0.6)
+            blood_animate.base.letter(mut v, i, ls[i], 48.0, ui.FACE_BOLD, ui.Color.mix_srgb(t.accent, t.paper, k), 0.0, 1.0, 0.25 + 0.75 * k, 0.0)
+        }
+    }
+}

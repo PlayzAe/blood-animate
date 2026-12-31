@@ -1,0 +1,79 @@
+// @title Image being made
+// @about A picture pulls itself out of coloured noise, coarse blocks first and then sharp. Press it to go again.
+// @live
+// @demo blood_animate.ui.image_generation(mut v, "c", "A lighthouse at dusk, low fog", s.since, t) { ns => Msg.Since { ns } }
+namespace blood_animate.ui
+
+/// `since` is when it began on the view's clock, and 0 loops. Swap `dream_at` for your own picture.
+pub fn image_generation<Msg>(mut v: ui.View<Msg>, id: str, prompt: str, since: u64, t: blood_animate.theme.Tokens, again: |u64| -> Msg) {
+    let at = blood_animate.base.clock(v.now_ns, since, 11.0)
+    let k = ui.clamp01(at / 6.5)
+    let sharp = blood_animate.base.ease(6.3, 7.4, at)
+    v.col(id, ui.Box { w: .Fixed { pt: 400.0 }, gap: 12.0 }) { mut v =>
+        v.stack("pic", ui.Box { w: .Fixed { pt: 400.0 }, h: .Fixed { pt: 300.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(t.ink_1), radius: 24.0 }) }) { mut v =>
+            v.on_click(again(v.now_ns))
+            v.describe_click_label("Make it again")
+            let beat = std.f32.floor(blood_animate.base.secs(v.now_ns) * 14.0)
+            // Early on, neighbouring cells share a colour, so the picture starts out blocky.
+            let step = if k < 0.3 { 4u64 } else if k < 0.6 { 2u64 } else { 1u64 }
+            for n in 0u64..768u64 {
+                let gx = n % 32u64
+                let gy = n / 32u64
+                let sx = ((gx / step * step).to_f32() + step.to_f32() * 0.5) / 32.0
+                let sy = ((gy / step * step).to_f32() + step.to_f32() * 0.5) / 24.0
+                let r = blood_animate.base.hash(n.to_f32() * 1.7 + beat * 3.1)
+                let own = blood_animate.base.hash((gx / step).to_f32() * 12.7 + (gy / step).to_f32() * 31.3) * 0.5
+                let ink = ui.Color.mix_srgb(blood_animate.base.hue(0.93 + r * 0.22, 0.75, 0.2 + 0.45 * blood_animate.base.hash(n.to_f32() + beat)), dream_at(sx, sy), blood_animate.base.ease(own, own + 0.5, k))
+                if sharp < 1.0 { let _ = v.paint_rect(ui.PaintRect { at: ui.Rect { x: gx.to_f32() * 12.5, y: gy.to_f32() * 12.5, w: 13.0, h: 13.0 }, fill: ink }) }
+            }
+            if sharp > 0.0 {
+                v.stack("art", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { group_opacity: true, opacity: sharp }) }) { mut v =>
+                    v.canvas("a", ui.Size { w: 400.0, h: 300.0 }) { mut c, _ =>
+                        let time = blood_animate.base.secs(c.t_ns)
+                        for i in 0u64..12u64 { blood_animate.base.rect(mut c, 0.0, i.to_f32() * 18.0, 400.0, 19.0, dream_at(0.02, i.to_f32() * 0.06), dream_at(0.02, (i + 1u64).to_f32() * 0.06)) }
+                        blood_animate.base.rect(mut c, 0.0, 210.0, 400.0, 90.0, ui.Color.from_rgb(0x7A3B5Cu32, 1.0), ui.Color.from_rgb(0x231A3Cu32, 1.0))
+                        c.tri_solid(blood_animate.base.pt(-20.0, 215.0), blood_animate.base.pt(70.0, 140.0), blood_animate.base.pt(190.0, 215.0), ui.Color.from_rgb(0x5A2F5Eu32, 1.0), 0u32)
+                        c.tri_solid(blood_animate.base.pt(90.0, 215.0), blood_animate.base.pt(180.0, 168.0), blood_animate.base.pt(290.0, 215.0), ui.Color.from_rgb(0x70386Au32, 1.0), 0u32)
+                        // The beam sweeps round.
+                        let a = std.f32.sin(time * 0.7)
+                        c.tri(blood_animate.base.pt(292.0, 92.0), blood_animate.base.pt(292.0 - 330.0 * a, 40.0), blood_animate.base.pt(292.0 - 330.0 * a, 140.0), ui.Color.from_rgb(0xFFE9B0u32, 1.0).with_alpha(0.6), ui.Color.from_rgb(0xFFE9B0u32, 1.0).with_alpha(0.0), ui.Color.from_rgb(0xFFE9B0u32, 1.0).with_alpha(0.0), 0u32)
+                        c.tri_solid(blood_animate.base.pt(210.0, 260.0), blood_animate.base.pt(300.0, 196.0), blood_animate.base.pt(420.0, 262.0), ui.Color.from_rgb(0x1B1430u32, 1.0), 0u32)
+                        blood_animate.base.quad(mut c, blood_animate.base.pt(281.0, 100.0), blood_animate.base.pt(303.0, 100.0), blood_animate.base.pt(309.0, 214.0), blood_animate.base.pt(275.0, 214.0), ui.Color.from_rgb(0xF6EBDDu32, 1.0))
+                        blood_animate.base.quad(mut c, blood_animate.base.pt(279.0, 130.0), blood_animate.base.pt(305.0, 130.0), blood_animate.base.pt(306.0, 150.0), blood_animate.base.pt(278.0, 150.0), ui.Color.from_rgb(0xD8383Fu32, 1.0))
+                        blood_animate.base.quad(mut c, blood_animate.base.pt(277.0, 172.0), blood_animate.base.pt(307.0, 172.0), blood_animate.base.pt(308.0, 192.0), blood_animate.base.pt(276.0, 192.0), ui.Color.from_rgb(0xD8383Fu32, 1.0))
+                        blood_animate.base.rect(mut c, 280.0, 84.0, 24.0, 17.0, ui.Color.from_rgb(0xFFD88Au32, 1.0), ui.Color.from_rgb(0xFFE9B0u32, 1.0))
+                        c.tri_solid(blood_animate.base.pt(275.0, 84.0), blood_animate.base.pt(292.0, 68.0), blood_animate.base.pt(309.0, 84.0), ui.Color.from_rgb(0x2B1D3Du32, 1.0), 0u32)
+                    }
+                    v.canvas("b", ui.Size { w: 400.0, h: 300.0 }) { mut c, _ =>
+                        let time = blood_animate.base.secs(c.t_ns)
+                        blood_animate.base.disc(mut c, 108.0, 104.0, 27.0, ui.Color.from_rgb(0xFFE3B8u32, 1.0))
+                        blood_animate.base.disc(mut c, 292.0, 92.0, 7.0, ui.Color.from_rgb(0xFFF6DCu32, 1.0))
+                        for i in 0u64..9u64 { let w = 40.0 + 24.0 * std.f32.sin(time + i.to_f32())
+                        blood_animate.base.line(mut c, 108.0 - w * 0.6, 222.0 + i.to_f32() * 8.0, 108.0 + w * 0.6, 222.0 + i.to_f32() * 8.0, 2.4, ui.Color.from_rgb(0xFFC48Au32, 1.0).with_alpha(0.55 - i.to_f32() * 0.05)) }
+                        for i in 0u64..5u64 { let x = 60.0 + i.to_f32() * 80.0 + std.f32.sin(time * 0.3 + i.to_f32() * 2.0) * 26.0
+                        blood_animate.base.line(mut c, x - 60.0, 206.0 + (i % 3u64).to_f32() * 9.0, x + 60.0, 206.0 + (i % 3u64).to_f32() * 9.0, 13.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.12)) }
+                    }
+                }
+            }
+            if k < 1.0 {
+                v.canvas("scan", ui.Size { w: 400.0, h: 300.0 }) { mut c, _ =>
+                    let y = blood_animate.base.phase(c.t_ns, 1.6) * 340.0 - 20.0
+                    blood_animate.base.rect(mut c, 0.0, y - 70.0, 400.0, 70.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.0), ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.2))
+                }
+            }
+        }
+        v.row("foot", ui.Box { w: .Fill, h: .Fixed { pt: 28.0 }, align: .Center, justify: .SpaceBetween }) { mut v =>
+            if sharp < 0.5 { blood_animate.base.shimmer(mut v, "s", if k < 0.3 { "Finding the shapes" } else if k < 0.6 { "Choosing colours" } else { "Adding detail" }, 14.5, ui.FACE_SEMIBOLD, t.paper_3, t.paper) } else { blood_animate.base.text(mut v, "s", prompt, 14.5, ui.FACE_SEMIBOLD, t.paper) }
+            blood_animate.base.text(mut v, "n", if sharp < 0.5 { "${(k * 100.0).to_u64()}%" } else { "1024 x 768" }, 13.5, ui.FACE_MONO, t.paper_2)
+        }
+    }
+}
+
+/// The colour of the picture at a point, both 0..1. This is what the noise settles into.
+pub fn dream_at(x: f32, y: f32) -> ui.Color {
+    if x > 0.69 && x < 0.775 && y > 0.28 && y < 0.71 { return ui.Color.from_rgb(0xF6EBDDu32, 1.0) }
+    let sun = (x - 0.27) * (x - 0.27) * 1.7 + (y - 0.35) * (y - 0.35)
+    if sun < 0.009 { return ui.Color.from_rgb(0xFFE3B8u32, 1.0) }
+    if y > 0.7 { return ui.Color.mix_srgb(ui.Color.from_rgb(0x7A3B5Cu32, 1.0), ui.Color.from_rgb(0x231A3Cu32, 1.0), (y - 0.7) * 3.3) }
+    if y < 0.36 { ui.Color.mix_srgb(ui.Color.from_rgb(0x2A2350u32, 1.0), ui.Color.from_rgb(0xB34A6Bu32, 1.0), y * 2.8) } else { ui.Color.mix_srgb(ui.Color.from_rgb(0xB34A6Bu32, 1.0), ui.Color.from_rgb(0xFFA25Eu32, 1.0), (y - 0.36) * 2.9) }
+}

@@ -1,0 +1,34 @@
+// @title Candlestick chart
+// @about Open, close, high and low for each session.
+// @init on=true
+// @demo blood_animate.ui.candlestick_chart(mut v, "c", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+/// Draws itself in when `shown` turns true. `replay` is sent when it is pressed.
+pub fn candlestick_chart<Msg>(mut v: ui.View<Msg>, id: str, shown: bool, t: blood_animate.theme.Tokens, move replay: Msg) {
+    let w: f32 = 370.0
+    let grow = v.spring("${id}.grow", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.stack(id, ui.Box { w: .Fixed { pt: 370.0 }, h: .Fixed { pt: 200.0 } }) { mut v =>
+        v.on_click(move replay)
+        v.describe_click_label("Replay")
+        v.canvas("art", ui.Size { w: 370.0, h: 200.0 }) { mut c, _ =>
+            for i in 0u64..5u64 { blood_animate.base.line(mut c, 0.0, 8.0 + i.to_f32() * 46.0, w, 8.0 + i.to_f32() * 46.0, 1.0, t.ink_3) }
+            let at: f32 = 96.0
+            for i in 0u64..24u64 {
+                let r = i.to_f32()
+                let u = blood_animate.base.stagger(grow, i, 24u64)
+                let d = (blood_animate.base.hash(r + 1.0) - 0.42) * 38.0 * u
+                let next = ui.clamp01((at + d) / 180.0) * 180.0
+                let up = next > at
+                let ink = if up { t.good } else { t.bad }
+                let x = 8.0 + r * 15.4
+                let hi = std.num.max<f32>(at, next) + blood_animate.base.hash(r + 30.0) * 14.0 * u
+                let lo = std.num.min<f32>(at, next) - blood_animate.base.hash(r + 60.0) * 14.0 * u
+                blood_animate.base.line(mut c, x, 192.0 - hi, x, 192.0 - lo, 1.6, ink)
+                blood_animate.base.rect(mut c, x - 4.5, 192.0 - std.num.max<f32>(at, next), 9.0, std.num.max<f32>((at - next).abs(), 2.0), ink, ink)
+                at = next
+            }
+        }
+        v.describe_image("Candlestick chart")
+    }
+}

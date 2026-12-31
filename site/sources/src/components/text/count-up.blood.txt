@@ -1,0 +1,20 @@
+// @title Count up
+// @about Big figures that race to their value.
+// @init on=true
+// @demo blood_animate.ui.count_up(mut v, "c", [("Countries", 48.0, ""), ("Uptime", 99.0, "%"), ("Builds", 730.0, "k")], s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn count_up<Msg>(mut v: ui.View<Msg>, id: str, stats: [(str, f32, str)], shown: bool, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let k = v.spring("${id}.k", if shown { 1.0 } else { 0.0 }, motion.CAMERA)
+    v.row(id, ui.Box { w: .Hug, gap: 34.0 }) { mut v =>
+        v.on_click(move msg)
+        v.describe_click_label("Replay")
+        for i in 0u64..stats.len() {
+            let (name, value, unit) = stats[i]
+            v.col_ix(i, ui.Box { w: .Fixed { pt: 108.0 }, gap: 2.0 }) { mut v =>
+                blood_animate.base.text(mut v, "n", "${(value * k + 0.5).to_u32()}${unit}", 46.0, ui.FACE_BOLD, t.paper)
+                blood_animate.base.text(mut v, "l", name, 14.0, ui.FACE_MEDIUM, t.paper_2)
+            }
+        }
+    }
+}

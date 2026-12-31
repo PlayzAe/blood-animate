@@ -1,0 +1,19 @@
+// @title Band reveal
+// @about A word lifts away to show the line beneath it.
+// @init on=true
+// @demo blood_animate.ui.split_reveal(mut v, "c", "OPEN", "Doors at eight", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn split_reveal<Msg>(mut v: ui.View<Msg>, id: str, word: str, inside: str, shown: bool, t: blood_animate.theme.Tokens, move msg: Msg) {
+    let k = v.spring("${id}.k", if shown { 1.0 } else { 0.0 }, motion.DRIFT)
+    v.col(id, ui.Box { w: .Fixed { pt: 250.0 }, align: .Center }) { mut v =>
+        v.on_click(move msg)
+        v.describe_click_label("Replay")
+        v.stack("top", ui.Box { w: .Fill, h: .Fixed { pt: 88.0 } }) { mut v =>
+            blood_animate.base.text_mid(mut v, "a", word, 70.0, ui.FACE_BOLD, t.paper)
+        }
+        v.row("mid", ui.Box { w: .Fill, h: .Fixed { pt: 46.0 * k }, align: .Center, justify: .Center, style: v.style(ui.Style { clip_children: true, bg: .Some(t.accent) }) }) { mut v =>
+            if k > 0.5 { blood_animate.base.text(mut v, "i", inside, 19.0, ui.FACE_SEMIBOLD, t.accent_ink) }
+        }
+    }
+}

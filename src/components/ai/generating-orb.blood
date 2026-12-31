@@ -1,0 +1,36 @@
+// @title Generating orb
+// @about A glass ball with light swimming inside it while an answer is made. Move over it to stir.
+// @live
+// @demo blood_animate.ui.generating_orb(mut v, "c", "Generating", s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn generating_orb<Msg>(mut v: ui.View<Msg>, id: str, label: str, px: f32, py: f32, t: blood_animate.theme.Tokens, point: |f32, f32| -> Msg) {
+    let x = v.spring("${id}.x", (px - 0.5) * 46.0, motion.TRAIL)
+    let y = v.spring("${id}.y", (py - 0.5) * 46.0, motion.TRAIL)
+    v.stack(id, ui.Box { w: .Fixed { pt: 300.0 }, h: .Fixed { pt: 300.0 } }) { mut v =>
+        v.canvas("halo", ui.Size { w: 300.0, h: 300.0 }) { mut c, _ => for i in 0u64..16u64 { blood_animate.base.disc(mut c, 150.0, 150.0, 92.0 + i.to_f32() * 3.6, t.accent.with_alpha(0.016)) } }
+        v.canvas("ball", ui.Size { w: 300.0, h: 300.0 }) { mut c, _ =>
+            let time = blood_animate.base.secs(c.t_ns)
+            blood_animate.base.disc(mut c, 150.0, 150.0, 90.0, ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x050308u32, 1.0), 0.86))
+            for b in 0u64..5u64 {
+                let f = b.to_f32()
+                let bx = 150.0 + std.f32.sin(time * (0.7 + f * 0.13) + f * 1.9) * 34.0 + x
+                let by = 150.0 + std.f32.cos(time * (0.6 + f * 0.17) + f * 2.6) * 34.0 + y
+                let far = std.f32.sqrt((bx - 150.0) * (bx - 150.0) + (by - 150.0) * (by - 150.0))
+                let room = ui.nonneg_f32(88.0 - far)
+                let ink = [t.accent, t.warn, ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0.5), blood_animate.base.hue(0.92, 0.9, 0.6), t.accent][b]
+                for r in 0u64..9u64 { let rad = (12.0 + r.to_f32() * 6.4)
+                if rad < room { blood_animate.base.disc(mut c, bx, by, rad, ink.with_alpha(0.085)) } }
+            }
+            for i in 0u64..44u64 {
+                let a = i.to_f32() / 44.0
+                let g = 0.5 + 0.5 * std.f32.sin(a * blood_animate.base.TAU - time * 1.6)
+                blood_animate.base.ring(mut c, 150.0, 150.0, 89.0, a, a + 0.024, 1.4 + 1.8 * g, ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0xFFFFFFu32, 1.0), g * 0.8).with_alpha(0.25 + 0.75 * g * g))
+            }
+            blood_animate.base.ring(mut c, 150.0, 150.0, 78.0, 0.84, 0.95, 5.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.22))
+        }
+        v.col("l", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v => blood_animate.base.shimmer(mut v, "t", label, 16.0, ui.FACE_SEMIBOLD, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.6), ui.Color.from_rgb(0xFFFFFFu32, 1.0)) }
+        v.describe_label(label)
+    }
+    blood_animate.base.follow(mut v, 300.0, 300.0, point)
+}

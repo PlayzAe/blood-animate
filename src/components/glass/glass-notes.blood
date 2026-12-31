@@ -1,0 +1,47 @@
+// @title Glass notifications
+// @about Notes pile up like panes on a window. Press the pile to spread it, press a note to send it off.
+// @live
+// @wide
+// @demo blood_animate.ui.glass_notes(mut v, "c", [("Mina", "The harbour photos are up", "now"), ("Build", "Passed in 41 seconds", "4 min"), ("Rae", "Lunch moved to one", "20 min")], s.on, s.i, t, .Toggle) { i => Msg.Flip { i } }
+namespace blood_animate.ui
+
+/// `gone` has a bit for each note that was sent off.
+pub fn glass_notes<Msg>(mut v: ui.View<Msg>, id: str, notes: [(str, str, str)], open: bool, gone: u32, t: blood_animate.theme.Tokens, move toggle: Msg, dismiss: |u32| -> Msg) {
+    let k = v.spring("${id}.k", if open { 1.0 } else { 0.0 }, motion.MORPH)
+    v.stack(id, ui.Box { w: .Fixed { pt: 460.0 }, h: .Fixed { pt: 380.0 }, style: v.style(ui.Style { clip_children: true, radius: 30.0 }) }) { mut v =>
+        v.canvas("w", ui.Size { w: 460.0, h: 380.0 }) { mut c, _ => blood_animate.base.water(mut c, 460.0, 380.0, blood_animate.base.secs(c.t_ns) * 0.7, ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x6E3B9Eu32, 1.0), 0.55), ui.Color.from_rgb(0x140B24u32, 1.0)) }
+        let slot = v.spring("${id}.n", (notes.len).to_f32() - (blood_animate.base.count_bits(gone).to_u64()).to_f32(), motion.SETTLE)
+        let row: f32 = 0.0
+        let ys: [f32; 8] = [0.0; 8]
+        for i in 0u64..notes.len { ys[i] = row
+        if (gone >> i.to_u32()) & 1u32 == 0u32 { row += 1.0 } }
+        for n in 0u64..notes.len {
+            let i = notes.len - 1u64 - n
+            let off = v.spring("o${i}", if (gone >> i.to_u32()) & 1u32 == 1u32 { 1.0 } else { 0.0 }, motion.REFLOW)
+            let y = v.spring("y${i}", ys[i], motion.SETTLE)
+            let (who, what, ago) = notes[i]
+            if off < 0.98 {
+                blood_animate.base.place(mut v, "p${i}", 40.0 + 440.0 * off, blood_animate.base.lerp(130.0 + y * 13.0, 54.0 + y * 92.0, k)) { mut v =>
+                    v.row("g", ui.Box { w: .Fixed { pt: 380.0 }, h: .Fixed { pt: 80.0 }, gap: 14.0, align: .Center, style: v.style(ui.Style { pad: ui.Insets.xy(17.0, 0.0), scale: blood_animate.base.lerp(1.0 - y * 0.06, 1.0, k), opacity: 1.0 - off, ..blood_animate.base.glass(ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0.17, 25.0, 0.7) }) }) { mut v =>
+                        if open { v.on_click(dismiss(i.to_u32())) }
+                        v.describe_click_label("${who}: ${what}")
+                        v.row("in", ui.Box { w: .Fill, h: .Fill, align: .Center, gap: 14.0, style: v.style(ui.Style { opacity: if y > 0.5 { ui.clamp01(k * 1.6 - 0.6) } else { 1.0 } }) }) { mut v =>
+                        blood_animate.base.avatar(mut v, "a", who[0u64..1u64], 44.0, blood_animate.base.hue(i.to_f32() * 0.3 + 0.95, 0.75, 0.6), ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                        v.col("t", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
+                            blood_animate.base.text(mut v, "a", who, 15.5, ui.FACE_SEMIBOLD, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                            blood_animate.base.text(mut v, "b", what, 14.5, ui.FACE_REGULAR, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.86))
+                        }
+                        blood_animate.base.text(mut v, "w", ago, 13.0, ui.FACE_MEDIUM, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.7))
+                        }
+                    }
+                }
+            }
+        }
+        if !open || slot < 0.4 {
+            v.stack("tap", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                v.on_click(move toggle)
+                v.describe_click_label("Spread the notes")
+            }
+        }
+    }
+}
