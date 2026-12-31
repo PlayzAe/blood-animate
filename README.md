@@ -11,6 +11,7 @@
 
 <div align="center">
   <a href="https://github.com/PlayzAe/blood-animate/stargazers"><img src="https://img.shields.io/github/stars/PlayzAe/blood-animate?style=flat-square&color=crimson" alt="GitHub stars" /></a>
+  <a href="https://www.npmjs.com/package/blood-animate"><img src="https://img.shields.io/npm/v/blood-animate?style=flat-square&color=cb3837" alt="npm version" /></a>
   <a href="https://playzae.github.io/blood-animate/"><img src="https://img.shields.io/badge/live_site-GitHub_Pages-e5202b?style=flat-square" alt="Live site on GitHub Pages" /></a>
   <img src="https://img.shields.io/badge/blood-v0.0.28-111113?style=flat-square" alt="Blood v0.0.28" />
   <img src="https://img.shields.io/badge/components-451-blue?style=flat-square" alt="451 components" />
@@ -52,23 +53,19 @@ Every component preview on the site is real **Blood `v0.0.28`** compiled to WebA
 
 ## Quick start (`npx`)
 
-> [!NOTE]
-> **`npx blood-animate` on the npm registry is going live in ~3 hours.** Until then, use the GitHub `npx` command below — it works right now with zero setup.
-
-Run directly from GitHub right now—no global install required:
+No global install required — run directly from npm:
 
 ```sh
-npx github:PlayzAe/blood-animate init              # copy theme + base helpers, once
-npx github:PlayzAe/blood-animate add dock tabs     # copy any components + their deps
-npx github:PlayzAe/blood-animate list chart        # search all 451 names
+npx blood-animate init              # copy theme + base helpers, once
+npx blood-animate add dock tabs     # copy any components + their deps
+npx blood-animate list chart        # search all 451 names
 ```
 
-Once the npm publish goes live (~3 hours):
+Or run directly from GitHub:
 
 ```sh
-npx blood-animate init
-npx blood-animate add dock tabs
-npx blood-animate list chart
+npx github:PlayzAe/blood-animate init
+npx github:PlayzAe/blood-animate add dock tabs
 ```
 
 Then approve the two Blood packages components draw with:
@@ -181,7 +178,7 @@ Compiling `site/surface.wasm` requires LLVM (`clang` + `wasm-ld`). Set `BLOOD_CC
 
 ## Troubleshooting
 
-- **`is not a Blood project: it has no package.blood`**: Run `npx github:PlayzAe/blood-animate add ...` inside your Blood project folder (where `package.blood` lives), or pass `--out path/to/project`.
+- **`is not a Blood project: it has no package.blood`**: Run `npx blood-animate add ...` inside your Blood project folder (where `package.blood` lives), or pass `--out path/to/project`.
 - **Component says `yours is different`**: The CLI protects your edits by default. Pass `--force` only if you want to overwrite your local changes.
 - **GitHub Pages shows old Wasm**: Hard-refresh (`Ctrl+Shift+R`) after a new deploy.
 
