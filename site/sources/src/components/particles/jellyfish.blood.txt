@@ -1,0 +1,59 @@
+// @title Jellyfish
+// @about Two thousand dots that pulse, trail and swim after your pointer.
+// @live
+// @wide
+// @demo blood_animate.ui.jellyfish(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn jellyfish<Msg>(mut v: ui.View<Msg>, id: str, px: f32, py: f32, t: blood_animate.theme.Tokens, point: |f32, f32| -> Msg) {
+    let swim = motion.Token { enter: motion.Spring { duration: 2.2, bounce: 0.0 }, exit: motion.Spring { duration: 2.2, bounce: 0.0 } }
+    let late = motion.Token { enter: motion.Spring { duration: 3.4, bounce: 0.0 }, exit: motion.Spring { duration: 3.4, bounce: 0.0 } }
+    let x = 110.0 + v.spring("${id}.x", px, swim) * 420.0
+    let y = 70.0 + v.spring("${id}.y", py, swim) * 150.0
+    let tx = 110.0 + v.spring("${id}.tx", px, late) * 420.0
+    let ty = 70.0 + v.spring("${id}.ty", py, late) * 150.0
+    v.stack(id, ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 420.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.from_rgb(0x04060Du32, 1.0)), radius: 28.0 }) }) { mut v =>
+        for part in 0u64..8u64 {
+            v.canvas("p${part}", ui.Size { w: 640.0, h: 420.0 }) { mut c, _ =>
+                let time = blood_animate.base.secs(c.t_ns)
+                let beat = std.f32.pow(0.5 + 0.5 * std.f32.sin(time * 2.4), 2.0)
+                for i in part * 250u64..part * 250u64 + 250u64 {
+                    let r = blood_animate.base.hash(i.to_f32() * 1.7)
+                    let r2 = blood_animate.base.hash(i.to_f32() * 3.3 + 1.0)
+                    if i < 900u64 {
+                        // The bell, narrowing on each beat, with ribs running down it.
+                        let down = std.f32.sqrt(r)
+                        let a = r2 * blood_animate.base.TAU + time * 0.15
+                        let wide = std.f32.sin(down * 1.75) * (80.0 - 17.0 * beat)
+                        let bx = std.f32.cos(a) * wide
+                        let bz = std.f32.sin(a)
+                        let by = (1.0 - std.f32.cos(down * 1.75)) * (52.0 + 14.0 * beat) + bz * 6.0 * down
+                        let rib = std.f32.pow(0.5 + 0.5 * std.f32.cos(a * 8.0), 4.0)
+                        let rim = std.f32.pow(1.0 - bz.abs(), 2.0)
+                        let lit = ui.clamp01(0.12 + 0.5 * rim + 0.4 * rib * down + 0.25 * beat * (1.0 - down))
+                        blood_animate.base.disc(mut c, x + bx + std.f32.sin(time + down) * 2.0, y + by, 0.8 + 0.8 * lit, ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0xFFFFFFu32, 1.0), lit * 0.8).with_alpha(lit * (0.5 + 0.5 * ui.clamp01(bz + 0.8))))
+                    } else {
+                        // Arms and threads: the further down, the later they hear about a turn.
+                        let arm = i % 14u64
+                        let broad = arm < 5u64
+                        let along = r
+                        let root = (if broad { arm.to_f32() - 2.0 } else { ((arm - 5u64).to_f32() - 4.0) * 1.9 }) * 9.5 * (1.0 - 0.2 * beat)
+                        let long = if broad { 130.0 } else { 220.0 }
+                        let sway = std.f32.sin(along * 5.0 - time * 2.0 + arm.to_f32() * 1.3) * (6.0 + 24.0 * along)
+                        let ax = blood_animate.base.lerp(x, tx, along) + root * (1.0 + along * 0.35) + sway + (r2 - 0.5) * (if broad { 13.0 * (1.0 - along) } else { 1.6 })
+                        let ay = blood_animate.base.lerp(y, ty, along) + 54.0 + along * long - 12.0 * beat * (1.0 - along)
+                        blood_animate.base.disc(mut c, ax, ay, 0.6 + 0.8 * (1.0 - along), ui.Color.mix_srgb(ui.Color.from_rgb(0xFFFFFFu32, 1.0), t.accent, 0.35 + 0.65 * along).with_alpha(std.f32.pow(1.0 - along, 1.3) * 0.75))
+                    }
+                }
+            }
+        }
+        v.canvas("glow", ui.Size { w: 640.0, h: 420.0 }) { mut c, _ =>
+            let beat = std.f32.pow(0.5 + 0.5 * std.f32.sin(blood_animate.base.secs(c.t_ns) * 2.4), 2.0)
+            for k in 0u64..20u64 { blood_animate.base.disc(mut c, x, y + 38.0, 10.0 + k.to_f32() * 7.0, t.accent.with_alpha((0.02 - k.to_f32() * 0.0009) * (0.5 + beat))) }
+            for i in 0u64..40u64 { let u = blood_animate.base.phase(c.t_ns + i * 700000000u64, 14.0 + 9.0 * blood_animate.base.hash(i.to_f32()))
+            blood_animate.base.disc(mut c, blood_animate.base.hash(i.to_f32() * 2.3) * 640.0 + std.f32.sin(u * 12.0) * 10.0, 430.0 - u * 440.0, 0.7 + blood_animate.base.hash(i.to_f32() * 4.0) * 0.8, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.22)) }
+        }
+        v.describe_image("A jellyfish made of dots")
+    }
+    blood_animate.base.follow(mut v, 640.0, 420.0, point)
+}

@@ -1,0 +1,60 @@
+// @title Umbrella
+// @about It is pouring. The pointer holds the umbrella, and the rain breaks on it.
+// @live
+// @wide
+// @demo blood_animate.ui.umbrella_rain(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn umbrella_rain<Msg>(mut v: ui.View<Msg>, id: str, px: f32, py: f32, t: blood_animate.theme.Tokens, point: |f32, f32| -> Msg) {
+    let x = v.spring("${id}.x", px, motion.LEAD) * 640.0
+    let y = 90.0 + v.spring("${id}.y", py, motion.LEAD) * 190.0
+    let lag = v.spring("${id}.l", px, motion.TRAIL) * 640.0
+    let tilt = (x - lag) * 0.004
+    v.stack(id, ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 400.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.from_rgb(0x0D1117u32, 1.0)), radius: 28.0 }) }) { mut v =>
+        for part in 0u64..2u64 {
+            v.canvas("r${part}", ui.Size { w: 640.0, h: 400.0 }) { mut c, _ =>
+                let time = blood_animate.base.secs(c.t_ns)
+                for i in part * 110u64..part * 110u64 + 110u64 {
+                    let r = blood_animate.base.hash(i.to_f32() * 1.9)
+                    let fast = 0.9 + 0.7 * r
+                    let trip = time * fast + blood_animate.base.hash(i.to_f32() * 5.7) * 9.0
+                    let u = trip - std.f32.floor(trip)
+                    let rx = blood_animate.base.hash(i.to_f32() * 0.77 + std.f32.floor(trip) * 3.7) * 720.0 - 40.0
+                    let fall = u * 1.35 * 400.0
+                    let dx = (rx - x) / 96.0
+                    // Where this drop would strike: the dome if it is under it, else the ground.
+                    let floor_y = if dx.abs() < 1.0 { y - 58.0 * std.f32.sqrt(1.0 - dx * dx) + dx * tilt * 90.0 } else { 384.0 - 14.0 * blood_animate.base.hash(i.to_f32()) }
+                    if fall < floor_y {
+                        blood_animate.base.line(mut c, rx - 2.0, fall - 15.0 - 9.0 * r, rx, fall, 0.8 + 0.7 * r, ui.Color.from_rgb(0x9CC3E6u32, 1.0).with_alpha(0.25 + 0.4 * r))
+                    } else {
+                        let k = (fall - floor_y) / 60.0
+                        if k < 1.0 {
+                            let side: f32 = if dx < 0.0 { -1.0 } else { 1.0 }
+                            let slide = if dx.abs() < 1.0 { side * 16.0 * k } else { 0.0 }
+                            blood_animate.base.disc(mut c, rx + slide - 8.0 * k, floor_y - 14.0 * k * (1.0 - k) * 2.6, 1.3 * (1.0 - k), ui.Color.from_rgb(0xCFE6FAu32, 1.0).with_alpha(0.9 * (1.0 - k)))
+                            blood_animate.base.disc(mut c, rx + slide + 8.0 * k, floor_y - 10.0 * k * (1.0 - k) * 2.6, 1.1 * (1.0 - k), ui.Color.from_rgb(0xCFE6FAu32, 1.0).with_alpha(0.9 * (1.0 - k)))
+                        }
+                    }
+                }
+            }
+        }
+        v.canvas("u", ui.Size { w: 640.0, h: 400.0 }) { mut c, _ =>
+            blood_animate.base.line(mut c, x, y - 60.0, x + tilt * 60.0, y + 74.0, 4.0, ui.Color.from_rgb(0xC9CBD3u32, 1.0))
+            blood_animate.base.ring(mut c, x + tilt * 60.0 - 9.0, y + 74.0, 9.0, 0.25, 0.75, 4.0, ui.Color.from_rgb(0xC9CBD3u32, 1.0))
+            for i in 0u64..48u64 {
+                let a = -1.0 + i.to_f32() / 24.0
+                let b = -1.0 + (i + 1u64).to_f32() / 24.0
+                // Scalloped along the bottom, in eight panels.
+                let ha = std.f32.sqrt(ui.clamp01(1.0 - a * a))
+                let hb = std.f32.sqrt(ui.clamp01(1.0 - b * b))
+                let ca = std.f32.sin((a + 1.0) * blood_animate.base.PI * 2.0).abs() * 9.0
+                let cb = std.f32.sin((b + 1.0) * blood_animate.base.PI * 2.0).abs() * 9.0
+                let shade = if (i / 12u64) % 2u64 == 0u64 { t.accent } else { ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x000000u32, 1.0), 0.22) }
+                blood_animate.base.quad(mut c, blood_animate.base.pt(x + a * 96.0, y - 58.0 * ha + a * tilt * 90.0), blood_animate.base.pt(x + b * 96.0, y - 58.0 * hb + b * tilt * 90.0), blood_animate.base.pt(x + b * 96.0, y - cb + b * tilt * 90.0), blood_animate.base.pt(x + a * 96.0, y - ca + a * tilt * 90.0), shade)
+            }
+            blood_animate.base.disc(mut c, x, y - 60.0, 3.6, ui.Color.from_rgb(0xC9CBD3u32, 1.0))
+        }
+        v.describe_image("Rain breaking on an umbrella")
+    }
+    blood_animate.base.follow(mut v, 640.0, 400.0, point)
+}

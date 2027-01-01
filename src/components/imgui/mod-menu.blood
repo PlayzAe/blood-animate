@@ -1,0 +1,177 @@
+// @title Mod menu
+// @about A full ImGui style menu for your own game. The dummy beside it wears whatever you switch on: skeleton, chams, box, glow. Drag it round.
+// @live
+// @wide
+// @init i=1519
+// @init path=[0.0, 0.55, 0.5, 0.35, 0.7, 0.45, 0.2, 0.6, 0.0, 0.0, 0.0, 0.0]
+// @demo blood_animate.ui.mod_menu(mut v, "c", s.i, s.j, s.path, s.view, t, { i => Msg.Flip { i } }, { i => Msg.Sub { i } }, { path => Msg.Path { path, held: 0u32 } }, { view => Msg.View { view } })
+namespace blood_animate.ui
+
+/// `flags` has a bit for each switch, in the order they appear. `vals` holds the sliders in slots
+/// 1 to 7, where the window was dragged in 8 and 9, and where that drag began in 10 and 11.
+pub fn mod_menu<Msg>(mut v: ui.View<Msg>, id: str, flags: u32, tab: u32, vals: [f32; 12], view: blood_animate.base.View3, t: blood_animate.theme.Tokens, flip: |u32| -> Msg, show: |u32| -> Msg, set: |[f32; 12]| -> Msg, turn: |blood_animate.base.View3| -> Msg) {
+    let tabs = [("eye", "Visuals"), ("user", "Player"), ("globe", "World"), ("settings", "Menu")]
+    // Slot 1 is the hue of the overlay and slot 2 that of the chams; at 0 the overlay wears the accent.
+    let line = if vals[1] < 0.02 { t.accent } else { blood_animate.base.hue(vals[1], 0.9, 0.6) }
+    let skin = if vals[2] < 0.02 { t.accent } else { blood_animate.base.hue(vals[2], 0.9, 0.55) }
+    v.stack(id, ui.Box { w: .Fixed { pt: 740.0 }, h: .Fixed { pt: 460.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.from_rgb(0x0B0C10u32, 1.0)), radius: 22.0 }) }) { mut v =>
+        v.canvas("floor", ui.Size { w: 740.0, h: 460.0 }) { mut c, _ =>
+            for i in 0u64..15u64 { blood_animate.base.line(mut c, 330.0 + i.to_f32() * 44.0 - 60.0, 470.0, 580.0 + (i.to_f32() - 7.0) * 15.0, 330.0, 1.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.07)) }
+            for i in 0u64..7u64 { let y = 330.0 + i.to_f32() * i.to_f32() * 3.4
+            blood_animate.base.line(mut c, 330.0, y, 740.0, y, 1.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.07)) }
+        }
+        v.stack("dummy", ui.Box { w: .Fixed { pt: 740.0 }, h: .Fixed { pt: 460.0 } }) { mut v =>
+            v.canvas("d", ui.Size { w: 740.0, h: 460.0 }) { mut c, _ => debug_dummy(mut c, 580.0, 222.0, blood_animate.base.secs(c.t_ns) * (if has_bit(flags, 8u32) { 0.2 + vals[5] * 2.0 } else { 0.0 }), blood_animate.base.View3 { yaw: view.yaw + (if has_bit(flags, 9u32) { blood_animate.base.secs(c.t_ns) * 0.6 } else { 0.35 }), ..view }, flags, line, skin, vals[3], vals[4]) }
+            blood_animate.base.orbit(mut v, view, turn)
+        }
+        blood_animate.base.place(mut v, "win", 18.0 + vals[8], 24.0 + vals[9]) { mut v =>
+            v.col("w", ui.Box { w: .Fixed { pt: 420.0 }, h: .Fixed { pt: 412.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x101218u32, 1.0).with_alpha(0.97)), border: .Some(ui.Color.from_rgb(0x2A2E3Au32, 1.0)), border_w: 1.0, radius: 10.0, clip_children: true, shadow_blur: 30.0, shadow_dy: 14.0, shadow_alpha: 0.5 }) }) { mut v =>
+                v.row("bar", ui.Box { w: .Fill, h: .Fixed { pt: 36.0 }, align: .Center, justify: .SpaceBetween, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x171A22u32, 1.0)), pad: ui.Insets.xy(13.0, 0.0) }) }) { mut v =>
+                    v.on_drag { ev =>
+                        let next = vals
+                        if ev.kind is .Start { next[10] = vals[8]
+                        next[11] = vals[9] } else if ev.kind is .Move { next[8] = std.f32.clamp(vals[10] + ev.dx, -10.0, 296.0)
+                        next[9] = std.f32.clamp(vals[11] + ev.dy, -18.0, 390.0) } else { return .None }
+                        .Some(set(next))
+                    }
+                    v.describe_label("Drag the window")
+                    v.row("n", ui.Box { w: .Hug, gap: 8.0, align: .Center }) { mut v => blood_animate.base.block(mut v, "d", 8.0, 8.0, t.accent, 2.0)
+                    blood_animate.base.text(mut v, "t", "blood.menu", 13.0, ui.FACE_MONO, ui.Color.from_rgb(0xE9EAF0u32, 1.0)) }
+                    blood_animate.base.text(mut v, "f", "240 fps", 12.0, ui.FACE_MONO, ui.Color.from_rgb(0x7C8296u32, 1.0))
+                }
+                blood_animate.base.block(mut v, "rule", 420.0, 2.0, t.accent, 0.0)
+                v.row("body", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                    v.col("tabs", ui.Box { w: .Fixed { pt: 108.0 }, h: .Fill, gap: 3.0, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x0D0F14u32, 1.0)), pad: ui.Insets.all(7.0) }) }) { mut v =>
+                        for i in 0u64..4u64 {
+                            let (ic, name) = tabs[i]
+                            let here = i.to_u32() == tab
+                            v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 34.0 }, gap: 8.0, align: .Center, style: v.style(ui.Style { bg: .Some(if here { t.accent.with_alpha(0.2) } else { ui.Color.clear() }), hover_bg: .Some(ui.Color.from_rgb(0x1C202Bu32, 1.0)), radius: 5.0, pad: ui.Insets.xy(9.0, 0.0) }) }) { mut v =>
+                                v.on_click(show(i.to_u32()))
+                                v.describe_click_label(name)
+                                blood_animate.base.icon(mut v, "i", ic, 14.0, if here { t.accent } else { ui.Color.from_rgb(0x7C8296u32, 1.0) })
+                                blood_animate.base.text(mut v, "t", name, 12.5, ui.FACE_MEDIUM, if here { ui.Color.from_rgb(0xFFFFFFu32, 1.0) } else { ui.Color.from_rgb(0x9AA0B2u32, 1.0) })
+                            }
+                        }
+                    }
+                    v.col("page", ui.Box { w: .Fill, h: .Fill, gap: 5.0, pad: ui.Insets.xy(14.0, 11.0) }) { mut v =>
+                        // Each tab is a run of switches, then a run of sliders.
+                        let p = (tab % 4u32).to_u64()
+                        let checks = [[("Skeleton", 0u32), ("Chams", 1u32), ("Box", 2u32), ("Corners only", 3u32), ("Glow", 4u32), ("Health bar", 5u32), ("Name tag", 6u32)], [("Joints", 7u32), ("Animate", 8u32), ("Turntable", 9u32), ("Head circle", 10u32), ("", 0u32), ("", 0u32), ("", 0u32)], [("Snap line", 11u32), ("Ground ring", 12u32), ("", 0u32), ("", 0u32), ("", 0u32), ("", 0u32), ("", 0u32)], [("Turntable", 9u32), ("Animate", 8u32), ("", 0u32), ("", 0u32), ("", 0u32), ("", 0u32), ("", 0u32)]]
+                        let bars = [[("Overlay hue", 1u64), ("Chams hue", 2u64), ("Line width", 3u64)], [("Health", 4u64), ("Speed", 5u64), ("Line width", 3u64)], [("Overlay hue", 1u64), ("Line width", 3u64), ("Speed", 5u64)], [("Overlay hue", 1u64), ("Chams hue", 2u64), ("Speed", 5u64)]]
+                        for i in 0u64..7u64 {
+                            let (name, bit) = checks[p][i]
+                            if name != "" {
+                                let is = has_bit(flags, bit)
+                                let k = ui.clamp01(v.spring("k${p}${i}", if is { 1.0 } else { 0.0 }, motion.SWIFT))
+                                v.row("c${p}${i}", ui.Box { w: .Fill, h: .Fixed { pt: 25.0 }, gap: 9.0, align: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(ui.Color.from_rgb(0x1A1D27u32, 1.0)), radius: 4.0, pad: ui.Insets.xy(5.0, 0.0) }) }) { mut v =>
+                                    v.on_click(flip(bit))
+                                    v.describe_click_label(name)
+                                    v.row("b", ui.Box { w: .Fixed { pt: 16.0 }, h: .Fixed { pt: 16.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.mix_srgb(ui.Color.from_rgb(0x232733u32, 1.0), t.accent, k)), radius: 3.0 }) }) { mut v => if k > 0.5 { blood_animate.base.icon(mut v, "i", "check", 12.0, t.accent_ink) } }
+                                    blood_animate.base.text(mut v, "t", name, 13.0, ui.FACE_MONO, ui.Color.mix_srgb(ui.Color.from_rgb(0x9AA0B2u32, 1.0), ui.Color.from_rgb(0xF0F1F5u32, 1.0), k))
+                                }
+                            }
+                        }
+                        v.spacer("gap", .Fixed { pt: 1.0 }, .Fixed { pt: 4.0 })
+                        for i in 0u64..3u64 {
+                            let (name, slot) = bars[p][i]
+                            let x = vals[slot]
+                            v.stack("s${p}${i}", ui.Box { w: .Fixed { pt: 282.0 }, h: .Fixed { pt: 25.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x1C202Bu32, 1.0)), radius: 4.0, clip_children: true }) }) { mut v =>
+                                v.on_drag { ev =>
+                                if ev.kind is .Cancel || ev.rect.w < 20.0 { return .None }
+                                let next = vals
+                                next[slot] = ui.clamp01((ev.x - ev.rect.x) / ev.rect.w)
+                                .Some(set(next))
+                                }
+                                v.describe_label(name)
+                                if slot < 3u64 { v.canvas("h", ui.Size { w: 282.0, h: 25.0 }) { mut c, _ => for q in 0u64..47u64 { blood_animate.base.rect(mut c, q.to_f32() * 6.0, 21.0, 6.2, 4.0, if q == 0u64 { t.accent } else { blood_animate.base.hue(q.to_f32() / 47.0, 0.9, 0.55) }, blood_animate.base.hue(q.to_f32() / 47.0, 0.9, 0.55)) } } } else { blood_animate.base.block(mut v, "f", 282.0 * x, 25.0, t.accent.with_alpha(0.55), 0.0) }
+                                blood_animate.base.place(mut v, "g", 276.0 * x, 0.0) { mut v => blood_animate.base.block(mut v, "g", 6.0, 25.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0), 2.0) }
+                                v.row("l", ui.Box { w: .Fixed { pt: 282.0 }, h: .Fixed { pt: 25.0 }, align: .Center, justify: .SpaceBetween, pad: ui.Insets.xy(12.0, 0.0) }) { mut v => blood_animate.base.text(mut v, "n", name, 12.5, ui.FACE_MONO, ui.Color.from_rgb(0xF0F1F5u32, 1.0))
+                                blood_animate.base.text(mut v, "v", "${(x * 100.0 + 0.5).to_u64()}", 12.5, ui.FACE_MONO, ui.Color.from_rgb(0xF0F1F5u32, 1.0)) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A walking test dummy with the overlays a debug menu draws. Bits of `flags`: 0 skeleton, 1 chams,
+/// 2 box, 3 corners, 4 glow, 5 health, 6 name, 7 joints, 10 head circle, 11 snap line, 12 ground ring.
+pub fn debug_dummy(mut c: ui.canvas.Ctx, x: f32, y: f32, time: f32, view: blood_animate.base.View3, flags: u32, line: ui.Color, skin: ui.Color, width: f32, health: f32) {
+    let walk = std.f32.sin(time * 4.0)
+    let lift = std.f32.cos(time * 4.0)
+    let bob = (time * 8.0)
+    let up = std.f32.sin(bob) * 2.0
+    // Joints, feet at 130 and head at -118, with +z coming toward you.
+    let j = [blood_animate.base.p3(0.0, -112.0 + up, 4.0), blood_animate.base.p3(0.0, -84.0 + up, 0.0), blood_animate.base.p3(0.0, -46.0 + up, 2.0), blood_animate.base.p3(0.0, -4.0 + up, 0.0), blood_animate.base.p3(-27.0, -78.0 + up, 0.0), blood_animate.base.p3(-36.0, -38.0 + up, 0.0 - walk * 15.0), blood_animate.base.p3(-33.0, 0.0 + up, 12.0 - walk * 28.0), blood_animate.base.p3(27.0, -78.0 + up, 0.0), blood_animate.base.p3(36.0, -38.0 + up, walk * 15.0), blood_animate.base.p3(33.0, 0.0 + up, 12.0 + walk * 28.0), blood_animate.base.p3(-13.0, 0.0 + up, 0.0), blood_animate.base.p3(-15.0, 62.0 - ui.nonneg_f32(lift) * 7.0, 8.0 + walk * 20.0), blood_animate.base.p3(-16.0, 124.0 - ui.nonneg_f32(lift) * 18.0, walk * 36.0 - 6.0), blood_animate.base.p3(13.0, 0.0 + up, 0.0), blood_animate.base.p3(15.0, 62.0 - ui.nonneg_f32(0.0 - lift) * 7.0, 8.0 - walk * 20.0), blood_animate.base.p3(16.0, 124.0 - ui.nonneg_f32(0.0 - lift) * 18.0, 0.0 - walk * 36.0 - 6.0)]
+    let bones: [(u64, u64, f32); 15] = [(1u64, 2u64, 19.0), (2u64, 3u64, 16.0), (1u64, 4u64, 11.0), (4u64, 5u64, 9.0), (5u64, 6u64, 7.0), (1u64, 7u64, 11.0), (7u64, 8u64, 9.0), (8u64, 9u64, 7.0), (3u64, 10u64, 12.0), (10u64, 11u64, 12.0), (11u64, 12u64, 9.0), (3u64, 13u64, 12.0), (13u64, 14u64, 12.0), (14u64, 15u64, 9.0), (0u64, 1u64, 8.0)]
+    let q: [ui.canvas.Pt; 16] = [blood_animate.base.pt(0.0, 0.0); 16]
+    let deep: [f32; 16] = [0.0; 16]
+    let l: f32 = 9999.0
+    let r: f32 = -9999.0
+    let top: f32 = 9999.0
+    let low: f32 = -9999.0
+    for i in 0u64..16u64 {
+        let w = j[i].turn(view.yaw, view.pitch * 0.6).grow(view.zoom)
+        let f = w.flat(900.0)
+        q[i] = blood_animate.base.pt(x + w.x * 700.0 / (700.0 - w.z), y + w.y * 700.0 / (700.0 - w.z))
+        deep[i] = w.z
+        l = std.num.min<f32>(l, q[i].x)
+        r = std.num.max<f32>(r, q[i].x)
+        top = std.num.min<f32>(top, q[i].y)
+        low = std.num.max<f32>(low, q[i].y)
+    }
+    let s = view.zoom
+    l -= 15.0 * s
+    r += 15.0 * s
+    top -= 24.0 * s
+    low += 14.0 * s
+    let pen_w = 1.0 + width * 3.0
+    if has_bit(flags, 12u32) { for i in 0u64..40u64 { let a = i.to_f32() / 40.0 * blood_animate.base.TAU
+    let b = (i + 1u64).to_f32() / 40.0 * blood_animate.base.TAU
+    blood_animate.base.line(mut c, x + std.f32.cos(a) * 58.0 * s, low + std.f32.sin(a) * 15.0, x + std.f32.cos(b) * 58.0 * s, low + std.f32.sin(b) * 15.0, pen_w, line) } }
+    if has_bit(flags, 11u32) { blood_animate.base.line(mut c, x, 458.0, x, low, pen_w, line.with_alpha(0.8)) }
+    // Three passes over the same capsules: a halo, the body, then light from the upper left.
+    for pass in 0u64..3u64 {
+        if pass == 0u64 && !has_bit(flags, 4u32) { continue }
+        for half in 0u64..2u64 {
+            for b in 0u64..15u64 {
+                let (m, n, w) = bones[b]
+                let near = deep[m] + deep[n] > 0.0
+                if near != (half == 1u64) && pass != 0u64 { continue }
+                let lit = ui.clamp01(0.5 + (deep[m] + deep[n]) * 0.006)
+                let body = if has_bit(flags, 1u32) { ui.Color.mix_srgb(ui.Color.mix_srgb(skin, ui.Color.from_rgb(0x000000u32, 1.0), 0.45), skin, lit) } else { ui.Color.mix_srgb(ui.Color.from_rgb(0x2B2F3Bu32, 1.0), ui.Color.from_rgb(0x6B7285u32, 1.0), lit) }
+                if pass == 0u64 { for g in 0u64..3u64 { blood_animate.base.line(mut c, q[m].x, q[m].y, q[n].x, q[n].y, (w * 2.0 + 8.0 + g.to_f32() * 9.0) * s, line.with_alpha(0.035)) } }
+                if pass == 1u64 { blood_animate.base.line(mut c, q[m].x, q[m].y, q[n].x, q[n].y, w * 2.0 * s, body) }
+                if pass == 2u64 { blood_animate.base.line(mut c, q[m].x - w * 0.35 * s, q[m].y - 1.5 * s, q[n].x - w * 0.35 * s, q[n].y - 1.5 * s, w * 0.75 * s, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(if has_bit(flags, 1u32) { 0.2 } else { 0.08 })) }
+            }
+        }
+        if pass == 1u64 { blood_animate.base.disc(mut c, q[0].x, q[0].y, 17.5 * s, if has_bit(flags, 1u32) { skin } else { ui.Color.from_rgb(0x6B7285u32, 1.0) }) }
+        if pass == 2u64 { blood_animate.base.disc(mut c, q[0].x - 5.0 * s, q[0].y - 5.0 * s, 8.0 * s, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.2)) }
+    }
+    if has_bit(flags, 0u32) { for b in 0u64..15u64 { let (m, n, _) = bones[b]
+    blood_animate.base.line(mut c, q[m].x, q[m].y, q[n].x, q[n].y, pen_w, if has_bit(flags, 1u32) { ui.Color.from_rgb(0xFFFFFFu32, 1.0) } else { line }) } }
+    if has_bit(flags, 7u32) || has_bit(flags, 0u32) && has_bit(flags, 1u32) { for i in 0u64..16u64 { blood_animate.base.disc(mut c, q[i].x, q[i].y, pen_w + 1.2, ui.Color.from_rgb(0xFFFFFFu32, 1.0)) } }
+    if has_bit(flags, 10u32) { blood_animate.base.ring(mut c, q[0].x, q[0].y, 22.0 * s, 0.0, 1.0, pen_w, line) }
+    if has_bit(flags, 2u32) {
+        let e = if has_bit(flags, 3u32) { 0.26 } else { 0.5 }
+        for ghost in 0u64..2u64 {
+            let w = if ghost == 0u64 { pen_w + 2.4 } else { pen_w }
+            let ink = if ghost == 0u64 { ui.Color.from_rgb(0x000000u32, 1.0).with_alpha(0.7) } else { line }
+            for k in 0u64..4u64 {
+                let cx = if k % 2u64 == 0u64 { l } else { r }
+                let cy = if k < 2u64 { top } else { low }
+                blood_animate.base.line(mut c, cx, cy, blood_animate.base.lerp(cx, l + r - cx, e), cy, w, ink)
+                blood_animate.base.line(mut c, cx, cy, cx, blood_animate.base.lerp(cy, top + low - cy, e), w, ink)
+            }
+        }
+    }
+    if has_bit(flags, 5u32) { blood_animate.base.line(mut c, l - 9.0, top, l - 9.0, low, 5.0, ui.Color.from_rgb(0x000000u32, 1.0).with_alpha(0.7))
+    blood_animate.base.line(mut c, l - 9.0, blood_animate.base.lerp(low, top, health), l - 9.0, low, 3.0, blood_animate.base.hue(health * 0.34, 0.9, 0.5)) }
+    if has_bit(flags, 6u32) { blood_animate.base.engrave(mut c, "DUMMY 1", blood_animate.base.Plane { flat: true }, (l + r) * 0.5 - 27.0, top - 17.0, 8.0, blood_animate.base.pen(1.5, ui.Color.from_rgb(0xFFFFFFu32, 1.0))) }
+}
+
+priv fn has_bit(flags: u32, b: u32) -> bool {
+    flags & (1u32 << b) != 0u32
+}

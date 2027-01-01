@@ -1,0 +1,57 @@
+// @title Plan slider
+// @about Drag to your team size. The price rolls, the right plan steps forward and you see the saving.
+// @init x=0.3
+// @wide
+// @demo blood_animate.ui.plan_slider(mut v, "c", s.x, s.on, t, { x => Msg.Slide { x } }, .Toggle)
+namespace blood_animate.ui
+
+pub fn plan_slider<Msg>(mut v: ui.View<Msg>, id: str, x: f32, yearly: bool, t: blood_animate.theme.Tokens, size: |f32| -> Msg, move bill: Msg) {
+    let seats = 1.0 + std.f32.floor(x * x * 199.0)
+    let plan = if seats < 6.0 { 0u64 } else if seats < 51.0 { 1u64 } else { 2u64 }
+    let each_seat: f32 = [0.0f32, 9.0, 7.0][plan]
+    let yr = v.spring("${id}.y", if yearly { 1.0 } else { 0.0 }, motion.REFLOW)
+    let cost = v.spring("${id}.c", seats * each_seat * (if yearly { 0.8 } else { 1.0 }), motion.MORPH)
+    let knob = v.spring("${id}.k", x, motion.SWIFT)
+    v.col(id, ui.Box { w: .Fixed { pt: 620.0 }, gap: 22.0, style: v.style(blood_animate.base.card(t, 28.0, 26.0)) }) { mut v =>
+        v.row("top", ui.Box { w: .Fill, h: .Fixed { pt: 64.0 }, align: .Center, justify: .SpaceBetween }) { mut v =>
+            v.col("p", ui.Box { w: .Hug, gap: 2.0 }) { mut v =>
+                blood_animate.base.text(mut v, "c", if plan == 0u64 { "Free" } else { "${"$"}${(ui.nonneg_f32(cost) + 0.5).to_u64()}" }, 44.0, ui.FACE_BOLD, t.paper)
+                blood_animate.base.text(mut v, "s", "${seats.to_u64()} ${if seats < 2.0 { "person" } else { "people" }}, per month", 14.5, ui.FACE_REGULAR, t.paper_2)
+            }
+            v.row("bill", ui.Box { w: .Hug, h: .Fixed { pt: 42.0 }, gap: 11.0, align: .Center }) { mut v =>
+                v.on_click(move bill)
+                v.describe_click_label("Pay yearly")
+                blood_animate.base.text(mut v, "t", "Pay yearly, 20% off", 14.5, ui.FACE_MEDIUM, ui.Color.mix_srgb(t.paper_2, t.paper, yr))
+                v.canvas("sw", ui.Size { w: 46.0, h: 28.0 }) { mut c, _ => blood_animate.base.line(mut c, 14.0, 14.0, 32.0, 14.0, 28.0, ui.Color.mix_srgb(t.ink_3, t.accent, ui.clamp01(yr)))
+                blood_animate.base.disc(mut c, 14.0 + 18.0 * yr, 14.0, 10.5, ui.Color.from_rgb(0xFFFFFFu32, 1.0)) }
+            }
+        }
+        v.stack("s", ui.Box { w: .Fixed { pt: 568.0 }, h: .Fixed { pt: 44.0 } }) { mut v =>
+            blood_animate.base.slide(mut v, 16.0, size)
+            v.describe_label("Team size")
+            v.canvas("c", ui.Size { w: 568.0, h: 44.0 }) { mut c, _ =>
+                // One tick for each step, taller near the thumb.
+                for i in 0u64..72u64 {
+                    let q = i.to_f32() / 71.0
+                    let near = std.f32.exp(0.0 - std.f32.pow((q - knob) * 13.0, 2.0))
+                    let h = 7.0 + 13.0 * near
+                    blood_animate.base.line(mut c, 16.0 + q * 536.0, 22.0 - h, 16.0 + q * 536.0, 22.0 + h, 3.0, if q <= knob { ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0xFFFFFFu32, 1.0), near * 0.35) } else { ui.Color.mix_srgb(t.ink_3, t.paper_3, near) })
+                }
+                blood_animate.base.line(mut c, 16.0 + knob * 536.0, 3.0, 16.0 + knob * 536.0, 41.0, 6.0, t.paper)
+            }
+        }
+        v.row("plans", ui.Box { w: .Fill, h: .Fixed { pt: 116.0 }, gap: 12.0, align: .End }) { mut v =>
+            for i in 0u64..3u64 {
+                let k = v.spring("p${i}", if i == plan { 1.0 } else { 0.0 }, motion.REFLOW)
+                v.col_ix(i, ui.Box { w: .Fixed { pt: 181.3 }, h: .Fixed { pt: 88.0 + 28.0 * k }, gap: 5.0, style: v.style(ui.Style { border: .Some(ui.Color.mix_srgb(t.line_2, t.accent, ui.clamp01(k))), border_w: 1.5, pad: ui.Insets.xy(16.0, 14.0), clip_children: true, ..blood_animate.base.fill(ui.Color.mix_srgb(t.ink_2, t.accent, 0.13 * ui.clamp01(k)), 18.0) }) }) { mut v =>
+                    v.on_click(size([0.1f32, 0.35, 0.8][i]))
+                    v.describe_click_label(["Solo", "Team", "Company"][i])
+                    blood_animate.base.text(mut v, "n", ["Solo", "Team", "Company"][i], 17.0, ui.FACE_SEMIBOLD, t.paper)
+                    blood_animate.base.text(mut v, "w", ["Up to 5 people", "6 to 50 people", "51 people and up"][i], 13.5, ui.FACE_REGULAR, t.paper_2)
+                    if k > 0.4 { v.row("r", ui.Box { w: .Hug, gap: 6.0, align: .Center, style: v.style(ui.Style { opacity: ui.clamp01(k * 2.0 - 1.0) }) }) { mut v => blood_animate.base.icon(mut v, "i", "check", 14.0, t.accent)
+                    blood_animate.base.text(mut v, "t", "Fits you", 13.5, ui.FACE_SEMIBOLD, t.accent) } }
+                }
+            }
+        }
+    }
+}

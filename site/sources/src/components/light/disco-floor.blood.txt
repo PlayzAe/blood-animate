@@ -1,0 +1,50 @@
+// @title Disco floor
+// @about Light-up tiles in perspective. They remember where the pointer walked.
+// @live
+// @wide
+// @demo blood_animate.ui.disco_floor(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn disco_floor<Msg>(mut v: ui.View<Msg>, id: str, px: f32, py: f32, t: blood_animate.theme.Tokens, point: |f32, f32| -> Msg) {
+    let warm: [f32; 60] = [0.0; 60]
+    for i in 0u64..60u64 {
+        let row = (i / 10u64).to_f32()
+        let y0 = 110.0 + 250.0 * std.f32.pow(row / 6.0, 1.45)
+        let y1 = 110.0 + 250.0 * std.f32.pow((row + 1.0) / 6.0, 1.45)
+        let y = py * 380.0
+        let half = 210.0 + (y - 110.0) * 0.62
+        let col = std.f32.floor((px * 640.0 - 320.0 + half) / (half * 0.2))
+        let on = y >= y0 && y < y1 && col == (i % 10u64).to_f32() && !(px == 0.5 && py == 0.5)
+        warm[i] = v.spring("${id}.${i}", if on { 1.0 } else { 0.0 }, motion.Token { enter: motion.Spring { duration: 0.1, bounce: 0.0 }, exit: motion.Spring { duration: 2.4, bounce: 0.0 } })
+    }
+    v.stack(id, ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 380.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.from_rgb(0x08070Cu32, 1.0)), radius: 28.0 }) }) { mut v =>
+        v.canvas("tiles", ui.Size { w: 640.0, h: 380.0 }) { mut c, _ =>
+            let time = blood_animate.base.secs(c.t_ns)
+            let beat = std.f32.pow(1.0 - blood_animate.base.phase(c.t_ns, 0.52), 2.0)
+            for i in 0u64..60u64 {
+                let row = (i / 10u64).to_f32()
+                let col = (i % 10u64).to_f32()
+                let y0 = 111.0 + 250.0 * std.f32.pow(row / 6.0, 1.45)
+                let y1 = 108.0 + 250.0 * std.f32.pow((row + 1.0) / 6.0, 1.45)
+                let h0 = 210.0 + (y0 - 110.0) * 0.62
+                let h1 = 210.0 + (y1 - 110.0) * 0.62
+                let step = std.f32.floor(time / 0.52)
+                let own = blood_animate.base.hash(col * 3.1 + row * 7.7 + step)
+                let glow = ui.clamp01(warm[i] + (if own > 0.62 { 0.2 + 0.4 * beat } else { 0.05 }))
+                let ink = blood_animate.base.hue(col * 0.07 + row * 0.11 + step * 0.05, 0.85, 0.5)
+                blood_animate.base.quad(mut c, blood_animate.base.pt(320.0 - h0 + col * h0 * 0.2 + 2.0, y0), blood_animate.base.pt(320.0 - h0 + (col + 1.0) * h0 * 0.2 - 2.0, y0), blood_animate.base.pt(320.0 - h1 + (col + 1.0) * h1 * 0.2 - 2.0, y1), blood_animate.base.pt(320.0 - h1 + col * h1 * 0.2 + 2.0, y1), ui.Color.mix_srgb(ui.Color.from_rgb(0x14121Cu32, 1.0), ui.Color.mix_srgb(ink, ui.Color.from_rgb(0xFFFFFFu32, 1.0), warm[i] * 0.55), glow))
+            }
+        }
+        v.canvas("glow", ui.Size { w: 640.0, h: 380.0 }) { mut c, _ =>
+            for i in 0u64..60u64 {
+                if warm[i] > 0.03 {
+                    let y = 110.0 + 250.0 * std.f32.pow(((i / 10u64).to_f32() + 0.5) / 6.0, 1.45)
+                    let h = 210.0 + (y - 110.0) * 0.62
+                    for g in 0u64..4u64 { blood_animate.base.disc(mut c, 320.0 - h + ((i % 10u64).to_f32() + 0.5) * h * 0.2, y, 22.0 + g.to_f32() * 14.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.05 * warm[i])) }
+                }
+            }
+        }
+        v.describe_image("A disco floor of lit tiles")
+    }
+    blood_animate.base.follow(mut v, 640.0, 380.0, point)
+}

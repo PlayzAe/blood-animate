@@ -1,0 +1,57 @@
+// @title Combobox
+// @about Type to narrow the list. Matches light up inside each row and the list closes round what is left.
+// @init open=true
+// @wide
+// @demo blood_animate.ui.combobox(mut v, "c", ["Amsterdam", "Accra", "Berlin", "Cape Town", "Helsinki", "Kyoto", "Lagos", "Lisbon", "Melbourne", "Oslo", "Reykjavik", "Seoul"], s.text, s.open, t, { move text => Msg.Type { text } }, .Open, .Close)
+namespace blood_animate.ui
+
+pub fn combobox<Msg>(mut v: ui.View<Msg>, id: str, options: [str], value: str, open: bool, t: blood_animate.theme.Tokens, edit: |move str| -> Msg, move show: Msg, move hide: Msg) {
+    let want = value.lower()
+    let picked = false
+    for o in options { if o == value { picked = true } }
+    let n = 0u64
+    for o in options { if picked || o.lower().contains(want) { n += 1u64 } }
+    let rows = if n > 5u64 { 5u64 } else { n }
+    let k = ui.clamp01(v.spring("${id}.k", if open { 1.0 } else { 0.0 }, motion.REFLOW))
+    let tall = v.spring("${id}.h", if n == 0u64 { 52.0 } else { rows.to_f32() * 44.0 + 12.0 }, motion.REFLOW)
+    v.col(id, ui.Box { w: .Fixed { pt: 340.0 }, h: .Fixed { pt: 320.0 }, gap: 8.0 }) { mut v =>
+        v.row("f", ui.Box { w: .Fill, h: .Fixed { pt: 54.0 }, gap: 10.0, align: .Center, style: v.style(ui.Style { border: .Some(ui.Color.mix_srgb(t.line_2, t.accent, k)), border_w: 1.5, pad: ui.Insets { left: 16.0, top: 0.0, right: 7.0, bottom: 0.0 }, ..blood_animate.base.fill(t.ink_1, 17.0) }) }) { mut v =>
+            blood_animate.base.icon(mut v, "i", "pin", 18.0, if picked { t.accent } else { t.paper_3 })
+            v.field("v", "Choose a city", value, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 44.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), color: .Some(t.paper), font: ui.Font.sized(16.0, ui.FACE_REGULAR) }) }, edit)
+            v.row("x", ui.Box { w: .Fixed { pt: 40.0 }, h: .Fixed { pt: 40.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(t.ink_3), radius: 12.0 }) }) { mut v =>
+                v.on_click(if !value.is_empty() && open { edit("") } else if open { move hide } else { move show })
+                v.describe_click_label(if open { "Close the list" } else { "Open the list" })
+                blood_animate.base.icon(mut v, "i", if !value.is_empty() && open { "x" } else if open { "chevron-up" } else { "chevron-down" }, 17.0, t.paper_2)
+            }
+        }
+        if k > 0.02 {
+            v.col("list", ui.Box { w: .Fill, h: .Fixed { pt: tall * k }, style: v.style(ui.Style { opacity: k, clip_children: true, pad: ui.Insets.all(6.0), ..blood_animate.base.card(t, 18.0, 0.0) }) }) { mut v =>
+                if n == 0u64 { v.row("none", ui.Box { w: .Fill, h: .Fixed { pt: 40.0 }, align: .Center, justify: .Center }) { mut v => blood_animate.base.text(mut v, "t", "No city like that", 15.0, ui.FACE_REGULAR, t.paper_3) } }
+                let shown = 0u64
+                for o in options {
+                    let low = o.lower()
+                    if shown < 5u64 && (picked || low.contains(want)) {
+                        shown += 1u64
+                        let on = o == value
+                        v.row(o, ui.Box { w: .Fill, h: .Fixed { pt: 44.0 }, align: .Center, justify: .SpaceBetween, style: v.style(ui.Style { bg: .Some(if on { t.accent.with_alpha(0.16) } else { ui.Color.clear() }), hover_bg: .Some(t.ink_3), radius: 12.0, pad: ui.Insets.xy(12.0, 0.0) }) }) { mut v =>
+                            v.on_click(edit(o.clone()))
+                            v.describe_click_label(o)
+                            v.row("t", ui.Box { w: .Hug }) { mut v =>
+                                // The part that matched, picked out in the accent.
+                                let at = low.len()
+                                if !picked && !want.is_empty() { let q = 0u64
+                                while q + want.len() <= low.len() { if low[q..q + want.len()] == want && at == low.len() { at = q }
+                                q += 1u64 } }
+                                let to = if at < low.len() { at + want.len() } else { at }
+                                if at > 0u64 { blood_animate.base.text(mut v, "a", o[0u64..at].clone(), 15.5, ui.FACE_MEDIUM, t.paper) }
+                                if to > at { blood_animate.base.text(mut v, "b", o[at..to].clone(), 15.5, ui.FACE_BOLD, t.accent) }
+                                if to < low.len() { blood_animate.base.text(mut v, "c", o[to..low.len()].clone(), 15.5, ui.FACE_MEDIUM, t.paper) }
+                            }
+                            if on { blood_animate.base.icon(mut v, "i", "check", 16.0, t.accent) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

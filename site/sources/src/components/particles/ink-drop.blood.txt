@@ -1,0 +1,63 @@
+// @title Ink in water
+// @about Press to let a drop of ink fall and curl through the water.
+// @live
+// @wide
+// @demo blood_animate.ui.ink_drop(mut v, "c", s.path, s.held, t) { path, held => Msg.Path { path, held } }
+namespace blood_animate.ui
+
+/// `drops` holds four drops as x, y and the second each fell. `next` is the slot the next press takes.
+pub fn ink_drop<Msg>(mut v: ui.View<Msg>, id: str, drops: [f32; 12], next: u32, t: blood_animate.theme.Tokens, fall: |[f32; 12], u32| -> Msg) {
+    let time = blood_animate.base.secs(v.now_ns)
+    v.stack(id, ui.Box { w: .Fixed { pt: 520.0 }, h: .Fixed { pt: 420.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.from_rgb(0xEEF1F2u32, 1.0)), radius: 28.0 }) }) { mut v =>
+        for b in 0u64..5u64 {
+            let own = b == 4u64
+            let round = std.f32.floor(time / 7.0)
+            let x = if own { 160.0 + 200.0 * blood_animate.base.hash(round * 1.9) } else { drops[b * 3u64] }
+            let y = if own { 60.0 } else { drops[b * 3u64 + 1u64] }
+            let age = if own { time - round * 7.0 } else { time - drops[b * 3u64 + 2u64] }
+            let live = age > 0.0 && age < 7.0 && (own || drops[b * 3u64 + 2u64] > 0.0)
+            for part in 0u64..2u64 {
+                v.canvas("d${b}.${part}", ui.Size { w: 520.0, h: 420.0 }) { mut c, _ =>
+                    if live {
+                        let ink = [t.accent, ui.Color.from_rgb(0x1B2A6Bu32, 1.0), ui.Color.from_rgb(0x0E7C6Bu32, 1.0), ui.Color.from_rgb(0x7A2A8Cu32, 1.0), ui.Color.from_rgb(0x14151Au32, 1.0)][b]
+                        let grow = 1.0 - std.f32.exp(0.0 - age * 0.8)
+                        let fade = ui.clamp01((7.0 - age) / 3.0) * ui.clamp01(age * 5.0)
+                        // Each thread of ink is a curl that rolls up behind the falling head, thick at first and then thin.
+                        for j in 0u64..8u64 {
+                            let n = (j + part * 8u64).to_f32()
+                            let r = blood_animate.base.hash(n * 2.3 + b.to_f32())
+                            let side: f32 = if j % 2u64 == 0u64 { -1.0 } else { 1.0 }
+                            let wide = (8.0 + 62.0 * grow) * (0.35 + 0.65 * r)
+                            let was = blood_animate.base.pt(0.0, 0.0)
+                            for i in 0u64..30u64 {
+                                let u = i.to_f32() / 29.0
+                                let turn = u * u * (1.5 + 4.6 * grow) + std.f32.sin(age * 0.5 + n) * 0.3
+                                let curl = wide * (1.0 - 0.6 * u)
+                                let now = blood_animate.base.pt(x + side * (std.f32.sin(turn) * curl + u * 14.0 * grow) + std.f32.sin(age * 0.6 + u * 4.0 + n) * 9.0 * grow, y + 200.0 * grow * (1.0 - 0.62 * u) * (0.72 + 0.28 * r) + (1.0 - std.f32.cos(turn)) * curl * 0.5 + age * 7.0)
+                                if i > 0u64 {
+                                    blood_animate.base.line(mut c, was.x, was.y, now.x, now.y, 5.0 + 20.0 * grow * std.f32.sin(u * blood_animate.base.PI), ink.with_alpha((0.1 - 0.07 * grow) * fade))
+                                    if i % 2u64 == 0u64 { blood_animate.base.line(mut c, was.x, was.y, now.x, now.y, 1.6 + 3.5 * (1.0 - u), ink.with_alpha((0.6 - 0.38 * grow) * fade * (1.0 - 0.6 * u))) }
+                                }
+                                was = now
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        v.on_input(|move ev: ui.InputEvent| -> ui.Reply<Msg> {
+            match ev.kind {
+                .Down { .. } => {
+                    let all = drops
+                    let i = (next % 4u32).to_u64() * 3u64
+                    all[i] = ev.x
+                    all[i + 1u64] = ev.y
+                    all[i + 2u64] = time
+                    .Send(fall(all, (next + 1u32) % 4u32))
+                }
+                _ => .Pass
+            }
+        })
+        v.describe_image("Ink curling through water. Press to add a drop.")
+    }
+}

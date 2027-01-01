@@ -1,0 +1,42 @@
+// @title Laser harp
+// @about Eight strings of light. Break one with the pointer and it rings.
+// @live
+// @wide
+// @demo blood_animate.ui.laser_harp(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn laser_harp<Msg>(mut v: ui.View<Msg>, id: str, px: f32, py: f32, t: blood_animate.theme.Tokens, point: |f32, f32| -> Msg) {
+    let ring: [f32; 8] = [0.0; 8]
+    let hand = 60.0 + px * 520.0
+    for i in 0u64..8u64 {
+        let at = 95.0 + i.to_f32() * 64.3
+        let cut = (px * 640.0 - at).abs() < 20.0 && py > 0.08 && !(px == 0.5 && py == 0.5)
+        ring[i] = v.spring("${id}.${i}", if cut { 1.0 } else { 0.0 }, motion.Token { enter: motion.Spring { duration: 0.08, bounce: 0.0 }, exit: motion.Spring { duration: 1.6, bounce: 0.0 } })
+    }
+    v.stack(id, ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 380.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.from_rgb(0x060509u32, 1.0)), radius: 28.0 }) }) { mut v =>
+        for i in 0u64..8u64 {
+            v.canvas("s${i}", ui.Size { w: 640.0, h: 380.0 }) { mut c, _ =>
+                let time = blood_animate.base.secs(c.t_ns)
+                let x = 95.0 + i.to_f32() * 64.3
+                let ink = blood_animate.base.hue(i.to_f32() / 8.0 * 0.86 + 0.97, 0.9, 0.58)
+                let k = ring[i]
+                let cut = (px * 640.0 - x).abs() < 20.0 && py > 0.08 && !(px == 0.5 && py == 0.5)
+                let top = if cut { py * 380.0 } else { 0.0 }
+                for g in 0u64..5u64 { blood_animate.base.line(mut c, x, 346.0, x, top, 3.0 + g.to_f32() * (4.0 + 5.0 * k), ink.with_alpha(0.05 + 0.05 * k)) }
+                let was = blood_animate.base.pt(x, 346.0)
+                for j in 0u64..44u64 {
+                    let y = 346.0 - (346.0 - top) * (j + 1u64).to_f32() / 44.0
+                    let now = blood_animate.base.pt(x + std.f32.sin(j.to_f32() * 0.42 + time * 42.0) * std.f32.sin((j + 1u64).to_f32() / 44.0 * blood_animate.base.PI) * 9.0 * k, y)
+                    blood_animate.base.line(mut c, was.x, was.y, now.x, now.y, 1.8 + k, ui.Color.mix_srgb(ink, ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0.35 + 0.5 * k))
+                    was = now
+                }
+                if cut { for g in 0u64..8u64 { blood_animate.base.disc(mut c, x, top, 3.0 + g.to_f32() * 4.0, ui.Color.mix_srgb(ink, ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0.5).with_alpha(0.16)) } }
+                blood_animate.base.disc(mut c, x, 352.0, 9.0 + 3.0 * k, ui.Color.from_rgb(0x1E1C26u32, 1.0))
+                blood_animate.base.disc(mut c, x, 351.0, 4.0, ui.Color.mix_srgb(ink, ui.Color.from_rgb(0xFFFFFFu32, 1.0), k))
+            }
+        }
+        v.canvas("base", ui.Size { w: 640.0, h: 380.0 }) { mut c, _ => blood_animate.base.line(mut c, 60.0, 366.0, 580.0, 366.0, 12.0, ui.Color.from_rgb(0x17151Eu32, 1.0)) }
+        v.describe_image("A harp with strings of laser light")
+    }
+    blood_animate.base.follow(mut v, 640.0, 380.0, point)
+}

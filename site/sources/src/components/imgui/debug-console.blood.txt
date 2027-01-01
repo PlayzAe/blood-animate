@@ -1,0 +1,59 @@
+// @title Debug console
+// @about A log you can filter by level, with a command line under it. Try help, spawn or clear.
+// @wide
+// @init list=["info: world loaded in 412 ms", "warn: texture lamp_02 has no mips", "info: 3 players joined", "fail: sound device went away", "info: sound device came back"]
+// @demo blood_animate.ui.debug_console(mut v, "c", s.list, s.text, s.i, t, { move text => Msg.Type { text } }, { move text => Msg.Add { text } }, { i => Msg.Pick { i } }, { i => Msg.Drop { i } })
+namespace blood_animate.ui
+
+/// Lines look like `level: words`. `level` 0 shows all, then info, warn and fail.
+pub fn debug_console<Msg>(mut v: ui.View<Msg>, id: str, lines: [str], typed: str, level: u32, t: blood_animate.theme.Tokens, edit: |move str| -> Msg, run: |move str| -> Msg, pick: |u32| -> Msg, drop: |u32| -> Msg) {
+    let names = ["all", "info", "warn", "fail"]
+    let inks = [ui.Color.from_rgb(0xFFFFFFu32, 1.0), ui.Color.from_rgb(0x7FB2FFu32, 1.0), ui.Color.from_rgb(0xF2C14Bu32, 1.0), ui.Color.from_rgb(0xFF5D5Du32, 1.0)]
+    let want = names[(level % 4u32).to_u64()]
+    v.col(id, ui.Box { w: .Fixed { pt: 600.0 }, h: .Fixed { pt: 350.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x0D0E11u32, 1.0)), border: .Some(ui.Color.from_rgb(0x2A2C33u32, 1.0)), border_w: 1.0, radius: 8.0, clip_children: true }) }) { mut v =>
+        v.row("bar", ui.Box { w: .Fill, h: .Fixed { pt: 38.0 }, gap: 5.0, align: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x16181Du32, 1.0)), pad: ui.Insets.xy(8.0, 0.0) }) }) { mut v =>
+            for i in 0u64..4u64 {
+                let n = 0u64
+                for l in lines { if i == 0u64 || l.starts_with(names[i]) { n += 1u64 } }
+                let on = level == i.to_u32()
+                v.row_ix(i, ui.Box { w: .Hug, h: .Fixed { pt: 26.0 }, align: .Center, style: v.style(ui.Style { bg: .Some(if on { inks[i].with_alpha(0.2) } else { ui.Color.clear() }), hover_bg: .Some(ui.Color.from_rgb(0x262932u32, 1.0)), radius: 4.0, pad: ui.Insets.xy(10.0, 0.0) }) }) { mut v =>
+                    v.on_click(pick(i.to_u32()))
+                    v.describe_click_label("Show ${names[i]}")
+                    blood_animate.base.text(mut v, "t", "${names[i]} ${n}", 12.5, ui.FACE_MONO, if on { inks[i] } else { ui.Color.from_rgb(0x8A90A2u32, 1.0) })
+                }
+            }
+        }
+        v.col("log", ui.Box { w: .Fill, h: .Fixed { pt: 270.0 }, justify: .End, gap: 1.0, style: v.style(ui.Style { clip_children: true, pad: ui.Insets.xy(12.0, 8.0) }) }) { mut v =>
+            let fits = 0u64
+            let first = lines.len
+            while first > 0u64 && fits < 10u64 { first -= 1u64
+            if want == "all" || lines[first].starts_with(want) { fits += 1u64 } }
+            for i in first..lines.len {
+                let l = lines[i].clone()
+                if want == "all" || l.starts_with(want) {
+                    let k = ui.clamp01(v.spring("in${i}", 1.0, motion.SWIFT))
+                    let lv = if l.starts_with("warn") { 2u64 } else if l.starts_with("fail") { 3u64 } else { 1u64 }
+                    v.row("l${i}", ui.Box { w: .Fill, h: .Fixed { pt: 24.0 }, gap: 10.0, align: .Center, style: v.style(ui.Style { opacity: k, bg: .Some(if lv == 3u64 { inks[3].with_alpha(0.1) } else { ui.Color.clear() }), radius: 3.0, pad: ui.Insets.xy(6.0, 0.0) }) }) { mut v =>
+                        blood_animate.base.text(mut v, "n", "${i + 1u64}", 12.5, ui.FACE_MONO, ui.Color.from_rgb(0x4B5060u32, 1.0))
+                        blood_animate.base.text(mut v, "t", l, 13.0, ui.FACE_MONO, if lv == 1u64 { ui.Color.from_rgb(0xD9DCE5u32, 1.0) } else { inks[lv] })
+                    }
+                }
+            }
+        }
+        v.row("in", ui.Box { w: .Fill, h: .Fixed { pt: 40.0 }, gap: 8.0, align: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x16181Du32, 1.0)), pad: ui.Insets.xy(13.0, 0.0) }) }) { mut v =>
+            blood_animate.base.text(mut v, "p", ">", 14.0, ui.FACE_MONO, t.accent)
+            v.field("f", "help", typed, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 34.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), color: .Some(ui.Color.from_rgb(0xFFFFFFu32, 1.0)), font: ui.Font.sized(13.5, ui.FACE_MONO) }) }, edit)
+            if !typed.is_empty() { v.on_key(.Enter, ui.Mods {}, run(console_answer(typed.clone()))) }
+            v.row("go", ui.Box { w: .Hug, h: .Fixed { pt: 26.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(t.accent), radius: 4.0, pad: ui.Insets.xy(12.0, 0.0) }) }) { mut v =>
+                v.on_click(run(console_answer(if typed.is_empty() { "help" } else { typed.clone() })))
+                v.describe_click_label("Run the command")
+                blood_animate.base.text(mut v, "t", "Run", 12.5, ui.FACE_MONO, t.accent_ink)
+            }
+        }
+    }
+}
+
+/// What the sample commands say. Put your own here.
+priv fn console_answer(move s: str) -> str {
+    if s == "help" { "info: spawn, fps, quit" } else if s == "fps" { "info: 240 frames a second" } else if s == "spawn" { "info: spawned a lantern at your feet" } else if s == "quit" { "warn: nothing to quit in a preview" } else { "fail: no command called ${s}" }
+}

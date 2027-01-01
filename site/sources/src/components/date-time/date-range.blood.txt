@@ -1,0 +1,46 @@
+// @title Date range
+// @about Press the first day, then the last. The band stretches between them, round corners and all.
+// @init i=10
+// @init n=17
+// @wide
+// @demo blood_animate.ui.date_range(mut v, "c", s.i, s.n.to_u32(), s.on, t, { i => Msg.Pick { i } }, { by => Msg.Step { by } }, .Toggle)
+namespace blood_animate.ui
+
+/// Days run from 1. `picking` is true while the second press is awaited. The month starts on a Thursday and has 30 days.
+pub fn date_range<Msg>(mut v: ui.View<Msg>, id: str, from: u32, to: u32, picking: bool, t: blood_animate.theme.Tokens, start: |u32| -> Msg, extend: |i64| -> Msg, move flip: Msg) {
+    let a = v.spring("${id}.a", from.to_f32() + 2.0, motion.MORPH)
+    let b = v.spring("${id}.b", (if to < from { from } else { to }).to_f32() + 2.0, motion.MORPH)
+    let nights = if to > from { to - from } else { 0u32 }
+    v.col(id, ui.Box { w: .Fixed { pt: 366.0 }, gap: 12.0, style: v.style(blood_animate.base.card(t, 26.0, 22.0)) }) { mut v =>
+        v.row("h", ui.Box { w: .Fill, align: .Center, justify: .SpaceBetween }) { mut v =>
+            blood_animate.base.text(mut v, "m", "October", 21.0, ui.FACE_BOLD, t.paper)
+            blood_animate.base.text(mut v, "n", if nights == 0u32 { "Pick the last day" } else { "${nights} ${if nights == 1u32 { "night" } else { "nights" }}" }, 14.5, ui.FACE_MEDIUM, if nights == 0u32 { t.paper_3 } else { t.accent })
+        }
+        v.row("w", ui.Box { w: .Fill }) { mut v => for i in 0u64..7u64 { v.row_ix(i, ui.Box { w: .Fixed { pt: 46.0 }, align: .Center, justify: .Center }) { mut v => blood_animate.base.text(mut v, "t", ["M", "T", "W", "T", "F", "S", "S"][i], 13.0, ui.FACE_MEDIUM, t.paper_3) } } }
+        v.stack("g", ui.Box { w: .Fixed { pt: 322.0 }, h: .Fixed { pt: 230.0 } }) { mut v =>
+            v.canvas("band", ui.Size { w: 322.0, h: 230.0 }) { mut c, _ =>
+                for r in 0u64..5u64 {
+                    let l = std.num.max<f32>(a, r.to_f32() * 7.0)
+                    let h = std.num.min<f32>(b, r.to_f32() * 7.0 + 6.0)
+                    if h > l { blood_animate.base.line(mut c, (l - r.to_f32() * 7.0) * 46.0 + 23.0, r.to_f32() * 46.0 + 23.0, (h - r.to_f32() * 7.0) * 46.0 + 23.0, r.to_f32() * 46.0 + 23.0, 38.0, t.accent.with_alpha(0.2)) }
+                }
+                for e in 0u64..2u64 { let q = if e == 0u64 { a } else { b }
+                let r = std.f32.floor((q + 0.02) / 7.0)
+                blood_animate.base.disc(mut c, (q - r * 7.0) * 46.0 + 23.0, r * 46.0 + 23.0, 19.0, t.accent) }
+            }
+            for d in 0u64..30u64 {
+                let n = d.to_u32() + 1u32
+                let cell = d + 3u64
+                let end = n == from || n == to && to >= from
+                blood_animate.base.place(mut v, "d${d}", (cell % 7u64).to_f32() * 46.0, (cell / 7u64).to_f32() * 46.0) { mut v =>
+                    v.row("c", ui.Box { w: .Fixed { pt: 46.0 }, h: .Fixed { pt: 46.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(if end { ui.Color.clear() } else { t.paper.with_alpha(0.07) }), radius: 99.0 }) }) { mut v =>
+                        // The last day is kept as a step from the old one, so one message moves it.
+                        v.on_click(if nights == 0u32 && n > from { extend(n.to_i64() - to.to_i64()) } else { start(n) })
+                        v.describe_click_label("October ${n}")
+                        blood_animate.base.text(mut v, "t", "${n}", 15.0, if end { ui.FACE_SEMIBOLD } else { ui.FACE_MEDIUM }, if end { t.accent_ink } else { t.paper })
+                    }
+                }
+            }
+        }
+    }
+}

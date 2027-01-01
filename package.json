@@ -1,6 +1,6 @@
 {
   "name": "blood-animate",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Animated UI components, 3D scenes and shaders for the Blood language. Copy the source into your project.",
   "type": "module",
   "bin": { "blood-animate": "cli/bin/cli.js" },
@@ -14,5 +14,7 @@
   },
   "engines": { "node": ">=18" },
   "keywords": ["blood", "ui", "components", "animation", "shaders", "wgsl"],
+  "author": "PlayzAe (https://github.com/PlayzAe)",
+  "repository": { "type": "git", "url": "git+https://github.com/PlayzAe/blood-animate.git" },
   "license": "MIT"
 }

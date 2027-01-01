@@ -1,0 +1,58 @@
+// @title Frame profiler
+// @about A flame chart of one frame after another. Run the pointer over it to read a span, press to freeze.
+// @live
+// @wide
+// @demo blood_animate.ui.frame_profiler(mut v, "c", s.px, s.py, s.on, s.since, t, { x, y => Msg.Point { x, y } }, .Toggle, { ns => Msg.Since { ns } })
+namespace blood_animate.ui
+
+/// Sample spans are made here; feed your own in place of `spans`, in milliseconds from the frame's start.
+pub fn frame_profiler<Msg>(mut v: ui.View<Msg>, id: str, px: f32, py: f32, frozen: bool, since: u64, t: blood_animate.theme.Tokens, point: |f32, f32| -> Msg, move freeze: Msg, mark: |u64| -> Msg) {
+    // Freezing remembers the moment of the press, so the picture holds still where you stopped it.
+    let time = blood_animate.base.secs(if frozen && since > 0u64 { since } else { v.now_ns })
+    let spans: [(str, u32, f32, f32); 15] = [("frame", 0u32, 0.0, 15.2), ("input", 1u32, 0.1, 0.9), ("update", 1u32, 1.1, 5.2), ("physics", 2u32, 1.2, 2.9), ("solve", 3u32, 1.5, 1.9), ("ai", 2u32, 4.2, 1.2), ("anim", 2u32, 5.5, 0.7), ("render", 1u32, 6.5, 7.2), ("cull", 2u32, 6.6, 0.8), ("shadows", 2u32, 7.5, 2.0), ("main pass", 2u32, 9.6, 3.1), ("sky", 3u32, 9.7, 0.7), ("meshes", 3u32, 10.5, 2.0), ("ui", 2u32, 12.8, 0.8), ("present", 1u32, 13.8, 1.3)]
+    let beat = std.f32.floor(time * 8.0)
+    let found = 99u64
+    let long: f32 = 0.0
+    v.stack(id, ui.Box { w: .Fixed { pt: 660.0 }, h: .Fixed { pt: 330.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.from_rgb(0x101114u32, 1.0)), border: .Some(ui.Color.from_rgb(0x2A2C33u32, 1.0)), border_w: 1.0, radius: 8.0 }) }) { mut v =>
+        v.on_click(move freeze)
+        v.describe_click_label(if frozen { "Run" } else { "Freeze" })
+        let n = 0u64
+        for (name, row, at, span) in spans {
+            let x = 14.0 + at * 40.5
+            let w = v.spring("${id}.s${n}", span * 40.5 * (if n == 0u64 { 1.0 } else { 0.86 + 0.13 * jitter(beat, n) }), motion.MORPH)
+            let y = 128.0 + row.to_f32() * 34.0
+            let over = px * 660.0 >= x && px * 660.0 < x + w && py * 330.0 >= y && py * 330.0 < y + 31.0
+            if over { found = n
+            long = w / 40.5 }
+            let ink = [ui.Color.from_rgb(0xE5484Du32, 1.0), ui.Color.from_rgb(0xF08C3Au32, 1.0), ui.Color.from_rgb(0xE9C046u32, 1.0), ui.Color.from_rgb(0x63B56Bu32, 1.0), ui.Color.from_rgb(0x4C9BE8u32, 1.0), ui.Color.from_rgb(0x9A7BE8u32, 1.0)][(name.len() + n) % 6u64]
+            blood_animate.base.place(mut v, "s${n}", x, y) { mut v =>
+                v.row("b", ui.Box { w: .Fixed { pt: w - 1.5 }, h: .Fixed { pt: 31.0 }, align: .Center, style: v.style(ui.Style { clip_children: true, border: .Some(if over { ui.Color.from_rgb(0xFFFFFFu32, 1.0) } else { ui.Color.clear() }), border_w: 1.5, pad: ui.Insets.xy(6.0, 0.0), ..blood_animate.base.fill(ui.Color.mix_srgb(ink, ui.Color.from_rgb(0x101114u32, 1.0), if over { 0.0 } else { 0.22 }), 3.0) }) }) { mut v => if w > (name.len()).to_f32() * 7.8 + 12.0 { blood_animate.base.text(mut v, "t", name, 12.5, ui.FACE_MONO, ui.Color.from_rgb(0x0B0B0Du32, 1.0)) } }
+            }
+            n += 1u64
+        }
+        for part in 0u64..2u64 {
+          v.canvas("bars${part}", ui.Size { w: 660.0, h: 120.0 }) { mut c, _ =>
+            for i in part * 53u64..part * 53u64 + 53u64 {
+                let q = beat - (105u64 - i).to_f32()
+                let ms = 9.0 + 4.0 * blood_animate.base.hash(q) + 2.0 * std.f32.sin(q * 0.2) + (if blood_animate.base.hash(q * 2.7) > 0.96 { 12.0 } else { 0.0 })
+                let h = ms * 2.7
+                blood_animate.base.rect(mut c, 14.0 + i.to_f32() * 6.0, 108.0 - h, 5.0, h, if ms > 16.7 { ui.Color.from_rgb(0xE5484Du32, 1.0) } else { ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0.1) }, if ms > 16.7 { ui.Color.from_rgb(0xE5484Du32, 1.0) } else { ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x000000u32, 1.0), 0.35) })
+            }
+          }
+        }
+        v.canvas("rule", ui.Size { w: 660.0, h: 120.0 }) { mut c, _ =>
+            for i in 0u64..64u64 { blood_animate.base.line(mut c, 14.0 + i.to_f32() * 10.0, 108.0 - 45.0, 19.0 + i.to_f32() * 10.0, 108.0 - 45.0, 1.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.4)) }
+            if px * 660.0 > 14.0 && px * 660.0 < 646.0 { blood_animate.base.line(mut c, px * 660.0, 24.0, px * 660.0, 120.0, 1.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.25)) }
+        }
+        blood_animate.base.place(mut v, "h", 14.0, 8.0) { mut v => v.row("r", ui.Box { w: .Fixed { pt: 632.0 }, align: .Center, justify: .SpaceBetween }) { mut v => blood_animate.base.text(mut v, "t", if frozen { "Frozen. Press to run" } else { "Running. Press to freeze" }, 12.5, ui.FACE_MONO, if frozen { ui.Color.from_rgb(0xE9C046u32, 1.0) } else { ui.Color.from_rgb(0x9AA0B2u32, 1.0) })
+        blood_animate.base.text(mut v, "m", "line is 16.7 ms", 12.5, ui.FACE_MONO, ui.Color.from_rgb(0x7C8296u32, 1.0)) } }
+        blood_animate.base.place(mut v, "f", 14.0, 285.0) { mut v => v.row("r", ui.Box { w: .Fixed { pt: 632.0 }, h: .Fixed { pt: 32.0 }, align: .Center, justify: .SpaceBetween, style: v.style(ui.Style { pad: ui.Insets.xy(11.0, 0.0), ..blood_animate.base.fill(ui.Color.from_rgb(0x1A1C22u32, 1.0), 4.0) }) }) { mut v => blood_animate.base.text(mut v, "a", if found == 99u64 { "Point at a span" } else { spans[found].0 }, 13.0, ui.FACE_MONO, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+        if found != 99u64 { let h = (long * 100.0 + 0.5).to_u64()
+        blood_animate.base.text(mut v, "b", "${h / 100u64}.${h / 10u64 % 10u64}${h % 10u64} ms", 13.0, ui.FACE_MONO, t.accent) } } }
+    }
+    blood_animate.base.follow(mut v, 660.0, 330.0, point)
+}
+
+priv fn jitter(beat: f32, i: u64) -> f32 {
+    1.0 + 0.28 * (blood_animate.base.hash(beat + i.to_f32() * 7.1) - 0.5)
+}

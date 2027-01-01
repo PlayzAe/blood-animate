@@ -1,0 +1,63 @@
+// @title Fireworks
+// @about Press anywhere in the sky to send one up. Four can burn at once.
+// @live
+// @wide
+// @demo blood_animate.ui.fireworks(mut v, "c", s.path, s.held, t) { path, held => Msg.Path { path, held } }
+namespace blood_animate.ui
+
+/// `shots` holds four bursts as x, y and the second each was fired. `next` is the slot the next press takes.
+pub fn fireworks<Msg>(mut v: ui.View<Msg>, id: str, shots: [f32; 12], next: u32, t: blood_animate.theme.Tokens, fire: |[f32; 12], u32| -> Msg) {
+    let time = blood_animate.base.secs(v.now_ns)
+    v.stack(id, ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 400.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.from_rgb(0x07060Bu32, 1.0)), radius: 28.0 }) }) { mut v =>
+        v.canvas("sky", ui.Size { w: 640.0, h: 400.0 }) { mut c, _ =>
+            for i in 0u64..70u64 { blood_animate.base.disc(mut c, blood_animate.base.hash(i.to_f32()) * 640.0, blood_animate.base.hash(i.to_f32() * 3.1) * 330.0, 0.6 + blood_animate.base.hash(i.to_f32() * 7.0) * 0.7, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.35 + 0.5 * (0.5 + 0.5 * std.f32.sin(time * 1.5 + i.to_f32())))) }
+            for i in 0u64..22u64 { let h = 24.0 + blood_animate.base.hash(i.to_f32() * 5.3) * 52.0
+            blood_animate.base.rect(mut c, i.to_f32() * 30.0 - 6.0, 400.0 - h, 31.0, h, ui.Color.from_rgb(0x231C33u32, 1.0), ui.Color.from_rgb(0x14101Fu32, 1.0)) }
+        }
+        for b in 0u64..5u64 {
+            // The fifth goes off by itself, so the sky is never empty.
+            let round = std.f32.floor(time / 2.4)
+            let own = b == 4u64
+            let x = if own { 120.0 + 400.0 * blood_animate.base.hash(round * 1.7) } else { shots[b * 3u64] }
+            let y = if own { 90.0 + 90.0 * blood_animate.base.hash(round * 2.9) } else { shots[b * 3u64 + 1u64] }
+            let age = if own { time - round * 2.4 } else { time - shots[b * 3u64 + 2u64] }
+            let live = age >= 0.0 && age < 3.0 && (own || shots[b * 3u64 + 2u64] > 0.0)
+            v.canvas("b${b}", ui.Size { w: 640.0, h: 400.0 }) { mut c, _ =>
+                if live {
+                    let seed = std.f32.floor(x + y)
+                    let ink = [t.accent, t.warn, ui.Color.from_rgb(0x7CC7FFu32, 1.0), ui.Color.from_rgb(0xC9A2FFu32, 1.0), t.good][(seed.to_u64() + b) % 5u64]
+                    if age < 0.55 {
+                        let k = 1.0 - std.f32.pow(1.0 - age / 0.55, 2.0)
+                        for i in 0u64..14u64 { let q = ui.clamp01(k - i.to_f32() * 0.022)
+                        blood_animate.base.disc(mut c, x + std.f32.sin(q * 9.0) * 3.0, 400.0 + (y - 400.0) * q, 2.2 - i.to_f32() * 0.13, ui.Color.from_rgb(0xFFE9B8u32, 1.0).with_alpha(1.0 - i.to_f32() / 14.0)) }
+                    } else {
+                        let a = age - 0.55
+                        let fade = ui.clamp01(1.0 - a / 2.3)
+                        blood_animate.base.disc(mut c, x, y, 90.0, ink.with_alpha(0.22 * std.f32.exp(0.0 - a * 7.0)))
+                        for i in 0u64..120u64 {
+                            let p = blood_animate.base.on_sphere(i, 120u64)
+                            let far = (118.0 + 26.0 * blood_animate.base.hash(i.to_f32() + seed)) * (1.0 - std.f32.exp(0.0 - a * 2.6))
+                            let was = (118.0 + 26.0 * blood_animate.base.hash(i.to_f32() + seed)) * (1.0 - std.f32.exp(0.0 - (a - 0.07) * 2.6))
+                            let glint = if a > 1.0 { 0.35 + 0.65 * blood_animate.base.hash(i.to_f32() + std.f32.floor(time * 18.0)) } else { 1.0 }
+                            blood_animate.base.line(mut c, x + p.x * was, y + p.y * was + a * a * 13.0, x + p.x * far, y + p.y * far + a * a * 15.0, 1.5 + 1.8 * fade, ui.Color.mix_srgb(ink, ui.Color.from_rgb(0xFFFFFFu32, 1.0), std.f32.exp(0.0 - a * 3.5)).with_alpha(fade * glint))
+                        }
+                    }
+                }
+            }
+        }
+        v.on_input(|move ev: ui.InputEvent| -> ui.Reply<Msg> {
+            match ev.kind {
+                .Down { .. } => {
+                    let all = shots
+                    let i = (next % 4u32).to_u64() * 3u64
+                    all[i] = ev.x
+                    all[i + 1u64] = std.num.min<f32>(ev.y, 300.0)
+                    all[i + 2u64] = time
+                    .Send(fire(all, (next + 1u32) % 4u32))
+                }
+                _ => .Pass
+            }
+        })
+        v.describe_image("Fireworks over a city. Press to launch one.")
+    }
+}

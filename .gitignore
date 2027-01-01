@@ -2,3 +2,5 @@
 backup-*/
 node_modules/
 *.tgz
+# Private Claude notes and session records. Never commit.
+.claude/

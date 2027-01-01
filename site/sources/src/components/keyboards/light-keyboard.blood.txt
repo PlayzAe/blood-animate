@@ -1,0 +1,305 @@
+// @title Light show keyboard
+// @about A gaming board in real 3D with eight light shows. Keys rise with the light. Type on your own keyboard, press a key, or drag beside them to turn it.
+// @live
+// @wide
+// @keys
+// @demo blood_animate.ui.light_keyboard(mut v, "c", s.keys, s.i, s.view, "BLOOD", t, { i => Msg.Pick { i } }, { code, down => Msg.Press { code, down } }, { view => Msg.View { view } })
+namespace blood_animate.ui
+
+/// `held` is indexed by the codes `base.key_code` gives. `show` picks the light, in the order of `names`.
+/// `words` runs across the keys in the Words show: capital letters and spaces.
+pub fn light_keyboard<Msg>(mut v: ui.View<Msg>, id: str, held: [bool; 128], show: u32, view: blood_animate.base.View3, words: str, t: blood_animate.theme.Tokens, choose: |u32| -> Msg, press: |u32, bool| -> Msg, turn: |blood_animate.base.View3| -> Msg) {
+    let names = ["Lava", "Rain", "Snake", "Words", "Storm", "Fire", "Sonar", "Heat"]
+    // One key is `label,code,width`, where the width counts in hundredths of a letter key.
+    let rows = ["ESC,27,100 -,0,100 F1,97,100 F2,98,100 F3,99,100 F4,100,100 -,0,50 F5,101,100 F6,102,100 F7,103,100 F8,104,100 -,0,50 F9,105,100 F10,106,100 F11,107,100 F12,108,100", ".,96,100 1,49,100 2,50,100 3,51,100 4,52,100 5,53,100 6,54,100 7,55,100 8,56,100 9,57,100 0,48,100 .,45,100 .,61,100 BACK,8,200 -,0,35 INS,5,100 HM,6,100 PU,7,100", "TAB,9,150 Q,81,100 W,87,100 E,69,100 R,82,100 T,84,100 Y,89,100 U,85,100 I,73,100 O,79,100 P,80,100 .,91,100 .,93,100 .,92,150 -,0,35 DEL,127,100 END,11,100 PD,12,100", "CAPS,22,175 A,65,100 S,83,100 D,68,100 F,70,100 G,71,100 H,72,100 J,74,100 K,75,100 L,76,100 .,59,100 .,39,100 ENTER,13,225", "SHIFT,14,225 Z,90,100 X,88,100 C,67,100 V,86,100 B,66,100 N,78,100 M,77,100 .,44,100 .,46,100 .,47,100 SHIFT,15,275 -,0,135 up,3,100", "CTRL,16,125 WIN,20,125 ALT,18,125 .,32,625 ALT,19,125 WIN,21,125 FN,23,125 CTRL,17,125 -,0,35 left,1,100 down,4,100 right,2,100"]
+    let soft = motion.Token { enter: motion.Spring { duration: 0.09, bounce: 0.0 }, exit: motion.Spring { duration: 0.3, bounce: 0.2 } }
+    let cool = motion.Token { enter: motion.Spring { duration: 0.06, bounce: 0.0 }, exit: motion.Spring { duration: 2.6, bounce: 0.0 } }
+    let fade = motion.Token { enter: motion.Spring { duration: 0.9, bounce: 0.0 }, exit: motion.Spring { duration: 0.9, bounce: 0.0 } }
+    let board = blood_animate.base.Plane { w: 754.0, h: 250.0, cx: 410.0, cy: 222.0, zoom: 0.93 * view.zoom, yaw: std.f32.clamp(view.yaw - 0.15, -1.0, 1.0), pitch: std.f32.clamp(view.pitch + 0.78, 0.12, 1.3) }
+    // Lay the keys out once: left edge, row, width and code, then how far down and how hot each one is.
+    let kx: [f32; 96] = [0.0; 96]
+    let ky: [u64; 96] = [0u64; 96]
+    let kw: [f32; 96] = [0.0; 96]
+    let code: [u64; 96] = [0u64; 96]
+    let down: [f32; 96] = [0.0; 96]
+    let first: [u64; 7] = [0u64; 7]
+    let tags: Vec<str> = []
+    let n = 0u64
+    let lights = Lights { time: blood_animate.base.secs(v.now_ns) * view.speed }
+    for r in 0u64..6u64 {
+        let x: f32 = 0.0
+        first[r] = n
+        for spec in rows[r].split(" ") {
+            let part = spec.split(",")
+            let c = std.text.parse_u64(part[1]) ?? 0u64
+            let w = (std.text.parse_u64(part[2]) ?? 100u64).to_f32() / 100.0
+            if c > 0u64 {
+                let on = c < 128u64 && held[c]
+                kx[n] = x
+                ky[n] = r
+                kw[n] = w
+                code[n] = c
+                down[n] = v.spring("${id}.d${n}", if on { 1.0 } else { 0.0 }, soft)
+                lights.hot[n] = ui.clamp01(v.spring("${id}.h${n}", if on { 1.0 } else { 0.0 }, cool))
+                lights.at[n] = blood_animate.base.pt(x + w * 0.5, r.to_f32())
+                tags.push(part[0].clone())
+                n += 1u64
+            }
+            x += w
+        }
+    }
+    first[6] = n
+    lights.count = n
+    for m in 0u64..8u64 { lights.w[m] = ui.clamp01(v.spring("${id}.m${m}", if m.to_u32() == show { 1.0 } else { 0.0 }, fade)) }
+    lights.aim()
+    v.col(id, ui.Box { w: .Fixed { pt: 820.0 }, gap: 8.0, align: .Center }) { mut v =>
+        v.stack("stage", ui.Box { w: .Fixed { pt: 820.0 }, h: .Fixed { pt: 430.0 } }) { mut v =>
+            v.canvas("case", ui.Size { w: 820.0, h: 430.0 }) { mut c, _ =>
+                for i in 0u64..9u64 { let g = i.to_f32() * 7.0
+                let p = blood_animate.base.Plane { z: -24.0, ..board }
+                blood_animate.base.line(mut c, p.at(60.0, 125.0).x, p.at(60.0, 125.0).y + 16.0, p.at(694.0, 125.0).x, p.at(694.0, 125.0).y + 16.0, 150.0 + g * 3.0, t.accent.with_alpha(0.014)) }
+                let low = blood_animate.base.Plane { z: -20.0, ..board }
+                let top = blood_animate.base.Plane { z: -2.0, ..board }
+                let l: f32 = -12.0
+                let r: f32 = 766.0
+                blood_animate.base.quad(mut c, low.at(l, l), low.at(r, l), low.at(r, 262.0), low.at(l, 262.0), ui.Color.from_rgb(0x050507u32, 1.0))
+                blood_animate.base.quad(mut c, top.at(l, 262.0), top.at(r, 262.0), low.at(r, 262.0), low.at(l, 262.0), ui.Color.from_rgb(0x1B1B21u32, 1.0))
+                if board.yaw > 0.0 { blood_animate.base.quad(mut c, top.at(l, l), top.at(l, 262.0), low.at(l, 262.0), low.at(l, l), ui.Color.from_rgb(0x141419u32, 1.0)) } else { blood_animate.base.quad(mut c, top.at(r, l), top.at(r, 262.0), low.at(r, 262.0), low.at(r, l), ui.Color.from_rgb(0x141419u32, 1.0)) }
+                blood_animate.base.quad(mut c, top.at(l, l), top.at(r, l), top.at(r, 262.0), top.at(l, 262.0), ui.Color.from_rgb(0x0B0B0Eu32, 1.0))
+                let a = top.at(l, 262.0)
+                let b = top.at(r, 262.0)
+                blood_animate.base.line(mut c, a.x, a.y, b.x, b.y, 1.6, t.accent.with_alpha(0.8))
+            }
+            for r in 0u64..6u64 {
+                let glow: [(f32, f32); 20] = [(0.0, 0.0); 20]
+                for i in first[r]..first[r + 1u64] { glow[i - first[r]] = lights.on_key(i, words) }
+                v.canvas("r${r}", ui.Size { w: 820.0, h: 430.0 }) { mut c, _ =>
+                    let many = first[r + 1u64] - first[r]
+                    for j in 0u64..many {
+                        // The far end of the row goes first, so nearer keys stand in front of it.
+                        let i = if board.yaw > 0.0 { first[r + 1u64] - 1u64 - j } else { first[r] + j }
+                        let (lit, tone) = glow[i - first[r]]
+                        let ink = ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0xFFFFFFu32, 1.0), ui.clamp01(tone - 0.35) * 0.95)
+                        let high = 15.0 + 7.0 * lit - 12.0 * down[i]
+                        let p = blood_animate.base.Plane { z: high, ..board }
+                        let q = blood_animate.base.Plane { z: -2.0, ..board }
+                        let x0 = kx[i] * 41.0 + 1.5
+                        let x1 = (kx[i] + kw[i]) * 41.0 - 1.5
+                        let y0 = (ky[i]).to_f32() * 41.7 + 1.5
+                        let y1 = (ky[i] + 1u64).to_f32() * 41.7 - 1.5
+                        let side = ui.Color.mix_srgb(ui.Color.from_rgb(0x121216u32, 1.0), ink, lit * 0.75)
+                        blood_animate.base.quad(mut c, p.at(x0 + 3.0, y1 - 5.0), p.at(x1 - 3.0, y1 - 5.0), q.at(x1, y1), q.at(x0, y1), side)
+                        if board.yaw > 0.0 { blood_animate.base.quad(mut c, p.at(x0 + 3.0, y0 + 2.0), p.at(x0 + 3.0, y1 - 5.0), q.at(x0, y1), q.at(x0, y0), ui.Color.mix_srgb(side, ui.Color.from_rgb(0x000000u32, 1.0), 0.4)) } else { blood_animate.base.quad(mut c, p.at(x1 - 3.0, y0 + 2.0), p.at(x1 - 3.0, y1 - 5.0), q.at(x1, y1), q.at(x1, y0), ui.Color.mix_srgb(side, ui.Color.from_rgb(0x000000u32, 1.0), 0.4)) }
+                        blood_animate.base.quad(mut c, p.at(x0 + 3.0, y0 + 2.0), p.at(x1 - 3.0, y0 + 2.0), p.at(x1 - 3.0, y1 - 5.0), p.at(x0 + 3.0, y1 - 5.0), ui.Color.mix_srgb(ui.Color.from_rgb(0x24242Bu32, 1.0), ink, 0.62 * lit + 0.3 * down[i]))
+                        let a = p.at(x0 + 3.0, y1 - 5.0)
+                        let b = p.at(x1 - 3.0, y1 - 5.0)
+                        blood_animate.base.line(mut c, a.x, a.y, b.x, b.y, 1.3, ink.with_alpha(0.25 + 0.75 * lit))
+                    }
+                }
+                v.canvas("t${r}", ui.Size { w: 820.0, h: 430.0 }) { mut c, _ =>
+                    for i in first[r]..first[r + 1u64] {
+                        let (lit, tone) = glow[i - first[r]]
+                        let ink = ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0xFFFFFFu32, 1.0), ui.clamp01(tone - 0.35) * 0.95)
+                        let p = blood_animate.base.Plane { z: 15.0 + 7.0 * lit - 12.0 * down[i], ..board }
+                        let x0 = kx[i] * 41.0 + 1.5
+                        let x1 = (kx[i] + kw[i]) * 41.0 - 1.5
+                        let y0 = (ky[i]).to_f32() * 41.7 + 1.5
+                        let y1 = (ky[i] + 1u64).to_f32() * 41.7 - 1.5
+                        if lit > 0.25 { let m = p.at((x0 + x1) * 0.5, y1)
+                        for g in 0u64..3u64 { blood_animate.base.disc(mut c, m.x, m.y, 15.0 + g.to_f32() * 12.0, ink.with_alpha(0.045 * lit)) } }
+                        let st = blood_animate.base.pen(1.35, ui.Color.mix_srgb(ui.Color.from_rgb(0x8A8A96u32, 1.0), ui.Color.from_rgb(0xFFFFFFu32, 1.0), lit))
+                        let tag = tags[i]
+                        let mx = (x0 + x1) * 0.5
+                        let my = (y0 + y1) * 0.5 - 1.5
+                        if tag == "up" { blood_animate.base.trace(mut c, "M0 5L4 1L8 5", p, mx - 4.0, my - 3.0, 1.0, st) } else if tag == "down" { blood_animate.base.trace(mut c, "M0 1L4 5L8 1", p, mx - 4.0, my - 3.0, 1.0, st) } else if tag == "left" { blood_animate.base.trace(mut c, "M5 0L1 4L5 8", p, mx - 3.0, my - 4.0, 1.0, st) } else if tag == "right" { blood_animate.base.trace(mut c, "M1 0L5 4L1 8", p, mx - 3.0, my - 4.0, 1.0, st) } else if tag != "." {
+                            let tall = if tag.len() == 1u64 { 11.0 } else { 6.6 }
+                            blood_animate.base.engrave(mut c, tag, p, mx - (tag.len()).to_f32() * tall * 0.475 + tall * 0.14, my - tall * 0.5, tall, st)
+                        }
+                    }
+                }
+            }
+            v.on_input(|move ev: ui.InputEvent| -> ui.Reply<Msg> {
+                match ev.kind {
+                    .Down { button, .. } => {
+                        if button is .Left {
+                            for i in 0u64..n {
+                                let top = blood_animate.base.Plane { z: 15.0, ..board }
+                                let a = top.at(kx[i] * 41.0, (ky[i]).to_f32() * 41.7 + 21.0)
+                                let b = top.at((kx[i] + kw[i]) * 41.0, (ky[i]).to_f32() * 41.7 + 21.0)
+                                let along = (ev.x - a.x) / (b.x - a.x)
+                                let tall = top.at(0.0, 41.7).y - top.at(0.0, 0.0).y
+                                if along >= 0.0 && along < 1.0 && (ev.y - a.y - (b.y - a.y) * along).abs() < tall * 0.5 { return .Send(press(code[i].to_u32(), true)) }
+                            }
+                        }
+                        .Send(turn(blood_animate.base.View3 { gripped: true, grip_x: ev.x, grip_y: ev.y, ..view }))
+                    }
+                    .Move => if view.gripped { .Send(turn(blood_animate.base.View3 { yaw: std.f32.clamp(view.yaw + (ev.x - view.grip_x) * 0.006, -0.78, 1.22), pitch: std.f32.clamp(view.pitch - (ev.y - view.grip_y) * 0.006, -0.66, 0.52), grip_x: ev.x, grip_y: ev.y, ..view })) } else { .Pass }
+                    .Up { .. } => {
+                        if view.gripped { return .Send(turn(blood_animate.base.View3 { gripped: false, ..view })) }
+                        for k in 0u64..128u64 { if held[k] { return .Send(press(k.to_u32(), false)) } }
+                        .Pass
+                    }
+                    .Cancel => .Send(turn(blood_animate.base.View3 { gripped: false, ..view }))
+                    .Wheel { dy, .. } => .Send(turn(blood_animate.base.View3 { zoom: std.f32.clamp(view.zoom * (1.0 - dy * 0.0016), 0.6, 1.5), ..view }))
+                    _ => .Pass
+                }
+            })
+            v.describe_image("A gaming keyboard. Light show: ${names[show.to_u64() % 8u64]}")
+        }
+        v.row("shows", ui.Box { w: .Hug, gap: 3.0, style: v.style(ui.Style { pad: ui.Insets.all(4.0), ..blood_animate.base.fill(t.ink_2, 15.0) }) }) { mut v =>
+            for i in 0u64..8u64 {
+                let on = i.to_u32() == show
+                v.row_ix(i, ui.Box { w: .Hug, h: .Fixed { pt: 38.0 }, align: .Center, style: v.style(ui.Style { bg: .Some(if on { t.accent } else { ui.Color.clear() }), hover_bg: .Some(if on { t.accent } else { t.ink_3 }), radius: 12.0, pad: ui.Insets.xy(16.0, 0.0) }) }) { mut v =>
+                    v.on_click(choose(i.to_u32()))
+                    v.describe_click_label(names[i])
+                    blood_animate.base.text(mut v, "t", names[i], 14.5, ui.FACE_SEMIBOLD, if on { t.accent_ink } else { t.paper_2 })
+                }
+            }
+        }
+    }
+    blood_animate.base.keys(mut v, press)
+}
+
+/// Everything the light shows need to know about this moment. `at` is in key widths and rows.
+priv struct Lights { time: f32 = 0.0, w: [f32; 8] = [0.0; 8], hot: [f32; 96] = [0.0; 96], at: [ui.canvas.Pt; 96] = [ui.canvas.Pt { x: 0.0, y: 0.0 }; 96], count: u64 = 0, blob: [ui.canvas.Pt; 5] = [ui.canvas.Pt { x: 0.0, y: 0.0 }; 5], body: [ui.canvas.Pt; 16] = [ui.canvas.Pt { x: 0.0, y: 0.0 }; 16], bolt: [f32; 6] = [0.0; 6], ghost: [ui.canvas.Pt; 3] = [ui.canvas.Pt { x: 0.0, y: 0.0 }; 3], ghost_hot: [f32; 3] = [0.0; 3] }
+
+/// Places the lava, the snake, the lightning and the ghost typist once a frame.
+priv fn Lights.aim(mut s: Lights) {
+    let time = s.time
+    for i in 0u64..5u64 { s.blob[i] = blood_animate.base.pt(9.0 + 8.6 * std.f32.sin(time * (0.31 + i.to_f32() * 0.07) + i.to_f32() * 2.2), 2.5 + 2.7 * std.f32.cos(time * (0.43 + i.to_f32() * 0.05) + i.to_f32() * 1.3)) }
+    for i in 0u64..16u64 { let u = time * 0.7 - i.to_f32() * 0.085
+    s.body[i] = blood_animate.base.pt(9.0 + 8.7 * std.f32.sin(u * 0.9), 2.5 + 2.6 * std.f32.sin(u * 2.3 + 0.6)) }
+    let round = std.f32.floor(time / 1.5)
+    let x = 2.0 + 14.0 * blood_animate.base.hash(round * 3.7)
+    for i in 0u64..6u64 {
+        s.bolt[i] = x
+        x += (blood_animate.base.hash(round + i.to_f32() * 5.1) - 0.5) * 4.4
+    }
+    // Nobody typing? Someone you cannot see is.
+    for i in 0u64..3u64 {
+        let beat = time * 1.1 + i.to_f32() * 0.37
+        let k = blood_animate.base.hash(std.f32.floor(beat) * 2.9 + i.to_f32() * 13.0) * (s.count).to_f32()
+        s.ghost[i] = s.at[k.to_u64() % 96u64]
+        s.ghost_hot[i] = std.f32.exp(0.0 - (beat - std.f32.floor(beat)) * 2.4)
+    }
+}
+
+/// How bright key `i` is, and how far its colour has gone from the accent toward white heat.
+priv fn Lights.on_key(s: Lights, i: u64, words: str) -> (f32, f32) {
+    let time = s.time
+    let p = s.at[i]
+    let col = std.f32.floor(p.x)
+    let lit: f32 = 0.0
+    let tone: f32 = 0.0
+    for m in 0u64..8u64 {
+        let w = s.w[m]
+        if w < 0.01 { continue }
+        let a: f32 = 0.0
+        let b: f32 = 0.0
+        if m == 0u64 {
+            let f: f32 = 0.0
+            for k in 0u64..5u64 { let dx = (p.x - s.blob[k].x) * 0.8
+            let dy = p.y - s.blob[k].y
+            f += 1.5 / (dx * dx + dy * dy + 0.7) }
+            a = blood_animate.base.ease(0.35, 1.5, f)
+            b = blood_animate.base.ease(0.9, 3.0, f)
+        }
+        if m == 1u64 {
+            let r = blood_animate.base.hash(col * 1.7)
+            let fall = time * (0.3 + 0.35 * r) + r * 7.0
+            let d = (fall - std.f32.floor(fall)) * 11.0 - 1.0 - p.y
+            a = if d > 0.0 { std.f32.exp(0.0 - d * 0.75) } else { ui.clamp01(1.0 + d * 2.0) }
+            b = if d.abs() < 0.9 { 0.9 } else { 0.0 }
+        }
+        if m == 2u64 {
+            for k in 0u64..16u64 {
+                let dx = p.x - s.body[k].x
+                let dy = p.y - s.body[k].y
+                let g = ui.clamp01(1.45 - std.f32.sqrt(dx * dx + dy * dy) * 1.05) * (1.0 - k.to_f32() * 0.045)
+                if g > a { a = g
+                b = if k < 2u64 { 0.95 } else { 0.35 - k.to_f32() * 0.02 } }
+            }
+        }
+        if m == 3u64 {
+            // Five rows of pixels, four columns to a letter, crawling left.
+            let long = words.len() * 4u64 + 8u64
+            let at = (std.f32.floor(time * 5.0) + col).to_u64() % long
+            if p.y < 4.5 && at < words.len() * 4u64 {
+                let ch = at / 4u64
+                if at % 4u64 < 3u64 && (pixels(words[ch..ch + 1u64]) >> (14u64 - p.y.to_u64() * 3u64 - at % 4u64).to_u32()) & 1u32 == 1u32 { a = 1.0
+                b = 0.7 }
+            }
+            a = if a > 0.06 { a } else { 0.06 }
+        }
+        if m == 4u64 {
+            let age = time - std.f32.floor(time / 1.5) * 1.5
+            let flash = std.f32.exp(0.0 - age * 4.0) * (0.7 + 0.3 * std.f32.sin(age * 60.0))
+            let d = (p.x - s.bolt[p.y.to_u64()]).abs()
+            a = ui.clamp01(flash * (std.f32.exp(0.0 - d * 1.1) * 1.5 + 0.12)) + 0.05 + 0.05 * std.f32.sin(p.x * 0.7 - time * 2.0)
+            b = ui.clamp01(1.2 - d * 0.5) * flash
+        }
+        if m == 5u64 {
+            let up = (5.0 - p.y) / 5.0
+            let lick = 0.5 + 0.3 * std.f32.sin(p.x * 1.3 + std.f32.sin(time * 2.3 + p.x * 0.6) * 1.8) + 0.2 * std.f32.sin(p.x * 2.9 - time * 5.0 + p.y)
+            let f = 1.15 - up * (1.9 - lick * 1.25)
+            a = ui.clamp01(f)
+            b = ui.clamp01(f * 1.25 - 0.35)
+        }
+        if m == 6u64 || m == 7u64 {
+            for k in 0u64..s.count + 3u64 {
+                let h = if k < s.count { s.hot[k] } else { s.ghost_hot[k - s.count] * 0.8 }
+                if h < 0.02 { continue }
+                let o = if k < s.count { s.at[k] } else { s.ghost[k - s.count] }
+                let dx = p.x - o.x
+                let dy = (p.y - o.y) * 1.1
+                let d = std.f32.sqrt(dx * dx + dy * dy)
+                if m == 6u64 {
+                    // A ring leaves the key and grows as the key cools.
+                    let g = std.f32.exp(0.0 - std.f32.pow((d - (1.0 - h) * 13.0) * 0.95, 2.0)) * std.f32.pow(h, 0.6) * 1.2
+                    a = if g > a { g } else { a }
+                    b = if d < 0.5 { h } else { g * 0.5 }
+                } else {
+                    a += h * std.f32.exp(0.0 - d * d * 0.42)
+                    b = ui.clamp01(a * 1.1 - 0.15)
+                }
+            }
+            a = ui.clamp01(a + 0.05)
+        }
+        lit += a * w
+        tone += b * w
+    }
+    (ui.clamp01(lit), ui.clamp01(tone))
+}
+
+/// A capital letter as fifteen pixels, three to a row from the top.
+priv fn pixels(ch: str) -> u32 {
+    match ch {
+        "A" => 0b010_101_111_101_101u32
+        "B" => 0b110_101_110_101_110u32
+        "C" => 0b011_100_100_100_011u32
+        "D" => 0b110_101_101_101_110u32
+        "E" => 0b111_100_110_100_111u32
+        "F" => 0b111_100_110_100_100u32
+        "G" => 0b011_100_101_101_011u32
+        "H" => 0b101_101_111_101_101u32
+        "I" => 0b111_010_010_010_111u32
+        "J" => 0b001_001_001_101_010u32
+        "K" => 0b101_101_110_101_101u32
+        "L" => 0b100_100_100_100_111u32
+        "M" => 0b101_111_111_101_101u32
+        "N" => 0b110_101_101_101_101u32
+        "O" => 0b010_101_101_101_010u32
+        "P" => 0b110_101_110_100_100u32
+        "Q" => 0b010_101_101_110_011u32
+        "R" => 0b110_101_110_101_101u32
+        "S" => 0b011_100_010_001_110u32
+        "T" => 0b111_010_010_010_010u32
+        "U" => 0b101_101_101_101_111u32
+        "V" => 0b101_101_101_101_010u32
+        "W" => 0b101_101_111_111_101u32
+        "X" => 0b101_101_010_101_101u32
+        "Y" => 0b101_101_010_010_010u32
+        "Z" => 0b111_001_010_100_111u32
+        _ => 0u32
+    }
+}

@@ -1,0 +1,37 @@
+// @title Eclipse
+// @about Drag the moon over the sun and the corona comes out.
+// @live
+// @wide
+// @demo blood_animate.ui.eclipse(mut v, "c", s.x, t) { x => Msg.Slide { x } }
+namespace blood_animate.ui
+
+pub fn eclipse<Msg>(mut v: ui.View<Msg>, id: str, x: f32, t: blood_animate.theme.Tokens, move_to: |f32| -> Msg) {
+    let k = v.spring("${id}.k", x, motion.LEAD)
+    let off = (k - 0.5) * 330.0
+    let cover = ui.clamp01(1.0 - off.abs() / 112.0)
+    let full = std.f32.pow(cover, 6.0)
+    v.stack(id, ui.Box { w: .Fixed { pt: 480.0 }, h: .Fixed { pt: 400.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.mix_srgb(ui.Color.from_rgb(0x2C5E9Eu32, 1.0), ui.Color.from_rgb(0x04050Bu32, 1.0), ui.clamp01(std.f32.pow(cover, 1.6)))), radius: 28.0 }) }) { mut v =>
+        blood_animate.base.slide(mut v, 60.0, move_to)
+        v.describe_label("Moon over the sun")
+        v.canvas("sun", ui.Size { w: 480.0, h: 400.0 }) { mut c, _ =>
+            let time = blood_animate.base.secs(c.t_ns)
+            for i in 0u64..50u64 { blood_animate.base.disc(mut c, blood_animate.base.hash(i.to_f32()) * 480.0, blood_animate.base.hash(i.to_f32() * 2.9) * 400.0, 0.7 + 0.6 * blood_animate.base.hash(i.to_f32() * 4.0), ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(full * 0.7)) }
+            for i in 0u64..22u64 { blood_animate.base.disc(mut c, 240.0, 200.0, 60.0 + i.to_f32() * 7.0, ui.Color.from_rgb(0xFFE9B0u32, 1.0).with_alpha(0.03 * (1.0 - full * 0.6))) }
+            for i in 0u64..120u64 {
+                let a = i.to_f32() / 120.0 * blood_animate.base.TAU
+                let long = (26.0 + 62.0 * std.f32.pow(0.5 + 0.5 * std.f32.sin(a * 2.0 + 0.7), 2.0) + 16.0 * std.f32.sin(a * 9.0 + time * 0.6) + 10.0 * std.f32.sin(a * 23.0 - time * 0.9)) * full
+                blood_animate.base.line(mut c, 240.0 + std.f32.cos(a) * 54.0, 200.0 + std.f32.sin(a) * 54.0, 240.0 + std.f32.cos(a) * (58.0 + long), 200.0 + std.f32.sin(a) * (58.0 + long), 7.0, ui.Color.from_rgb(0xDCE8FFu32, 1.0).with_alpha(0.07 * full))
+                blood_animate.base.line(mut c, 240.0 + std.f32.cos(a) * 54.0, 200.0 + std.f32.sin(a) * 54.0, 240.0 + std.f32.cos(a) * (58.0 + long * 0.5), 200.0 + std.f32.sin(a) * (58.0 + long * 0.5), 6.0, ui.Color.from_rgb(0xEEF4FFu32, 1.0).with_alpha(0.16 * full))
+            }
+            blood_animate.base.disc(mut c, 240.0, 200.0, 57.0, ui.Color.from_rgb(0xFFF3CFu32, 1.0))
+        }
+        v.canvas("moon", ui.Size { w: 480.0, h: 400.0 }) { mut c, _ =>
+            blood_animate.base.disc(mut c, 240.0 + off, 200.0, 56.5, ui.Color.mix_srgb(ui.Color.from_rgb(0x40699Fu32, 1.0), ui.Color.from_rgb(0x05060Bu32, 1.0), ui.clamp01(cover * 2.2)))
+            // The last bead of sunlight through a valley on the edge.
+            let bead = ui.clamp01(1.0 - (off.abs() - 3.0).abs() / 4.0)
+            let side: f32 = if off > 0.0 { -1.0 } else { 1.0 }
+            for i in 0u64..9u64 { blood_animate.base.disc(mut c, 240.0 + off + side * 56.0, 194.0, 2.0 + i.to_f32() * 3.4, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(bead * 0.2)) }
+        }
+        blood_animate.base.place(mut v, "h", 0.0, 356.0) { mut v => v.row("r", ui.Box { w: .Fill, align: .Center, justify: .Center }) { mut v => blood_animate.base.text(mut v, "t", if full > 0.6 { "Totality" } else { "Drag the moon" }, 14.0, ui.FACE_SEMIBOLD, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.75)) } }
+    }
+}

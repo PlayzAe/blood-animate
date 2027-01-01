@@ -1,0 +1,63 @@
+// @title Sorting dots
+// @about Ninety people as dots. Ask a different question and they walk to their new groups.
+// @live
+// @wide
+// @demo blood_animate.ui.sorting_dots(mut v, "c", s.i, t) { i => Msg.Pick { i } }
+namespace blood_animate.ui
+
+pub fn sorting_dots<Msg>(mut v: ui.View<Msg>, id: str, by: u32, t: blood_animate.theme.Tokens, ask: |u32| -> Msg) {
+    let asks = ["Everyone", "By team", "By mood", "By distance"]
+    let groups = [["Everyone", "", "", ""], ["Design", "Code", "Sales", "Support"], ["Great", "Fine", "Tired", ""], ["Same city", "Same country", "Abroad", ""]]
+    let many = [1u64, 4u64, 3u64, 3u64][(by % 4u32).to_u64()]
+    // Which group a person is in, for each question.
+    let count: [u64; 4] = [0u64; 4]
+    let at: [ui.canvas.Pt; 90] = [blood_animate.base.pt(0.0, 0.0); 90]
+    for i in 0u64..90u64 {
+        let g = group_of(i, by % 4u32)
+        let n = (count[g]).to_f32()
+        count[g] += 1u64
+        // A sunflower spiral packs each group into a round crowd.
+        let r = 8.4 * std.f32.sqrt(n + 0.5)
+        let a = n * 2.39996
+        let cx = 320.0 + (g.to_f32() - (many - 1u64).to_f32() * 0.5) * (if many == 4u64 { 152.0 } else { 200.0 })
+        let late = motion.Token { enter: motion.Spring { duration: 0.6 + 0.7 * blood_animate.base.hash(i.to_f32()), bounce: 0.0 }, exit: motion.Spring { duration: 0.6, bounce: 0.0 } }
+        at[i] = blood_animate.base.pt(v.spring("${id}.x${i}", cx + std.f32.cos(a) * r, late), v.spring("${id}.y${i}", 112.0 + std.f32.sin(a) * r, late))
+    }
+    v.col(id, ui.Box { w: .Fixed { pt: 640.0 }, gap: 14.0, align: .Center }) { mut v =>
+        v.stack("s", ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 270.0 } }) { mut v =>
+            v.canvas("d", ui.Size { w: 640.0, h: 226.0 }) { mut c, _ =>
+                let time = blood_animate.base.secs(c.t_ns)
+                for i in 0u64..90u64 {
+                    let team = group_of(i, 1u32)
+                    let bob = std.f32.sin(time * 2.0 + i.to_f32()) * 0.9
+                    blood_animate.base.disc(mut c, at[i].x, at[i].y + bob, 5.7, [t.accent, t.warn, t.good, t.paper_2][team])
+                }
+            }
+            for g in 0u64..many {
+                blood_animate.base.place(mut v, "g${g}", 320.0 + (g.to_f32() - (many - 1u64).to_f32() * 0.5) * (if many == 4u64 { 152.0 } else { 200.0 }) - 75.0, 220.0) { mut v =>
+                    v.col("c", ui.Box { w: .Fixed { pt: 150.0 }, gap: 1.0, align: .Center }) { mut v =>
+                        blood_animate.base.text(mut v, "n", "${count[g]}", 21.0, ui.FACE_BOLD, t.paper)
+                        blood_animate.base.text(mut v, "t", groups[(by % 4u32).to_u64()][g], 13.5, ui.FACE_REGULAR, t.paper_2)
+                    }
+                }
+            }
+        }
+        v.row("asks", ui.Box { w: .Hug, gap: 3.0, style: v.style(ui.Style { pad: ui.Insets.all(4.0), ..blood_animate.base.fill(t.ink_2, 15.0) }) }) { mut v =>
+            for i in 0u64..4u64 {
+                let on = i.to_u32() == by
+                v.row_ix(i, ui.Box { w: .Hug, h: .Fixed { pt: 38.0 }, align: .Center, style: v.style(ui.Style { bg: .Some(if on { t.ink_0 } else { ui.Color.clear() }), hover_bg: .Some(t.ink_3), radius: 12.0, pad: ui.Insets.xy(16.0, 0.0) }) }) { mut v =>
+                    v.on_click(ask(i.to_u32()))
+                    v.describe_click_label(asks[i])
+                    blood_animate.base.text(mut v, "t", asks[i], 14.5, ui.FACE_SEMIBOLD, if on { t.paper } else { t.paper_2 })
+                }
+            }
+        }
+    }
+}
+
+/// Which group person `i` is in for question `q`. Made up here; read yours from your data.
+priv fn group_of(i: u64, q: u32) -> u64 {
+    if q == 0u32 { 0u64 } else if q == 1u32 { (blood_animate.base.hash(i.to_f32() * 3.1) * 3.999).to_u64() } else if q == 2u32 { let r = blood_animate.base.hash(i.to_f32() * 5.7)
+    if r < 0.5 { 0u64 } else if r < 0.82 { 1u64 } else { 2u64 } } else { let r = blood_animate.base.hash(i.to_f32() * 8.3)
+    if r < 0.3 { 0u64 } else if r < 0.75 { 1u64 } else { 2u64 } }
+}

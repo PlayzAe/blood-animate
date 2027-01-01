@@ -1,0 +1,55 @@
+// @title Dandelion
+// @about Press to blow. The seeds lift off, drift away and grow back.
+// @live
+// @wide
+// @demo blood_animate.ui.dandelion(mut v, "c", s.since, t) { ns => Msg.Since { ns } }
+namespace blood_animate.ui
+
+pub fn dandelion<Msg>(mut v: ui.View<Msg>, id: str, blown: u64, t: blood_animate.theme.Tokens, blow: |u64| -> Msg) {
+    let age = if blown > 0u64 && v.now_ns > blown { blood_animate.base.secs(v.now_ns - blown) } else { 99.0 }
+    v.stack(id, ui.Box { w: .Fixed { pt: 600.0 }, h: .Fixed { pt: 420.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.from_rgb(0x10141Au32, 1.0)), radius: 28.0 }) }) { mut v =>
+        v.on_click(blow(v.now_ns))
+        v.describe_click_label("Blow")
+        v.canvas("stem", ui.Size { w: 600.0, h: 420.0 }) { mut c, _ =>
+            let sway = std.f32.sin(blood_animate.base.secs(c.t_ns) * 0.9) * 5.0 + 16.0 * std.f32.exp(0.0 - age * 1.4) * std.f32.sin(age * 7.0)
+            c.cubic_bezier(blood_animate.base.pt(176.0, 430.0), blood_animate.base.pt(168.0, 330.0), blood_animate.base.pt(196.0, 260.0), blood_animate.base.pt(200.0 + sway, 172.0), blood_animate.base.pen(5.0, ui.Color.mix_srgb(t.good, ui.Color.from_rgb(0x20301Cu32, 1.0), 0.55)))
+            blood_animate.base.disc(mut c, 200.0 + sway, 170.0, 10.0, ui.Color.from_rgb(0xB79A6Bu32, 1.0))
+        }
+        for part in 0u64..3u64 {
+            v.canvas("s${part}", ui.Size { w: 600.0, h: 420.0 }) { mut c, _ =>
+                let time = blood_animate.base.secs(c.t_ns)
+                let sway = std.f32.sin(time * 0.9) * 5.0 + 16.0 * std.f32.exp(0.0 - age * 1.4) * std.f32.sin(age * 7.0)
+                for i in part * 28u64..part * 28u64 + 28u64 {
+                    let p = blood_animate.base.on_sphere(i, 84u64).turn(0.4, 0.3)
+                    let r = blood_animate.base.hash(i.to_f32() * 4.1)
+                    // Seeds on the near side go first. After five seconds they grow back.
+                    let gone = std.num.max<f32>(age - 0.1 - 0.5 * (0.5 + p.x * 0.5) - r * 0.35, 0.0)
+                    let back = blood_animate.base.ease(5.2 + r, 6.6 + r, age)
+                    let home = age > 5.2 || gone == 0.0
+                    let grow = if age > 5.2 { back } else { 1.0 }
+                    let fx = if home { 0.0 } else { gone * (90.0 + 90.0 * r) + gone * gone * 14.0 }
+                    let fy = if home { 0.0 } else { 0.0 - gone * (26.0 + 34.0 * r) + std.f32.sin(gone * 2.6 + r * 9.0) * 22.0 * ui.clamp01(gone) }
+                    let lean = if home { 0.0 } else { std.f32.sin(gone * 2.2 + r * 7.0) * 0.6 }
+                    let bx = 200.0 + sway * (if home { 1.0 } else { 0.0 }) + p.x * 12.0 + fx
+                    let by = 170.0 + p.y * 12.0 + fy
+                    // Off the head, a seed hangs under its parachute.
+                    let hang = if home { 0.0 } else { ui.clamp01(gone * 2.0) }
+                    let ux = blood_animate.base.lerp(p.x, std.f32.sin(lean), hang)
+                    let uy = blood_animate.base.lerp(p.y, 0.0 - std.f32.cos(lean), hang)
+                    let long = (62.0 + 8.0 * r) * grow * blood_animate.base.lerp(1.0, 0.5, hang)
+                    let tx = bx + ux * long
+                    let ty = by + uy * long
+                    let ink = ui.Color.from_rgb(0xF3F1EAu32, 1.0).with_alpha(0.25 + 0.5 * ui.clamp01(0.5 + p.z * 0.5))
+                    blood_animate.base.line(mut c, bx, by, tx, ty, 0.8, ink)
+                    blood_animate.base.disc(mut c, bx, by, 1.6, ui.Color.from_rgb(0x8A6C45u32, 1.0))
+                    for k in 0u64..6u64 {
+                        let a = (k.to_f32() - 2.5) * 0.42
+                        let hx = ux * std.f32.cos(a) - uy * std.f32.sin(a)
+                        let hy = uy * std.f32.cos(a) + ux * std.f32.sin(a)
+                        blood_animate.base.line(mut c, tx, ty, tx + hx * 11.0 * grow, ty + hy * 11.0 * grow, 0.7, ink)
+                    }
+                }
+            }
+        }
+    }
+}

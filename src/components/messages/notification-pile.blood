@@ -1,0 +1,49 @@
+// @title Notification pile
+// @about A pile that fans open when pressed. Press one to send it away and the rest close the gap.
+// @init list=["Rae: Lunch moved to one", "Build: Passed in 41 seconds", "Mina: The harbour photos are up", "Bank: You were paid"]
+// @wide
+// @demo blood_animate.ui.notification_pile(mut v, "c", s.list, s.on, t, .Toggle, { i => Msg.Drop { i } }, { move text => Msg.Add { text } })
+namespace blood_animate.ui
+
+/// Each item is `who: what`.
+pub fn notification_pile<Msg>(mut v: ui.View<Msg>, id: str, items: [str], open: bool, t: blood_animate.theme.Tokens, move toggle: Msg, dismiss: |u32| -> Msg, add: |move str| -> Msg) {
+    let k = v.spring("${id}.k", if open { 1.0 } else { 0.0 }, motion.REFLOW)
+    v.stack(id, ui.Box { w: .Fixed { pt: 390.0 }, h: .Fixed { pt: 400.0 } }) { mut v =>
+        // Painted from the back of the pile forward.
+        for j in 0u64..items.len {
+            let i = items.len - 1u64 - j
+            if i < 5u64 {
+                let part = items[i].split(": ")
+                let who = part[0].clone()
+                let slot = v.spring("${who}.s", i.to_f32(), motion.REFLOW)
+                let y = 8.0 + blood_animate.base.lerp(slot * 11.0, slot * 78.0, k)
+                let s = 1.0 - 0.055 * slot * (1.0 - k)
+                blood_animate.base.place(mut v, who, 0.0, y) { mut v =>
+                    v.row("c", ui.Box { w: .Fixed { pt: 390.0 }, h: .Fixed { pt: 70.0 }, gap: 13.0, align: .Center, style: v.style(ui.Style { scale: s, pad: ui.Insets.xy(15.0, 0.0), border: .Some(t.line_2), border_w: 1.0, shadow_blur: 20.0, shadow_dy: 8.0, shadow_alpha: 0.25, ..blood_animate.base.fill(ui.Color.mix_srgb(t.ink_2, t.ink_0, 0.14 * slot * (1.0 - k)), 20.0) }) }) { mut v =>
+                        if open { v.on_click(dismiss(i.to_u32()))
+                        v.describe_click_label("Dismiss ${who}") }
+                        blood_animate.base.avatar(mut v, "a", part[0][0u64..1u64].clone(), 40.0, [t.accent, t.good, t.warn, ui.Color.from_rgb(0x7B61C9u32, 1.0)][who.len() % 4u64], ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                        v.col("t", ui.Box { w: .Fill, gap: 2.0 }) { mut v => blood_animate.base.text(mut v, "a", part[0].clone(), 15.0, ui.FACE_SEMIBOLD, t.paper)
+                        blood_animate.base.text(mut v, "b", part[1].clone(), 14.0, ui.FACE_REGULAR, t.paper_2) }
+                        if open { blood_animate.base.icon(mut v, "x", "x", 15.0, t.paper_3) }
+                    }
+                }
+            }
+        }
+        if open {
+            blood_animate.base.place(mut v, "more", 45.0, 342.0) { mut v =>
+                v.row("r", ui.Box { w: .Fixed { pt: 300.0 }, gap: 8.0, align: .Center, justify: .Center }) { mut v =>
+                    blood_animate.base.action(mut v, "fold", "Stack them", false, t, move toggle)
+                    if items.len < 4u64 { blood_animate.base.action(mut v, "b", "Send another", true, t, add(["Rae: Running five minutes late", "Mina: Did you see the fog?", "Post: Your parcel is next door", "Build: Shipped"][(items.len + (if items.len > 0u64 { items[0].len() } else { 1u64 })) % 4u64].clone())) }
+                }
+            }
+        } else {
+            blood_animate.base.place(mut v, "tap", 0.0, 0.0) { mut v =>
+                v.row("t", ui.Box { w: .Fixed { pt: 390.0 }, h: .Fixed { pt: 120.0 } }) { mut v =>
+                    v.on_click(move toggle)
+                    v.describe_click_label("Open ${items.len} notifications")
+                }
+            }
+        }
+    }
+}

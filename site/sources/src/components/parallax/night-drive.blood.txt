@@ -1,0 +1,60 @@
+// @title Night drive
+// @about Steer with the pointer. The road, the pylons and the city all pass at their own speed.
+// @live
+// @wide
+// @demo blood_animate.ui.night_drive(mut v, "c", s.px, t) { x, _ => Msg.Point { x, y: 0.4 } }
+namespace blood_animate.ui
+
+pub fn night_drive<Msg>(mut v: ui.View<Msg>, id: str, px: f32, t: blood_animate.theme.Tokens, steer: |f32, f32| -> Msg) {
+    let turn = (v.spring("${id}.x", px, motion.TRAIL) - 0.5) * 2.0
+    v.stack(id, ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 380.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.from_rgb(0x140B26u32, 1.0)), radius: 28.0 }) }) { mut v =>
+        v.canvas("sky", ui.Size { w: 640.0, h: 380.0 }) { mut c, _ =>
+            for i in 0u64..16u64 { blood_animate.base.rect(mut c, 0.0, i.to_f32() * 12.5, 640.0, 13.0, ui.Color.mix_srgb(ui.Color.from_rgb(0x120A24u32, 1.0), ui.Color.from_rgb(0x7A2458u32, 1.0), i.to_f32() / 16.0), ui.Color.mix_srgb(ui.Color.from_rgb(0x120A24u32, 1.0), ui.Color.from_rgb(0x7A2458u32, 1.0), (i + 1u64).to_f32() / 16.0)) }
+            let sx = 320.0 - turn * 60.0
+            for i in 0u64..20u64 { blood_animate.base.disc(mut c, sx, 150.0, 50.0 + i.to_f32() * 7.0, ui.Color.from_rgb(0xFF9A5Au32, 1.0).with_alpha(0.018)) }
+            blood_animate.base.disc(mut c, sx, 150.0, 58.0, ui.Color.from_rgb(0xFFC46Bu32, 1.0))
+            for i in 0u64..6u64 { blood_animate.base.line(mut c, sx - 62.0, 150.0 + i.to_f32() * 9.0, sx + 62.0, 150.0 + i.to_f32() * 9.0, 1.4 + i.to_f32() * 0.7, ui.Color.mix_srgb(ui.Color.from_rgb(0x7A2458u32, 1.0), ui.Color.from_rgb(0x120A24u32, 1.0), 0.1)) }
+            for i in 0u64..34u64 {
+                let x = i.to_f32() * 27.0 - 130.0 - turn * 105.0
+                let h = 18.0 + 62.0 * blood_animate.base.hash(i.to_f32() * 3.9)
+                blood_animate.base.rect(mut c, x, 201.0 - h, 24.0, h, ui.Color.from_rgb(0x1D1033u32, 1.0), ui.Color.from_rgb(0x2A1440u32, 1.0))
+            }
+        }
+        v.canvas("road", ui.Size { w: 640.0, h: 380.0 }) { mut c, _ =>
+            let time = blood_animate.base.secs(c.t_ns) * 1.3
+            blood_animate.base.rect(mut c, 0.0, 200.0, 640.0, 180.0, ui.Color.from_rgb(0x170B2Au32, 1.0), ui.Color.from_rgb(0x0B0616u32, 1.0))
+            blood_animate.base.quad(mut c, blood_animate.base.pt(320.0 - turn * 40.0 - 5.0, 200.0), blood_animate.base.pt(320.0 - turn * 40.0 + 5.0, 200.0), blood_animate.base.pt(320.0 + turn * 90.0 + 330.0, 384.0), blood_animate.base.pt(320.0 + turn * 90.0 - 330.0, 384.0), ui.Color.from_rgb(0x1B1728u32, 1.0))
+            for i in 0u64..14u64 {
+                // `z` runs from the horizon to the bumper; the square makes near things rush.
+                let trip = (i.to_f32() + time * 2.0 - std.f32.floor(time * 2.0)) / 14.0
+                let z = trip * trip * trip
+                let z2 = z + 0.03 + 0.09 * z
+                let y = 200.0 + 184.0 * z
+                let y2 = 200.0 + 184.0 * ui.clamp01(z2)
+                let cx = 320.0 - turn * 40.0 + turn * 130.0 * z
+                let cx2 = 320.0 - turn * 40.0 + turn * 130.0 * ui.clamp01(z2)
+                blood_animate.base.quad(mut c, blood_animate.base.pt(cx - 1.0 - 5.0 * z, y), blood_animate.base.pt(cx + 1.0 + 5.0 * z, y), blood_animate.base.pt(cx2 + 1.0 + 5.0 * z2, y2), blood_animate.base.pt(cx2 - 1.0 - 5.0 * z2, y2), ui.Color.from_rgb(0xFFE3A3u32, 1.0).with_alpha(0.3 + 0.7 * z))
+            }
+        }
+        v.canvas("posts", ui.Size { w: 640.0, h: 380.0 }) { mut c, _ =>
+            let time = blood_animate.base.secs(c.t_ns) * 1.3
+            for i in 0u64..14u64 {
+                let trip = (i.to_f32() + time * 2.0 - std.f32.floor(time * 2.0)) / 14.0
+                let z = trip * trip * trip
+                let y = 200.0 + 184.0 * z
+                let cx = 320.0 - turn * 40.0 + turn * 130.0 * z
+                for s in 0u64..2u64 {
+                    let side: f32 = if s == 0u64 { -1.0 } else { 1.0 }
+                    let x = cx + side * (9.0 + 400.0 * z)
+                    let tall = 6.0 + 250.0 * z
+                    blood_animate.base.line(mut c, x, y, x, y - tall, 0.8 + 6.0 * z, ui.Color.mix_srgb(ui.Color.from_rgb(0x2B1846u32, 1.0), ui.Color.from_rgb(0x55386Fu32, 1.0), z))
+                    blood_animate.base.line(mut c, x, y - tall, x - side * tall * 0.26, y - tall * 1.03, 0.7 + 5.0 * z, ui.Color.mix_srgb(ui.Color.from_rgb(0x2B1846u32, 1.0), ui.Color.from_rgb(0x55386Fu32, 1.0), z))
+                    for g in 0u64..4u64 { blood_animate.base.disc(mut c, x - side * tall * 0.26, y - tall * 1.02, (1.0 + 12.0 * z) * (1.0 + g.to_f32()), (if s == 0u64 { t.accent } else { ui.Color.from_rgb(0x7CD3FFu32, 1.0) }).with_alpha(0.32 - g.to_f32() * 0.07)) }
+                    blood_animate.base.disc(mut c, x - side * tall * 0.26, y - tall * 1.02, 0.7 + 5.0 * z, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                }
+            }
+        }
+        v.describe_image("Driving a night road")
+    }
+    blood_animate.base.follow(mut v, 640.0, 380.0, steer)
+}

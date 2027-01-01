@@ -201,6 +201,16 @@ Choose how to pay; the chosen card lifts and fills.
 Install: `npx blood-animate add payment-method`
 Call: `blood_animate.ui.payment_method(mut v, "c", [("card", "Card ending 4417"), ("cloud", "Bank transfer"), ("tag", "Store credit, $$18")], s.i, t) { i => Msg.Pick { i } }`
 
+### Paywall
+The story fades into frost. Unlock it and the frost clears down the page.
+Install: `npx blood-animate add paywall`
+Call: `blood_animate.ui.paywall(mut v, "c", s.on, t, .Toggle)`
+
+### Plan slider
+Drag to your team size. The price rolls, the right plan steps forward and you see the saving.
+Install: `npx blood-animate add plan-slider`
+Call: `blood_animate.ui.plan_slider(mut v, "c", s.x, s.on, t, { x => Msg.Slide { x } }, .Toggle)`
+
 ### Pricing with a yearly switch
 Prices roll to the new amount when you change the period.
 Install: `npx blood-animate add pricing-toggle`
@@ -274,6 +284,11 @@ Call: `blood_animate.ui.calendar(mut v, "c", "May 2026", 4u32, 31u32, s.i, t) { 
 Days, hours, minutes and seconds, each in its own ring.
 Install: `npx blood-animate add countdown`
 Call: `blood_animate.ui.countdown(mut v, "c", "Doors open in", 187242u64, t)`
+
+### Date range
+Press the first day, then the last. The band stretches between them, round corners and all.
+Install: `npx blood-animate add date-range`
+Call: `blood_animate.ui.date_range(mut v, "c", s.i, s.n.to_u32(), s.on, t, { i => Msg.Pick { i } }, { by => Msg.Step { by } }, .Toggle)`
 
 ### Day schedule
 Meetings on a timeline with a line for right now.
@@ -387,6 +402,11 @@ New events push in from the top.
 Install: `npx blood-animate add activity-feed`
 Call: `blood_animate.ui.activity_feed(mut v, "c", [("MK", "Mina finished the logo"), ("IA", "Ines added 12 tiles"), ("NK", "Noor left a comment"), ("RO", "Rae renamed a file"), ("TB", "Theo joined")], t)`
 
+### Alerts
+One alert that becomes the next: the icon redraws itself and the colour pours in from it.
+Install: `npx blood-animate add alert-morph`
+Call: `blood_animate.ui.alert_morph(mut v, "c", s.i, s.since, t, { i => Msg.Pick { i } }, { ns => Msg.Since { ns } })`
+
 ### Comment thread
 Replies unfold under a comment.
 Install: `npx blood-animate add comment-thread`
@@ -397,6 +417,11 @@ Mail that slides in, with unread marks that fade when read.
 Install: `npx blood-animate add inbox`
 Call: `blood_animate.ui.inbox(mut v, "c", [("Noor Khan", "The boat is booked"), ("Ines Aalto", "New map tiles"), ("Rae Okafor", "Two notes on the copy")], s.i, s.on, t) { i => Msg.Pick { i } }`
 
+### Invitation
+Press the envelope. The flap lifts, the wax splits and the card slides out.
+Install: `npx blood-animate add invite-envelope`
+Call: `blood_animate.ui.invite_envelope(mut v, "c", "Mina and Rae", "are having a party", "Saturday 14 June at seven", s.on, t, .Toggle)`
+
 ### Live reactions
 Press a reaction and it floats up the screen.
 Install: `npx blood-animate add live-reactions`
@@ -406,6 +431,11 @@ Call: `blood_animate.ui.live_reactions(mut v, "c", s.i, t) { i => Msg.Pick { i }
 It swings and the badge bounces when something arrives.
 Install: `npx blood-animate add notification-bell`
 Call: `blood_animate.ui.notification_bell(mut v, "c", s.n, t, Msg.Step { by: 1i64 })`
+
+### Notification pile
+A pile that fans open when pressed. Press one to send it away and the rest close the gap.
+Install: `npx blood-animate add notification-pile`
+Call: `blood_animate.ui.notification_pile(mut v, "c", s.list, s.on, t, .Toggle, { i => Msg.Drop { i } }, { move text => Msg.Add { text } })`
 
 ### Group call
 Tiles glow round whoever is speaking.
@@ -519,6 +549,16 @@ Call: `blood_animate.ui.login_form(mut v, "c", s.i, t, Msg.Pick { i: (s.i + 1u32
 Three pages that swipe with their own drawings.
 Install: `npx blood-animate add onboarding-slides`
 Call: `blood_animate.ui.onboarding_slides(mut v, "c", ["Draw anywhere", "Share a link", "Pick it up later"], s.i, t) { i => Msg.Pick { i } }`
+
+### Password reset
+Send the link and the form folds into a paper plane. The resend button counts itself back in.
+Install: `npx blood-animate add password-reset`
+Call: `blood_animate.ui.password_reset(mut v, "c", s.text, s.since, t, { move text => Msg.Type { text } }, { ns => Msg.Since { ns } })`
+
+### Sign up
+One question at a time. Each answer folds up above the next one and can be reopened.
+Install: `npx blood-animate add sign-up-form`
+Call: `blood_animate.ui.sign_up_form(mut v, "c", s.list, s.i, t, { i, move text => Msg.Edit { i, text, caret: 0u32 } }, { i => Msg.Pick { i } })`
 
 ### Verified
 A shield fills and a tick lands.
@@ -839,6 +879,11 @@ Points in two groups with a trend line.
 Install: `npx blood-animate add scatter-plot`
 Call: `blood_animate.ui.scatter_plot(mut v, "c", s.on, t, .Toggle)`
 
+### Sorting dots
+Ninety people as dots. Ask a different question and they walk to their new groups.
+Install: `npx blood-animate add sorting-dots`
+Call: `blood_animate.ui.sorting_dots(mut v, "c", s.i, t) { i => Msg.Pick { i } }`
+
 ### Sparkline list
 Tiny trends draw in beside their numbers.
 Install: `npx blood-animate add sparklines`
@@ -970,7 +1015,49 @@ Marks draw themselves as you take turns.
 Install: `npx blood-animate add tic-tac-toe`
 Call: `blood_animate.ui.tic_tac_toe(mut v, "c", s.i, s.n, t) { i => Msg.Pick { i: s.i | 1u32 << (i + (if blood_animate.base.count_bits(s.i) % 2u32 == 0u32 { 0u32 } else { 9u32 })) } }`
 
+## imgui
+
+### Debug console
+A log you can filter by level, with a command line under it. Try help, spawn or clear.
+Install: `npx blood-animate add debug-console`
+Call: `blood_animate.ui.debug_console(mut v, "c", s.list, s.text, s.i, t, { move text => Msg.Type { text } }, { move text => Msg.Add { text } }, { i => Msg.Pick { i } }, { i => Msg.Drop { i } })`
+
+### Debug window
+The classic blue look: headers that fold, a tree, sliders you drag and a live plot. Drag the title, fold it with the arrow.
+Install: `npx blood-animate add debug-window`
+Call: `blood_animate.ui.debug_window(mut v, "c", s.i, s.path, t, { i => Msg.Flip { i } }, { path => Msg.Path { path, held: 0u32 } })`
+
+### Frame profiler
+A flame chart of one frame after another. Run the pointer over it to read a span, press to freeze.
+Install: `npx blood-animate add frame-profiler`
+Call: `blood_animate.ui.frame_profiler(mut v, "c", s.px, s.py, s.on, s.since, t, { x, y => Msg.Point { x, y } }, .Toggle, { ns => Msg.Since { ns } })`
+
+### Key overlay
+Streamer keys and a movement trace. Type W, A, S, D or Space and watch the dot answer.
+Install: `npx blood-animate add key-overlay`
+Call: `blood_animate.ui.key_overlay(mut v, "c", s.keys, s.since, t) { code, down => Msg.Press { code, down } }`
+
+### Mod menu
+A full ImGui style menu for your own game. The dummy beside it wears whatever you switch on: skeleton, chams, box, glow. Drag it round.
+Install: `npx blood-animate add mod-menu`
+Call: `blood_animate.ui.mod_menu(mut v, "c", s.i, s.j, s.path, s.view, t, { i => Msg.Flip { i } }, { i => Msg.Sub { i } }, { path => Msg.Path { path, held: 0u32 } }, { view => Msg.View { view } })`
+
+### Trainer list
+The old arcade trainer: a tall list you drive with the arrow keys and Enter. The banner behind the title never stops moving.
+Install: `npx blood-animate add trainer-list`
+Call: `blood_animate.ui.trainer_list(mut v, "c", s.i, s.j, t, { i => Msg.Flip { i } }, { i => Msg.Sub { i } })`
+
+### Transform gizmo
+The handles from a level editor. Pull an arrow to slide the crate along that axis, or drag empty space to look around.
+Install: `npx blood-animate add transform-gizmo`
+Call: `blood_animate.ui.transform_gizmo(mut v, "c", s.path, s.held, s.view, t, { path, held => Msg.Path { path, held } }, { view => Msg.View { view } })`
+
 ## inputs
+
+### Combobox
+Type to narrow the list. Matches light up inside each row and the list closes round what is left.
+Install: `npx blood-animate add combobox`
+Call: `blood_animate.ui.combobox(mut v, "c", ["Amsterdam", "Accra", "Berlin", "Cape Town", "Helsinki", "Kyoto", "Lagos", "Lisbon", "Melbourne", "Oslo", "Reykjavik", "Seoul"], s.text, s.open, t, { move text => Msg.Type { text } }, .Open, .Close)`
 
 ### Comment box
 Write, format with the toolbar and post. Comments rise into the thread above.
@@ -1038,6 +1125,11 @@ Call: `blood_animate.ui.game_controller(mut v, "c", s.i, t) { i, down => if down
 One heavy Escape key. Press it here or press the real one.
 Install: `npx blood-animate add key-cap`
 Call: `blood_animate.ui.key_cap(mut v, "c", "esc", 27u32, s.keys[27u64], t) { code, down => Msg.Press { code, down } }`
+
+### Light show keyboard
+A gaming board in real 3D with eight light shows. Keys rise with the light. Type on your own keyboard, press a key, or drag beside them to turn it.
+Install: `npx blood-animate add light-keyboard`
+Call: `blood_animate.ui.light_keyboard(mut v, "c", s.keys, s.i, s.view, "BLOOD", t, { i => Msg.Pick { i } }, { code, down => Msg.Press { code, down } }, { view => Msg.View { view } })`
 
 ### Number pad
 A phone keypad that fills a six-digit code.
@@ -1285,6 +1377,11 @@ Call: `blood_animate.ui.select(mut v, "c", ["Small", "Medium", "Large", "Extra l
 
 ## navigation
 
+### App dock
+A desktop dock of app icons. They swell under the pointer, hop when opened and the clock is right.
+Install: `npx blood-animate add app-dock`
+Call: `blood_animate.ui.app_dock(mut v, "c", s.px, s.py, s.i, s.since, s.j, t, { x, y => Msg.Point { x, y } }, { i => Msg.Flip { i } }, { i => Msg.Sub { i } }, { ns => Msg.Since { ns } })`
+
 ### App launcher
 A grid that bursts out from its button.
 Install: `npx blood-animate add app-grid`
@@ -1405,6 +1502,11 @@ Call: `blood_animate.ui.tooltip(mut v, "c", ["bell", "search", "settings"], ["Al
 A spotlight on one control and a note about it.
 Install: `npx blood-animate add tour-step`
 Call: `blood_animate.ui.tour_step(mut v, "c", ["Search finds anything", "Filter narrows the list", "Share sends a link"], s.i, t) { i => Msg.Pick { i } }`
+
+### Type to delete
+The button arms itself letter by letter as you type the name. One wrong letter and it lets go.
+Install: `npx blood-animate add type-to-delete`
+Call: `blood_animate.ui.type_to_delete(mut v, "c", "blood-animate", s.text, s.on, t, { move text => Msg.Type { text } }, .Toggle)`
 
 ## sliders
 
@@ -1659,6 +1761,11 @@ Papers tuck into a frosted pocket. Point at it and they peek out. Press it and t
 Install: `npx blood-animate add glass-folder`
 Call: `blood_animate.ui.glass_folder(mut v, "c", "Field notes", "12 files", s.on, t, .Toggle)`
 
+### Glass keypad
+A lock screen that fills its dots as you press, shakes at a wrong code and opens at 2580.
+Install: `npx blood-animate add glass-keypad`
+Call: `blood_animate.ui.glass_keypad(mut v, "c", s.text, s.since, t, { move text => Msg.Type { text } }, { ns => Msg.Since { ns } })`
+
 ### Magnifying glass
 Drag a real lens over the page. Whatever is under it is drawn again, larger.
 Install: `npx blood-animate add glass-lens`
@@ -1679,6 +1786,11 @@ A bead of glass that stretches as it crosses and squashes when it lands.
 Install: `npx blood-animate add liquid-switch`
 Call: `blood_animate.ui.liquid_switch(mut v, "c", s.on, t, .Toggle)`
 
+### Shatter
+Press the pane. It breaks from exactly where you hit it, then puts itself back together.
+Install: `npx blood-animate add shatter-pane`
+Call: `blood_animate.ui.shatter_pane(mut v, "c", s.path, t) { path => Msg.Path { path, held: 0u32 } }`
+
 ## light
 
 ### Candle
@@ -1686,15 +1798,35 @@ A flame that leans away from the pointer. Click to blow it out, click again to l
 Install: `npx blood-animate add candle`
 Call: `blood_animate.ui.candle(mut v, "c", s.on, s.px, t, .Toggle) { x, y => Msg.Point { x, y } }`
 
+### Disco floor
+Light-up tiles in perspective. They remember where the pointer walked.
+Install: `npx blood-animate add disco-floor`
+Call: `blood_animate.ui.disco_floor(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }`
+
+### Eclipse
+Drag the moon over the sun and the corona comes out.
+Install: `npx blood-animate add eclipse`
+Call: `blood_animate.ui.eclipse(mut v, "c", s.x, t) { x => Msg.Slide { x } }`
+
 ### Torch in the dark
 The words are there, but only where your beam lands.
 Install: `npx blood-animate add flashlight`
 Call: `blood_animate.ui.flashlight(mut v, "c", ["The key is under", "the third stone", "by the old gate"], s.px, s.py, t) { x, y => Msg.Point { x, y } }`
 
+### Laser harp
+Eight strings of light. Break one with the pointer and it rings.
+Install: `npx blood-animate add laser-harp`
+Call: `blood_animate.ui.laser_harp(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }`
+
 ### Laser mirrors
 Turn the mirrors to walk the beam to the lamp. It really bounces.
 Install: `npx blood-animate add laser-mirrors`
 Call: `blood_animate.ui.laser_mirrors(mut v, "c", s.i, t) { i => Msg.Flip { i } }`
+
+### Lighthouse
+The beam sweeps the bay on its own. Move the pointer and you hold the lamp.
+Install: `npx blood-animate add lighthouse`
+Call: `blood_animate.ui.lighthouse(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }`
 
 ### Mirror ball
 Hundreds of little mirrors and the spots they throw round the room. Drag it to spin.
@@ -1716,6 +1848,11 @@ Standing letters lit from where you point. Their shadows stretch across the floo
 Install: `npx blood-animate add shadow-letters`
 Call: `blood_animate.ui.shadow_letters(mut v, "c", "SUNDIAL", s.px, s.py, t) { x, y => Msg.Point { x, y } }`
 
+### Thunderhead
+Press the cloud. The bolt finds its own way to the ground, never the same way twice.
+Install: `npx blood-animate add thunderhead`
+Call: `blood_animate.ui.thunderhead(mut v, "c", s.px, s.since, t, { x, y => Msg.Point { x, y } }, { ns => Msg.Since { ns } })`
+
 ## parallax
 
 ### Deep type
@@ -1728,6 +1865,11 @@ Seven ridges, a moon and birds, each sliding at its own speed.
 Install: `npx blood-animate add layered-hills`
 Call: `blood_animate.ui.layered_hills(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }`
 
+### Night drive
+Steer with the pointer. The road, the pylons and the city all pass at their own speed.
+Install: `npx blood-animate add night-drive`
+Call: `blood_animate.ui.night_drive(mut v, "c", s.px, t) { x, _ => Msg.Point { x, y: 0.4 } }`
+
 ### Paper theatre
 Cut-out frames, one behind another, with a boat between them. Look past the edges.
 Install: `npx blood-animate add paper-theatre`
@@ -1737,6 +1879,11 @@ Call: `blood_animate.ui.paper_theatre(mut v, "c", s.px, s.py, t) { x, y => Msg.P
 Scroll to sink from the surface to the sea floor. Near things pass quickly, far things drift.
 Install: `npx blood-animate add scroll-dive`
 Call: `blood_animate.ui.scroll_dive(mut v, "c", s.x - 0.5, t) { x => Msg.Slide { x: x + 0.5 } }`
+
+### Ship window
+Lean, and you see round the edge of the porthole. Planets sit at their own distances.
+Install: `npx blood-animate add ship-window`
+Call: `blood_animate.ui.ship_window(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }`
 
 ### Room with a view
 A room drawn from where you stand. Move, and the walls, the table and the window all shift in true perspective.
@@ -1750,10 +1897,45 @@ Drifting stars that join up when they come close, and reach for the pointer.
 Install: `npx blood-animate add constellation`
 Call: `blood_animate.ui.constellation(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }`
 
+### Dandelion
+Press to blow. The seeds lift off, drift away and grow back.
+Install: `npx blood-animate add dandelion`
+Call: `blood_animate.ui.dandelion(mut v, "c", s.since, t) { ns => Msg.Since { ns } }`
+
+### Sea of dots
+A field of dots rolling like open water. The pointer drops a stone in it.
+Install: `npx blood-animate add dot-sea`
+Call: `blood_animate.ui.dot_sea(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }`
+
 ### Rising embers
 Sparks lift off a bed of coals and bend round the pointer. Press to stoke it.
 Install: `npx blood-animate add embers`
 Call: `blood_animate.ui.embers(mut v, "c", s.px, s.py, s.since, t, { x, y => Msg.Point { x, y } }, { ns => Msg.Since { ns } })`
+
+### Jar of fireflies
+Press the lid and they leave. Press again and they come home.
+Install: `npx blood-animate add firefly-jar`
+Call: `blood_animate.ui.firefly_jar(mut v, "c", s.on, t, .Toggle)`
+
+### Fireworks
+Press anywhere in the sky to send one up. Four can burn at once.
+Install: `npx blood-animate add fireworks`
+Call: `blood_animate.ui.fireworks(mut v, "c", s.path, s.held, t) { path, held => Msg.Path { path, held } }`
+
+### Ink in water
+Press to let a drop of ink fall and curl through the water.
+Install: `npx blood-animate add ink-drop`
+Call: `blood_animate.ui.ink_drop(mut v, "c", s.path, s.held, t) { path, held => Msg.Path { path, held } }`
+
+### Iron filings
+Two magnets under a sheet of filings. Move the pointer to drag one, press to flip it.
+Install: `npx blood-animate add iron-filings`
+Call: `blood_animate.ui.iron_filings(mut v, "c", s.px, s.py, s.on, t, { x, y => Msg.Point { x, y } }, .Toggle)`
+
+### Jellyfish
+Two thousand dots that pulse, trail and swim after your pointer.
+Install: `npx blood-animate add jellyfish`
+Call: `blood_animate.ui.jellyfish(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }`
 
 ### Shape-shifting particles
 Seven hundred dots that become a ball, a cube, a heart, a ring or a drop. Move through them, press to send a pulse.
@@ -1774,6 +1956,11 @@ Call: `blood_animate.ui.sand_timer(mut v, "c", s.since, t) { ns => Msg.Since { n
 Drag to shake it. The snow flies up and takes its time coming down.
 Install: `npx blood-animate add snow-globe`
 Call: `blood_animate.ui.snow_globe(mut v, "c", s.view, t) { view => Msg.View { view } }`
+
+### Umbrella
+It is pouring. The pointer holds the umbrella, and the rain breaks on it.
+Install: `npx blood-animate add umbrella-rain`
+Call: `blood_animate.ui.umbrella_rain(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }`
 
 ### Vortex
 A thousand specks circling a drain. The pointer is the drain. Press to blow it all outward.
@@ -1807,10 +1994,20 @@ A crowd of eyes that never look away.
 Install: `npx blood-animate add eyes`
 Call: `blood_animate.ui.eyes(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }`
 
+### Gravity
+The pointer has mass. The grid sinks under it and a moon falls into orbit.
+Install: `npx blood-animate add gravity-grid`
+Call: `blood_animate.ui.gravity_grid(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }`
+
 ### Magnet lines
 A field of needles that all turn to face the pointer.
 Install: `npx blood-animate add magnet-lines`
 Call: `blood_animate.ui.magnet_lines(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }`
+
+### Silk cursor
+A ribbon of silk tied to the pointer. It twists as it turns and settles in folds.
+Install: `npx blood-animate add silk-cursor`
+Call: `blood_animate.ui.silk_cursor(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }`
 
 ### Spotlight
 A pool of light follows the pointer across hidden words.

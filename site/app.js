@@ -24,7 +24,7 @@ const GROUPS = {
     buttons: ["Buttons", "Springs on every press, hover and drag.", "M7 8h10a4 4 0 0 1 0 8H7a4 4 0 0 1 0-8M9 12h6"], cards: ["Cards", "Surfaces that tilt, flip, expand and light up.", "M8 4h12v12H8zM4 8v12h12"],
     charts: ["Charts", "Drawn with Blood strokes, moved by springs.", "M4 4v16h16M8 16v-4M12.500 16V7M17 16v-6"], color: ["Colour", "Pickers, swatches and contrast tools.", "M12 3a9 9 0 1 0 0 18c3 0 1-3.500 3-4.500s6 .5 6-4.500a9 9 0 0 0-9-9M7.500 11h.1M10 7.500h.1M15 7.500h.1"],
     data: ["Tables and lists", "Tables, lists, trees and feeds.", "M4 5h16v14H4zM4 10h16M4 14.500h16M10 5v14"], games: ["Games and toys", "Small things to play with.", "M7 8h10q4 0 4 5t-3 5q-2 0-3-3H9q-1 3-3 3-3 0-3-5t4-5M8 11v3M6.500 12.500h3M16 12h.1"],
-    inputs: ["Inputs", "Fields, search, selects and uploads.", "M3 8h18v8H3zM7 10.500v3"], keyboards: ["Keyboards", "Full keyboards, pads and shortcuts.", "M3 7h18v11H3zM6.500 10.500h.1M10 10.500h.1M14 10.500h.1M17.500 10.500h.1M8 14.500h8"],
+    imgui: ["ImGui menus", "Mod menus, overlays and debug windows.", "M3 5h18v14H3zM3 9h18M6.500 12.500h5M6.500 15.500h8M17 12.500h.1M17 15.500h.1"], inputs: ["Inputs", "Fields, search, selects and uploads.", "M3 8h18v8H3zM7 10.500v3"], keyboards: ["Keyboards", "Full keyboards, pads and shortcuts.", "M3 7h18v11H3zM6.500 10.500h.1M10 10.500h.1M14 10.500h.1M17.500 10.500h.1M8 14.500h8"],
     loaders: ["Loaders", "Spinners, progress and empty states.", "M12 3v4M12 17v4M3 12h4M17 12h4M5.600 5.600l2.800 2.800M15.600 15.600l2.800 2.800"], menus: ["Menus", "Dropdowns, palettes and radial menus.", "M4 7h16M4 12h16M4 17h10"],
     navigation: ["Navigation", "Bars, tabs, docks and sidebars.", "M3 5h18v14H3zM9 5v14"], overlays: ["Dialogs and overlays", "Dialogs, sheets, tooltips and toasts.", "M4 8h11v11H4zM9 8V4h11v11h-5"],
     sliders: ["Sliders and dials", "Drag, turn and scrub.", "M4 12h16M12 8.500a3.500 3.500 0 1 1 0 7 3.500 3.500 0 0 1 0-7"], toggles: ["Toggles and choices", "Switches, checkboxes and radios.", "M8 7h8a5 5 0 0 1 0 10H8A5 5 0 0 1 8 7M16 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4"],
@@ -37,7 +37,7 @@ const GROUPS = {
 };
 const CATS = Object.assign({}, ...Object.values(GROUPS));
 /** The photograph that stands for a section on the front page. */
-const COVER = { ai: "prompt-composer", billing: "credit-card", dashboards: "fitness-dashboard", "date-time": "analog-clock", editors: "pen-tool", media: "music-player", messages: "activity-feed", profiles: "leaderboard", tasks: "kanban", buttons: "magnetic-button", cards: "tilt-card", charts: "radar-chart", data: "tree-view", games: "rubik", inputs: "otp-code", keyboards: "full-keyboard", navigation: "dock", "3d": "dotted-globe", glass: "glass-dock", light: "prism", parallax: "view-room", particles: "wisp", shaders: "black-hole", toggles: "theme-toggle" };
+const COVER = { ai: "prompt-composer", billing: "credit-card", dashboards: "fitness-dashboard", "date-time": "analog-clock", editors: "pen-tool", media: "music-player", messages: "activity-feed", profiles: "leaderboard", tasks: "kanban", buttons: "magnetic-button", cards: "tilt-card", charts: "radar-chart", data: "tree-view", games: "rubik", imgui: "mod-menu", inputs: "otp-code", keyboards: "light-keyboard", navigation: "dock", "3d": "dotted-globe", glass: "glass-dock", light: "prism", parallax: "view-room", particles: "wisp", shaders: "black-hole", toggles: "theme-toggle" };
 const ACCENTS = [["Blood red", "#e5202b", "#fff"], ["Shu vermilion", "#f0532c", "#1c0803"], ["Yamabuki gold", "#f3aa36", "#1c1003"], ["Matcha green", "#9dbb5c", "#0f1603"], ["Ai blue", "#0079ea", "#fff"], ["Sakura pink", "#ee83a1", "#22060e"]];
 
 let reg, items = [], byName = new Map();
@@ -145,7 +145,7 @@ async function runTile(tile) {
     const inner = document.createElement("div");
     inner.style.cssText = `position:absolute;left:50%;top:50%;width:${w}px;height:${h}px;transform:translate(-50%,-50%) scale(${k})`;
     box.append(inner);
-    await showBlood(inner, it, { light: !!it.light, accent: it.accent ?? 0, quiet: true });
+    await showBlood(inner, it, { light: !!it.light, accent: store.get("blood-animate-theme", null) === null && !themed ? it.accent ?? 0 : theme, quiet: true });
     if (liveTile !== me && surface.parentNode === inner) { surface.hidden = true; document.body.append(surface); }
   } catch (e) { console.warn(e.message); if (liveTile === me) endLiveTile(); }
 }
@@ -197,7 +197,7 @@ const main = $("#main");
 let leave = null;
 const pages = {
   home() {
-    const show = [["wisp", "Wisp"], ["rubik", "Puzzle cube"], ["prompt-composer", "Prompt composer"], ["full-keyboard", "Keyboard"], ["particle-shapes", "Particles"], ["credit-card", "Credit card"], ["dock", "Dock"]].map(([n, t]) => [byName.get(n), t]).filter((x) => x[0]);
+    const show = [["wisp", "Wisp"], ["rubik", "Puzzle cube"], ["prompt-composer", "Prompt composer"], ["light-keyboard", "Keyboard"], ["particle-shapes", "Particles"], ["credit-card", "Credit card"], ["dock", "Dock"]].map(([n, t]) => [byName.get(n), t]).filter((x) => x[0]);
     const rooms = Object.entries(CATS).filter(([c]) => list(c).length);
     main.innerHTML = `<section class="hero"><h1>Motion for Blood apps</h1><p>${reg.total} animated components and shaders, written in Blood. Copy one file into your project and it is yours to change.</p><div class="acts"><a class="btn pale tall" href="#browse">Browse everything</a>${cmd(`npx ${reg.name} add dock`)}</div></section>
       <section class="show" aria-label="Try one"><div class="stage"></div><a class="btn" id="open">Get the code</a><div class="seg" role="group" aria-label="Component on show">${show.map(([it, t], i) => `<button type="button" data-i="${i}" aria-pressed="${!i}">${t}</button>`).join("")}</div></section>
@@ -212,7 +212,7 @@ const pages = {
     source("src/components/buttons/magnetic-button.blood").then((t) => { const p = $(".proof pre"); if (p) p.innerHTML = paintCode(t.replace(/\r/g, "").replace(/^(\/\/ @.*\n)+/, "").trim()); });
     const stage = $(".show .stage");
     let now = show[0][0];
-    const run = () => { stage.classList.toggle("light", !!now.light); $(".show").style.background = now.light ? "#fafafa" : ""; $("#open").href = `#c-${now.name}`; showBlood(stage, now, { light: !!now.light, accent: now.accent ?? 0 }).catch(() => { stage.innerHTML = `<img src="./shots/${now.name}.webp" alt="" style="width:100%;height:100%;object-fit:contain">`; }); };
+    const run = () => { stage.classList.toggle("light", !!now.light); $(".show").style.background = now.light ? "#fafafa" : ""; $("#open").href = `#c-${now.name}`; showBlood(stage, now, { light: !!now.light, accent: theme }).catch(() => { stage.innerHTML = `<img src="./shots/${now.name}.webp" alt="" style="width:100%;height:100%;object-fit:contain">`; }); };
     $(".show .seg").onclick = (e) => { const b = e.target.closest("[data-i]"); if (!b) return; $$("[data-i]").forEach((x) => x.setAttribute("aria-pressed", x === b)); now = show[b.dataset.i][0]; run(); };
     resident = run;
     run();
@@ -240,7 +240,7 @@ const pages = {
     if (!it) return pages.missing();
     const shader = isShader(it), pool = shader ? list("shaders") : items.filter((i) => !isShader(i));
     const at = pool.indexOf(it), prev = pool.at(at - 1), next = pool[(at + 1) % pool.length];
-    const look = { light: !!it.light, accent: it.accent ?? 0 };
+    const look = { light: !!it.light, accent: theme };
     const near = list(it.category).filter((i) => i !== it), pals = [0, 1, 2, 3].map((k) => near[(list(it.category).indexOf(it) + k) % near.length]).filter((x, i, a) => x && a.indexOf(x) === i);
     const install = `npx ${reg.name} add ${it.name}`;
     const seg = (label, opts, attr) => `<div class="seg" role="group" aria-label="${label}">${opts.map(([t, v], i) => `<button type="button" data-${attr}="${v}" aria-pressed="${!i}">${t}</button>`).join("")}</div>`;
@@ -328,7 +328,7 @@ const pages = {
     return () => { gone = true; stop?.(); pages.step = null; };
   },
   playground() {
-    const comps = items.filter((i) => !isShader(i)), look = { light: false, accent: 0 };
+    const comps = items.filter((i) => !isShader(i)), look = { light: false, accent: theme };
     let now = byName.get(store.get("blood-animate-play", "")) ?? byName.get("sidebar") ?? comps[0];
     if (isShader(now)) now = comps[0];
     main.innerHTML = `<div class="play"><section class="pick" aria-label="Components"><h1>Playground</h1><input id="filter" type="text" placeholder="Filter ${comps.length} components" aria-label="Filter components" autocomplete="off"><div id="names"></div></section>
@@ -371,7 +371,7 @@ const pages = {
 /** Empty pages get company: Wisp, who watches the pointer. */
 function pet(title, text, acts) {
   main.innerHTML = `<div class="empty"><div class="pet"></div><h1>${title}</h1><p>${text}</p><div class="acts">${acts}</div></div>`;
-  const it = byName.get("wisp"), run = () => showBlood($(".pet"), it, { light: false, accent: 0 }).catch(() => $(".pet")?.remove());
+  const it = byName.get("wisp"), run = () => showBlood($(".pet"), it, { light: false, accent: theme }).catch(() => $(".pet")?.remove());
   if (it) { resident = run; run(); }
 }
 /** What a component's function takes, read from its own source: [name, type, meaning]. */
@@ -429,11 +429,13 @@ function askToKeep() {
   }, { once: true }));
 }
 function paintTheme(i) { const [, c, on] = ACCENTS[i]; const r = document.documentElement.style; r.setProperty("--red", c); r.setProperty("--on-red", on); $("#theme").setAttribute("aria-label", `Site colour: ${ACCENTS[i][0]}`); }
+/** Someone picked a colour on this visit. */
+let themed = false;
 let theme = Number(store.get("blood-animate-theme", 0)) || 0;
 const colours = $("#colours");
 const paintColours = () => { colours.innerHTML = ACCENTS.map(([n, c], i) => `<button type="button" data-c="${i}" aria-pressed="${i === theme}"><span style="background:${c}"></span>${n}</button>`).join(""); };
 colours.addEventListener("beforetoggle", () => { paintColours(); const b = $("#theme").getBoundingClientRect(); colours.style.top = `${b.bottom + 10}px`; colours.style.left = `${Math.max(8, Math.min(innerWidth - 240, b.right - 210))}px`; });
-colours.onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; theme = +b.dataset.c; paintTheme(theme); paintColours(); store.set("blood-animate-theme", theme); $(`[data-c="${theme}"]`, colours).focus(); };
+colours.onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; theme = +b.dataset.c; themed = true; paintTheme(theme); const d = $(`.dots [data-accent="${theme}"]`); d ? d.click() : host?.setAccent(theme); paintColours(); store.set("blood-animate-theme", theme); $(`[data-c="${theme}"]`, colours).focus(); };
 paintTheme(theme);
 const keepCount = () => { store.set("blood-animate-saved", [...saved]); $("#savedCount").textContent = saved.size || ""; $("#savedLink").setAttribute("aria-label", `Saved, ${saved.size} items`); };
 

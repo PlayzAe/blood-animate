@@ -1,0 +1,49 @@
+// @title Jar of fireflies
+// @about Press the lid and they leave. Press again and they come home.
+// @live
+// @wide
+// @demo blood_animate.ui.firefly_jar(mut v, "c", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn firefly_jar<Msg>(mut v: ui.View<Msg>, id: str, open: bool, t: blood_animate.theme.Tokens, move toggle: Msg) {
+    let k = ui.clamp01(v.spring("${id}.k", if open { 1.0 } else { 0.0 }, motion.Token { enter: motion.Spring { duration: 2.6, bounce: 0.0 }, exit: motion.Spring { duration: 2.0, bounce: 0.0 } }))
+    let lid = v.spring("${id}.l", if open { 1.0 } else { 0.0 }, motion.MORPH)
+    v.stack(id, ui.Box { w: .Fixed { pt: 440.0 }, h: .Fixed { pt: 440.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.from_rgb(0x0A0F14u32, 1.0)), radius: 28.0 }) }) { mut v =>
+        v.on_click(move toggle)
+        v.describe_click_label(if open { "Call them home" } else { "Lift the lid" })
+        v.canvas("jar", ui.Size { w: 440.0, h: 440.0 }) { mut c, _ =>
+            for i in 0u64..16u64 { blood_animate.base.disc(mut c, 220.0, 290.0, 30.0 + i.to_f32() * 11.0, ui.Color.from_rgb(0xFFE27Au32, 1.0).with_alpha(0.011 * (1.0 - k * 0.8))) }
+            blood_animate.base.line(mut c, 170.0, 260.0, 170.0, 350.0, 3.0, ui.Color.from_rgb(0xCFE3EEu32, 1.0).with_alpha(0.5))
+            blood_animate.base.line(mut c, 270.0, 260.0, 270.0, 350.0, 3.0, ui.Color.from_rgb(0xCFE3EEu32, 1.0).with_alpha(0.5))
+            c.cubic_bezier(blood_animate.base.pt(170.0, 260.0), blood_animate.base.pt(170.0, 236.0), blood_animate.base.pt(184.0, 236.0), blood_animate.base.pt(184.0, 214.0), blood_animate.base.pen(3.0, ui.Color.from_rgb(0xCFE3EEu32, 1.0).with_alpha(0.5)))
+            c.cubic_bezier(blood_animate.base.pt(270.0, 260.0), blood_animate.base.pt(270.0, 236.0), blood_animate.base.pt(256.0, 236.0), blood_animate.base.pt(256.0, 214.0), blood_animate.base.pen(3.0, ui.Color.from_rgb(0xCFE3EEu32, 1.0).with_alpha(0.5)))
+            c.cubic_bezier(blood_animate.base.pt(170.0, 350.0), blood_animate.base.pt(170.0, 380.0), blood_animate.base.pt(270.0, 380.0), blood_animate.base.pt(270.0, 350.0), blood_animate.base.pen(3.0, ui.Color.from_rgb(0xCFE3EEu32, 1.0).with_alpha(0.5)))
+            blood_animate.base.line(mut c, 181.0, 268.0, 181.0, 334.0, 5.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.13))
+            let a = lid * 0.5
+            let lx = 220.0 + lid * 62.0
+            let ly = 204.0 - lid * 26.0
+            blood_animate.base.line(mut c, lx - std.f32.cos(a) * 36.0, ly - std.f32.sin(a) * 36.0, lx + std.f32.cos(a) * 36.0, ly + std.f32.sin(a) * 36.0, 17.0, ui.Color.from_rgb(0xA8875Au32, 1.0))
+            blood_animate.base.line(mut c, lx - std.f32.cos(a) * 36.0, ly - 4.0 - std.f32.sin(a) * 36.0, lx + std.f32.cos(a) * 36.0, ly - 4.0 + std.f32.sin(a) * 36.0, 3.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.2))
+        }
+        v.canvas("flies", ui.Size { w: 440.0, h: 440.0 }) { mut c, _ =>
+            let time = blood_animate.base.secs(c.t_ns)
+            for i in 0u64..26u64 {
+                let r = blood_animate.base.hash(i.to_f32() * 1.3)
+                let r2 = blood_animate.base.hash(i.to_f32() * 2.9)
+                let u = blood_animate.base.ease(r * 0.4, r * 0.4 + 0.6, k)
+                let wild = time * (0.5 + 0.5 * r)
+                let hx = 220.0 + std.f32.sin(wild * 1.7 + r * 30.0) * 38.0
+                let hy = 300.0 + std.f32.cos(wild * 1.3 + r2 * 30.0) * 50.0
+                let ox = 220.0 + std.f32.sin(wild * 0.6 + r2 * 40.0) * 195.0
+                let oy = 170.0 + std.f32.cos(wild * 0.5 + r * 40.0) * 140.0
+                // Everyone leaves by the neck: across the middle of the trip they are pulled toward it.
+                let neck = std.f32.sin(u * blood_animate.base.PI)
+                let x = blood_animate.base.lerp(blood_animate.base.lerp(hx, ox, u), 220.0, neck * 0.85)
+                let y = blood_animate.base.lerp(blood_animate.base.lerp(hy, oy, u), 205.0, neck * 0.7)
+                let lit = std.f32.pow(0.5 + 0.5 * std.f32.sin(time * (1.4 + r) + r2 * 20.0), 2.0)
+                for g in 0u64..5u64 { blood_animate.base.disc(mut c, x, y, 4.0 + g.to_f32() * 3.4, ui.Color.from_rgb(0xFFE27Au32, 1.0).with_alpha(0.09 * lit)) }
+                blood_animate.base.disc(mut c, x, y, 1.9, ui.Color.mix_srgb(ui.Color.from_rgb(0x7A6B2Cu32, 1.0), ui.Color.from_rgb(0xFFF6C9u32, 1.0), lit))
+            }
+        }
+    }
+}

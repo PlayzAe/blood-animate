@@ -1,0 +1,45 @@
+// @title Key overlay
+// @about Streamer keys and a movement trace. Type W, A, S, D or Space and watch the dot answer.
+// @live
+// @keys
+// @demo blood_animate.ui.key_overlay(mut v, "c", s.keys, s.since, t) { code, down => Msg.Press { code, down } }
+namespace blood_animate.ui
+
+pub fn key_overlay<Msg>(mut v: ui.View<Msg>, id: str, held: [bool; 128], since: u64, t: blood_animate.theme.Tokens, press: |u32, bool| -> Msg) {
+    let keys: [(u32, str, f32, f32, f32); 5] = [(87u32, "W", 58.0, 0.0, 54.0), (65u32, "A", 0.0, 58.0, 54.0), (83u32, "S", 58.0, 58.0, 54.0), (68u32, "D", 116.0, 58.0, 54.0), (32u32, "", 0.0, 116.0, 170.0)]
+    let slow = motion.Token { enter: motion.Spring { duration: 0.55, bounce: 0.0 }, exit: motion.Spring { duration: 0.55, bounce: 0.0 } }
+    v.row(id, ui.Box { w: .Hug, gap: 22.0, align: .Center, style: v.style(ui.Style { pad: ui.Insets.all(20.0), ..blood_animate.base.fill(ui.Color.from_rgb(0x0B0C10u32, 1.0).with_alpha(0.92), 12.0) }) }) { mut v =>
+        v.stack("keys", ui.Box { w: .Fixed { pt: 170.0 }, h: .Fixed { pt: 170.0 } }) { mut v =>
+            for (code, name, x, y, w) in keys {
+                let k = ui.clamp01(v.spring("k${code}", down01(held, code.to_u64()), motion.Token { enter: motion.Spring { duration: 0.06, bounce: 0.0 }, exit: motion.Spring { duration: 0.45, bounce: 0.0 } }))
+                blood_animate.base.place(mut v, "p${code}", x, y) { mut v =>
+                    v.row("k", ui.Box { w: .Fixed { pt: w }, h: .Fixed { pt: 54.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.mix_srgb(ui.Color.from_rgb(0x1B1E27u32, 1.0), t.accent, k)), border: .Some(ui.Color.mix_srgb(ui.Color.from_rgb(0x343947u32, 1.0), ui.Color.from_rgb(0xFFFFFFu32, 1.0), k)), border_w: 1.5, radius: 7.0, scale: 1.0 - 0.06 * k }) }) { mut v =>
+                        v.on_drag { ev => match ev.kind { .Start => .Some(press(code, true)), .End => .Some(press(code, false)), .Cancel => .Some(press(code, false)), _ => .None } }
+                        v.describe_label(if name == "" { "Space" } else { name })
+                        if name == "" { blood_animate.base.block(mut v, "b", 56.0, 4.0, ui.Color.mix_srgb(ui.Color.from_rgb(0x8A90A2u32, 1.0), t.accent_ink, k), 2.0) } else { blood_animate.base.text(mut v, "t", name, 21.0, ui.FACE_BOLD, ui.Color.mix_srgb(ui.Color.from_rgb(0xC9CDD9u32, 1.0), t.accent_ink, k)) }
+                    }
+                }
+            }
+        }
+        let tail: [ui.canvas.Pt; 10] = [blood_animate.base.pt(0.0, 0.0); 10]
+        for i in 0u64..10u64 {
+            let d = motion.Token { enter: motion.Spring { duration: 0.2 + i.to_f32() * 0.09, bounce: 0.0 }, exit: motion.Spring { duration: 0.2 + i.to_f32() * 0.09, bounce: 0.0 } }
+            tail[i] = blood_animate.base.pt(85.0 + v.spring("x${i}", down01(held, 68u64) - down01(held, 65u64), d) * 58.0, 85.0 + v.spring("y${i}", down01(held, 83u64) - down01(held, 87u64), d) * 58.0)
+        }
+        let jump = v.spring("jump", down01(held, 32u64), slow)
+        v.canvas("trace", ui.Size { w: 170.0, h: 170.0 }) { mut c, _ =>
+            for i in 0u64..3u64 { blood_animate.base.ring(mut c, 85.0, 85.0, 26.0 + i.to_f32() * 27.0, 0.0, 1.0, 1.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.14)) }
+            blood_animate.base.line(mut c, 4.0, 85.0, 166.0, 85.0, 1.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.12))
+            blood_animate.base.line(mut c, 85.0, 4.0, 85.0, 166.0, 1.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.12))
+            for i in 0u64..9u64 { let n = 8u64 - i
+            blood_animate.base.line(mut c, tail[n].x, tail[n].y, tail[n + 1u64].x, tail[n + 1u64].y, 9.0 - n.to_f32() * 0.8, t.accent.with_alpha(0.5 - n.to_f32() * 0.05)) }
+            blood_animate.base.disc(mut c, tail[0].x, tail[0].y, 8.0 + 9.0 * jump, t.accent.with_alpha(0.35))
+            blood_animate.base.disc(mut c, tail[0].x, tail[0].y, 7.0 + 3.0 * jump, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+        }
+    }
+    blood_animate.base.keys(mut v, press)
+}
+
+priv fn down01(held: [bool; 128], code: u64) -> f32 {
+    if held[code] { 1.0 } else { 0.0 }
+}

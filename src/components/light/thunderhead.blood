@@ -1,0 +1,65 @@
+// @title Thunderhead
+// @about Press the cloud. The bolt finds its own way to the ground, never the same way twice.
+// @live
+// @wide
+// @demo blood_animate.ui.thunderhead(mut v, "c", s.px, s.since, t, { x, y => Msg.Point { x, y } }, { ns => Msg.Since { ns } })
+namespace blood_animate.ui
+
+pub fn thunderhead<Msg>(mut v: ui.View<Msg>, id: str, px: f32, struck: u64, t: blood_animate.theme.Tokens, point: |f32, f32| -> Msg, strike: |u64| -> Msg) {
+    let time = blood_animate.base.secs(v.now_ns)
+    // Left alone, it strikes by itself every few seconds.
+    let by_hand = struck > 0u64 && v.now_ns > struck && v.now_ns - struck < 4000000000u64
+    let round = if by_hand { blood_animate.base.secs(struck) } else { std.f32.floor(time / 2.6) }
+    let age = if by_hand { blood_animate.base.secs(v.now_ns - struck) } else { time - std.f32.floor(time / 2.6) * 2.6 }
+    let aim = v.spring("${id}.x", px, motion.SWIFT) * 640.0
+    let flash = std.f32.exp(0.0 - age * 6.0) * (0.65 + 0.35 * std.f32.sin(age * 70.0))
+    v.stack(id, ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 400.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.mix_srgb(ui.Color.from_rgb(0x080A12u32, 1.0), ui.Color.from_rgb(0x5A6C96u32, 1.0), ui.clamp01(flash * 0.6))), radius: 28.0 }) }) { mut v =>
+        v.on_click(strike(v.now_ns))
+        v.describe_click_label("Strike")
+        v.canvas("bolt", ui.Size { w: 640.0, h: 400.0 }) { mut c, _ =>
+            if age < 1.5 {
+                let x = 320.0 + (blood_animate.base.hash(round * 1.3) - 0.5) * 120.0
+                let y: f32 = 96.0
+                let glow = ui.clamp01(std.f32.exp(0.0 - age * 2.6))
+                for i in 0u64..26u64 {
+                    let left = (26u64 - i).to_f32()
+                    let nx = x + (blood_animate.base.hash(i.to_f32() * 3.7 + round) - 0.5) * 48.0 + (aim - x) / left * 0.8
+                    let ny = y + 10.6
+                    if i.to_f32() / 26.0 < age * 22.0 {
+                        blood_animate.base.line(mut c, x, y, nx, ny, 16.0, ui.Color.from_rgb(0x8FB2FFu32, 1.0).with_alpha(0.1 * glow))
+                        blood_animate.base.line(mut c, x, y, nx, ny, 7.0, ui.Color.from_rgb(0xB9CEFFu32, 1.0).with_alpha(0.28 * glow))
+                        blood_animate.base.line(mut c, x, y, nx, ny, 2.6, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(glow))
+                        if blood_animate.base.hash(i.to_f32() * 9.1 + round) > 0.68 {
+                            let bx = nx
+                            let by = ny
+                            let side: f32 = if blood_animate.base.hash(i.to_f32() + round * 2.0) > 0.5 { 1.0 } else { -1.0 }
+                            for k in 0u64..7u64 {
+                                let cx = bx + side * (5.0 + 13.0 * blood_animate.base.hash((k + i * 7u64).to_f32() + round))
+                                let cy = by + 4.0 + 11.0 * blood_animate.base.hash((k + i * 11u64).to_f32() + round)
+                                blood_animate.base.line(mut c, bx, by, cx, cy, 1.7 - k.to_f32() * 0.2, ui.Color.from_rgb(0xDCE7FFu32, 1.0).with_alpha(glow * (0.85 - k.to_f32() * 0.1)))
+                                bx = cx
+                                by = cy
+                            }
+                        }
+                    }
+                    x = nx
+                    y = ny
+                }
+                for k in 0u64..12u64 { blood_animate.base.disc(mut c, x, 374.0, 6.0 + k.to_f32() * 8.0, ui.Color.from_rgb(0xC9DAFFu32, 1.0).with_alpha(0.06 * glow)) }
+            }
+        }
+        v.canvas("cloud", ui.Size { w: 640.0, h: 400.0 }) { mut c, _ =>
+            for i in 0u64..46u64 {
+                let r = blood_animate.base.hash(i.to_f32() * 1.7)
+                let x = 90.0 + i.to_f32() * 10.2
+                let puff = std.f32.sin(i.to_f32() / 45.0 * blood_animate.base.PI)
+                blood_animate.base.disc(mut c, x + std.f32.sin(time * 0.3 + i.to_f32()) * 5.0, 74.0 - puff * 22.0 * r + 12.0 * (1.0 - puff), 24.0 + 26.0 * puff * (0.5 + 0.5 * r), ui.Color.mix_srgb(ui.Color.from_rgb(0x1A1E2Bu32, 1.0), ui.Color.from_rgb(0xA9BCEBu32, 1.0), ui.clamp01(flash * (0.3 + 0.7 * r))))
+            }
+            blood_animate.base.line(mut c, 0.0, 396.0, 640.0, 396.0, 40.0, ui.Color.mix_srgb(ui.Color.from_rgb(0x0C0F0Eu32, 1.0), ui.Color.from_rgb(0x3D4A58u32, 1.0), ui.clamp01(flash)))
+        }
+        v.canvas("rain", ui.Size { w: 640.0, h: 400.0 }) { mut c, _ => for i in 0u64..90u64 { let u = blood_animate.base.phase(c.t_ns + i * 91000000u64, 0.7 + 0.4 * blood_animate.base.hash(i.to_f32()))
+        let x = blood_animate.base.hash(i.to_f32() * 2.1) * 680.0 - 20.0
+        blood_animate.base.line(mut c, x + 6.0, 110.0 + u * 280.0, x, 126.0 + u * 280.0, 0.9, ui.Color.from_rgb(0xA9C0DDu32, 1.0).with_alpha(0.22 + 0.5 * ui.clamp01(flash))) } }
+    }
+    blood_animate.base.follow(mut v, 640.0, 400.0, point)
+}

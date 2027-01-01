@@ -1,0 +1,48 @@
+// @title Sign up
+// @about One question at a time. Each answer folds up above the next one and can be reopened.
+// @init list=["", "", ""]
+// @demo blood_animate.ui.sign_up_form(mut v, "c", s.list, s.i, t, { i, move text => Msg.Edit { i, text, caret: 0u32 } }, { i => Msg.Pick { i } })
+namespace blood_animate.ui
+
+/// `values` holds the name, email and password. `step` is the open question, or 3 when finished.
+pub fn sign_up_form<Msg>(mut v: ui.View<Msg>, id: str, values: [str], step: u32, t: blood_animate.theme.Tokens, edit: |u32, move str| -> Msg, go: |u32| -> Msg) {
+    let asks = ["What should we call you?", "Where can we reach you?", "Pick a password"]
+    let hints = ["Your name", "you@example.com", "Eight characters or more"]
+    let done = step >= 3u32
+    let fin = v.spring("${id}.f", if done { 1.0 } else { 0.0 }, motion.REFLOW)
+    v.col(id, ui.Box { w: .Fixed { pt: 380.0 }, gap: 10.0, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.card(t, 26.0, 20.0) }) }) { mut v =>
+        for i in 0u64..3u64 {
+            let value = if i < values.len { values[i].clone() } else { "" }
+            let open = i.to_u32() == step
+            let k = ui.clamp01(v.spring("o${i}", if open { 1.0 } else { 0.0 }, motion.REFLOW))
+            let past = i.to_u32() < step
+            let ok = if i == 0u64 { value.len() > 1u64 } else if i == 1u64 { value.contains("@") && value.contains(".") } else { value.len() >= 8u64 }
+            v.col("q${i}", ui.Box { w: .Fill, h: .Fixed { pt: 46.0 + 100.0 * k }, gap: 12.0, style: v.style(ui.Style { bg: .Some(ui.Color.mix_srgb(t.ink_1, t.ink_2, if past { 1.0 } else { k })), radius: 16.0, clip_children: true, pad: ui.Insets.xy(15.0, 12.0) }) }) { mut v =>
+                v.row("h", ui.Box { w: .Fill, h: .Fixed { pt: 22.0 }, gap: 10.0, align: .Center }) { mut v =>
+                    if !open && !done { v.on_click(go(i.to_u32()))
+                    v.describe_click_label(asks[i]) }
+                    v.row("n", ui.Box { w: .Fixed { pt: 22.0 }, h: .Fixed { pt: 22.0 }, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(if past { t.good } else if open { t.accent } else { t.ink_3 }, 99.0)) }) { mut v => if past { blood_animate.base.icon(mut v, "i", "check", 13.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0)) } else { blood_animate.base.text(mut v, "n", "${i + 1u64}", 12.5, ui.FACE_SEMIBOLD, if open { t.accent_ink } else { t.paper_3 }) } }
+                    blood_animate.base.text(mut v, "t", if past { if i == 2u64 { "Password set" } else { value.clone() } } else { asks[i] }, 15.0, ui.FACE_SEMIBOLD, if past || open { t.paper } else { t.paper_3 })
+                }
+                if k > 0.3 {
+                    v.row("f", ui.Box { w: .Fill, h: .Fixed { pt: 48.0 }, gap: 8.0, align: .Center, style: v.style(ui.Style { opacity: ui.clamp01(k * 2.0 - 1.0) }) }) { mut v =>
+                        v.field("v", hints[i], value, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 46.0 }, style: v.style(ui.Style { bg: .Some(t.ink_1), color: .Some(t.paper), border: .Some(if ok { t.good } else { t.line_2 }), border_w: 1.5, radius: 13.0, font: ui.Font.sized(15.5, ui.FACE_REGULAR), pad: ui.Insets.xy(14.0, 0.0) }) }, { move text => edit(i.to_u32(), text) })
+                        if ok { v.on_key(.Enter, ui.Mods {}, go(step + 1u32)) }
+                        v.row("go", ui.Box { w: .Fixed { pt: 46.0 }, h: .Fixed { pt: 46.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(if ok { t.accent } else { t.ink_3 }), pressed_bg: .Some(t.paper), radius: 13.0 }) }) { mut v =>
+                            if ok { v.on_click(go(step + 1u32)) }
+                            v.describe_click_label("Next")
+                            blood_animate.base.icon(mut v, "i", "arrow-right", 19.0, if ok { t.accent_ink } else { t.paper_3 })
+                        }
+                    }
+                }
+            }
+        }
+        if fin > 0.02 {
+            v.row("end", ui.Box { w: .Fill, h: .Fixed { pt: 52.0 * ui.clamp01(fin) }, align: .Center, justify: .Center, style: v.style(ui.Style { opacity: ui.clamp01(fin), hover_bg: .Some(ui.Color.mix_srgb(t.accent, t.paper, 0.12)), ..blood_animate.base.fill(t.accent, 15.0) }) }) { mut v =>
+                v.on_click(go(0u32))
+                v.describe_click_label("Start over")
+                blood_animate.base.text(mut v, "t", "All set. Go in", 15.5, ui.FACE_SEMIBOLD, t.accent_ink)
+            }
+        }
+    }
+}

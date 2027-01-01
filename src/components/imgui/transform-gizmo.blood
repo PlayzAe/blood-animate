@@ -1,0 +1,116 @@
+// @title Transform gizmo
+// @about The handles from a level editor. Pull an arrow to slide the crate along that axis, or drag empty space to look around.
+// @live
+// @wide
+// @demo blood_animate.ui.transform_gizmo(mut v, "c", s.path, s.held, s.view, t, { path, held => Msg.Path { path, held } }, { view => Msg.View { view } })
+namespace blood_animate.ui
+
+/// `pos` holds x, y and z, then where they stood when the drag began. `axis` is the arrow held: 1, 2, 3, or 0.
+pub fn transform_gizmo<Msg>(mut v: ui.View<Msg>, id: str, pos: [f32; 12], axis: u32, view: blood_animate.base.View3, t: blood_animate.theme.Tokens, move_to: |[f32; 12], u32| -> Msg, turn: |blood_animate.base.View3| -> Msg) {
+    let zoom = view.zoom
+    let yaw = view.yaw + 0.6
+    let pitch = std.f32.clamp(view.pitch - 0.45, -1.4, -0.08)
+    let (x, y, z) = (pos[0], pos[1], pos[2])
+    let o = gizmo_point(yaw, pitch, zoom, x, y + 26.0, z)
+    let tips = [gizmo_point(yaw, pitch, zoom, x + 105.0, y + 26.0, z), gizmo_point(yaw, pitch, zoom, x, y + 131.0, z), gizmo_point(yaw, pitch, zoom, x, y + 26.0, z + 105.0)]
+    let inks = [ui.Color.from_rgb(0xFF4D5Eu32, 1.0), ui.Color.from_rgb(0x7BE06Au32, 1.0), ui.Color.from_rgb(0x4C8DFFu32, 1.0)]
+    v.stack(id, ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 420.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.from_rgb(0x16181Du32, 1.0)), radius: 22.0 }) }) { mut v =>
+        v.canvas("w", ui.Size { w: 640.0, h: 420.0 }) { mut c, _ =>
+            for i in 0u64..21u64 {
+                let q = i.to_f32() * 30.0 - 300.0
+                let strong = if i == 10u64 { 0.3 } else { 0.1 }
+                let a = gizmo_point(yaw, pitch, zoom, q, 0.0, -300.0)
+                let b = gizmo_point(yaw, pitch, zoom, q, 0.0, 300.0)
+                blood_animate.base.line(mut c, a.x, a.y, b.x, b.y, 1.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(strong))
+                let d = gizmo_point(yaw, pitch, zoom, -300.0, 0.0, q)
+                let e = gizmo_point(yaw, pitch, zoom, 300.0, 0.0, q)
+                blood_animate.base.line(mut c, d.x, d.y, e.x, e.y, 1.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(strong))
+            }
+            // Its shadow, then the three sides of the crate that face you.
+            blood_animate.base.quad(mut c, gizmo_point(yaw, pitch, zoom, x - 26.0, 0.0, z - 26.0), gizmo_point(yaw, pitch, zoom, x + 26.0, 0.0, z - 26.0), gizmo_point(yaw, pitch, zoom, x + 26.0, 0.0, z + 26.0), gizmo_point(yaw, pitch, zoom, x - 26.0, 0.0, z + 26.0), ui.Color.from_rgb(0x000000u32, 1.0).with_alpha(0.4))
+            let faces: [(blood_animate.base.P3, f32); 6] = [(blood_animate.base.p3(0.0, 1.0, 0.0), 1.0), (blood_animate.base.p3(1.0, 0.0, 0.0), 0.62), (blood_animate.base.p3(-1.0, 0.0, 0.0), 0.62), (blood_animate.base.p3(0.0, 0.0, 1.0), 0.8), (blood_animate.base.p3(0.0, 0.0, -1.0), 0.8), (blood_animate.base.p3(0.0, -1.0, 0.0), 0.3)]
+            for (n, lit) in faces {
+                if blood_animate.base.p3(n.x, 0.0 - n.y, n.z).turn(yaw, pitch).z > 0.02 {
+                    let a = if n.x.abs() > 0.5 { blood_animate.base.p3(0.0, 1.0, 0.0) } else { blood_animate.base.p3(1.0, 0.0, 0.0) }
+                    let b = if n.y.abs() > 0.5 || n.x.abs() > 0.5 { blood_animate.base.p3(0.0, 0.0, 1.0) } else { blood_animate.base.p3(0.0, 1.0, 0.0) }
+                    blood_animate.base.quad(mut c, crate_point(yaw, pitch, zoom, x, y, z, n, a, b, -1.0, -1.0), crate_point(yaw, pitch, zoom, x, y, z, n, a, b, 1.0, -1.0), crate_point(yaw, pitch, zoom, x, y, z, n, a, b, 1.0, 1.0), crate_point(yaw, pitch, zoom, x, y, z, n, a, b, -1.0, 1.0), ui.Color.mix_srgb(ui.Color.from_rgb(0x000000u32, 1.0), t.accent, lit))
+                    blood_animate.base.quad(mut c, crate_point(yaw, pitch, zoom, x, y, z, n, a, b, -0.72, -0.72), crate_point(yaw, pitch, zoom, x, y, z, n, a, b, 0.72, -0.72), crate_point(yaw, pitch, zoom, x, y, z, n, a, b, 0.72, 0.72), crate_point(yaw, pitch, zoom, x, y, z, n, a, b, -0.72, 0.72), ui.Color.mix_srgb(ui.Color.from_rgb(0x000000u32, 1.0), t.accent, lit * 0.78))
+                    let g = crate_point(yaw, pitch, zoom, x, y, z, n, a, b, -0.72, -0.72)
+                    let h = crate_point(yaw, pitch, zoom, x, y, z, n, a, b, 0.72, 0.72)
+                    blood_animate.base.line(mut c, g.x, g.y, h.x, h.y, 5.0 * view.zoom, ui.Color.mix_srgb(ui.Color.from_rgb(0x000000u32, 1.0), t.accent, lit))
+                }
+            }
+            for i in 0u64..3u64 {
+                let on = axis == i.to_u32() + 1u32
+                let ink = if on { ui.Color.from_rgb(0xFFE14Du32, 1.0) } else { inks[i] }
+                if on { let a = [gizmo_point(yaw, pitch, zoom, -900.0, y + 26.0, z), gizmo_point(yaw, pitch, zoom, x, -900.0, z), gizmo_point(yaw, pitch, zoom, x, y + 26.0, -900.0)][i]
+                let b = [gizmo_point(yaw, pitch, zoom, 600.0, y + 26.0, z), gizmo_point(yaw, pitch, zoom, x, 600.0, z), gizmo_point(yaw, pitch, zoom, x, y + 26.0, 600.0)][i]
+                blood_animate.base.line(mut c, a.x, a.y, b.x, b.y, 1.0, ink.with_alpha(0.5)) }
+                let p = tips[i]
+                let dx = p.x - o.x
+                let dy = p.y - o.y
+                let m = std.f32.sqrt(dx * dx + dy * dy) + 0.001
+                blood_animate.base.line(mut c, o.x, o.y, p.x, p.y, if on { 5.0 } else { 3.6 }, ink)
+                c.tri_solid(blood_animate.base.pt(p.x + dx / m * 17.0, p.y + dy / m * 17.0), blood_animate.base.pt(p.x - dy / m * 8.0, p.y + dx / m * 8.0), blood_animate.base.pt(p.x + dy / m * 8.0, p.y - dx / m * 8.0), ink, 0u32)
+            }
+            blood_animate.base.disc(mut c, o.x, o.y, 5.5, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+        }
+        blood_animate.base.place(mut v, "read", 16.0, 14.0) { mut v =>
+            v.row("r", ui.Box { w: .Hug, gap: 6.0 }) { mut v =>
+                for i in 0u64..3u64 { v.row_ix(i, ui.Box { w: .Fixed { pt: 92.0 }, h: .Fixed { pt: 28.0 }, gap: 8.0, align: .Center, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.fill(ui.Color.from_rgb(0x0C0D10u32, 1.0), 4.0) }) }) { mut v => blood_animate.base.block(mut v, "c", 4.0, 28.0, inks[i], 0.0)
+                blood_animate.base.text(mut v, "t", "${["X", "Y", "Z"][i]} ${pos[i].to_i64()}", 13.0, ui.FACE_MONO, ui.Color.from_rgb(0xFFFFFFu32, 1.0)) } }
+            }
+        }
+        v.on_input(|move ev: ui.InputEvent| -> ui.Reply<Msg> {
+            match ev.kind {
+                .Down { .. } => {
+                    for i in 0u64..3u64 {
+                        let p = tips[i]
+                        let dx = p.x - o.x
+                        let dy = p.y - o.y
+                        let m = dx * dx + dy * dy + 0.001
+                        let u = ((ev.x - o.x) * dx + (ev.y - o.y) * dy) / m
+                        let off = ((ev.x - o.x) * dy - (ev.y - o.y) * dx).abs() / std.f32.sqrt(m)
+                        if u > 0.15 && u < 1.25 && off < 13.0 {
+                            let next = pos
+                            next[3] = pos[i]
+                            next[4] = ev.x
+                            next[5] = ev.y
+                            return .Send(move_to(next, i.to_u32() + 1u32))
+                        }
+                    }
+                    .Send(turn(blood_animate.base.View3 { gripped: true, grip_x: ev.x, grip_y: ev.y, ..view }))
+                }
+                .Move => {
+                    if axis > 0u32 {
+                        // How far the pointer went along the arrow, as drawn, is how far the crate goes along the axis.
+                        let i = (axis - 1u32).to_u64()
+                        let dx = tips[i].x - o.x
+                        let dy = tips[i].y - o.y
+                        let m = dx * dx + dy * dy + 60.0
+                        let next = pos
+                        let to = pos[3] + ((ev.x - pos[4]) * dx + (ev.y - pos[5]) * dy) / m * 105.0
+                        next[i] = std.f32.clamp(to, if i == 1u64 { 0.0 } else { -240.0 }, if i == 1u64 { 150.0 } else { 240.0 })
+                        return .Send(move_to(next, axis))
+                    }
+                    if view.gripped { .Send(turn(blood_animate.base.View3 { yaw: view.yaw + (ev.x - view.grip_x) * 0.008, pitch: std.f32.clamp(view.pitch - (ev.y - view.grip_y) * 0.006, -0.95, 0.37), grip_x: ev.x, grip_y: ev.y, ..view })) } else { .Pass }
+                }
+                .Up { .. } => if axis > 0u32 { .Send(move_to(pos, 0u32)) } else { .Send(turn(blood_animate.base.View3 { gripped: false, ..view })) }
+                .Cancel => if axis > 0u32 { .Send(move_to(pos, 0u32)) } else { .Send(turn(blood_animate.base.View3 { gripped: false, ..view })) }
+                .Wheel { dy, .. } => .Send(turn(blood_animate.base.View3 { zoom: std.f32.clamp(view.zoom * (1.0 - dy * 0.0016), 0.5, 1.7), ..view }))
+                _ => .Pass
+            }
+        })
+        v.describe_image("A crate with handles for its three axes")
+    }
+}
+
+priv fn crate_point(yaw: f32, pitch: f32, zoom: f32, x: f32, y: f32, z: f32, n: blood_animate.base.P3, a: blood_animate.base.P3, b: blood_animate.base.P3, f: f32, g: f32) -> ui.canvas.Pt {
+    gizmo_point(yaw, pitch, zoom, x + (n.x + a.x * f + b.x * g) * 26.0, y + 26.0 + (n.y + a.y * f + b.y * g) * 26.0, z + (n.z + a.z * f + b.z * g) * 26.0)
+}
+
+priv fn gizmo_point(yaw: f32, pitch: f32, zoom: f32, x: f32, y: f32, z: f32) -> ui.canvas.Pt {
+    let p = blood_animate.base.p3(x, 0.0 - y, z).turn(yaw, pitch)
+    let n = 900.0 / (900.0 - p.z) * zoom
+    blood_animate.base.pt(320.0 + p.x * n, 230.0 + p.y * n)
+}

@@ -1,0 +1,69 @@
+// @title Ship window
+// @about Lean, and you see round the edge of the porthole. Planets sit at their own distances.
+// @live
+// @wide
+// @demo blood_animate.ui.ship_window(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn ship_window<Msg>(mut v: ui.View<Msg>, id: str, px: f32, py: f32, t: blood_animate.theme.Tokens, point: |f32, f32| -> Msg) {
+    let lx = (v.spring("${id}.x", px, motion.TRAIL) - 0.5) * 2.0
+    let ly = (v.spring("${id}.y", py, motion.TRAIL) - 0.5) * 2.0
+    v.stack(id, ui.Box { w: .Fixed { pt: 460.0 }, h: .Fixed { pt: 460.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.from_rgb(0x1A1C22u32, 1.0)), radius: 34.0 }) }) { mut v =>
+        v.stack("hole", ui.Box { w: .Fixed { pt: 460.0 }, h: .Fixed { pt: 460.0 } }) { mut v =>
+            v.canvas("space", ui.Size { w: 460.0, h: 460.0 }) { mut c, _ =>
+                let time = blood_animate.base.secs(c.t_ns)
+                blood_animate.base.disc(mut c, 230.0, 230.0, 172.0, ui.Color.from_rgb(0x04050Cu32, 1.0))
+                for i in 0u64..170u64 {
+                    // Nearer stars slide further as you lean.
+                    let deep = blood_animate.base.hash(i.to_f32() * 4.4)
+                    let x = 230.0 + (blood_animate.base.hash(i.to_f32()) - 0.5) * 420.0 - lx * (4.0 + 26.0 * deep) - time * (0.6 + 2.0 * deep)
+                    let y = 230.0 + (blood_animate.base.hash(i.to_f32() * 2.2) - 0.5) * 420.0 - ly * (4.0 + 26.0 * deep)
+                    let wrap = 230.0 - 210.0 + (x - 20.0) - std.f32.floor((x - 20.0) / 420.0) * 420.0
+                    let d = std.f32.sqrt((wrap - 230.0) * (wrap - 230.0) + (y - 230.0) * (y - 230.0))
+                    if d < 168.0 { blood_animate.base.disc(mut c, wrap, y, 0.5 + 1.1 * deep, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.25 + 0.7 * deep)) }
+                }
+            }
+            v.canvas("planet", ui.Size { w: 460.0, h: 460.0 }) { mut c, _ =>
+                let time = blood_animate.base.secs(c.t_ns)
+                let x = 262.0 - lx * 44.0
+                let y = 262.0 - ly * 44.0
+                // A ringed planet, lit from the upper left: the far half of the ring goes first.
+                for half in 0u64..2u64 {
+                    for i in 0u64..60u64 {
+                        let a = blood_animate.base.PI * half.to_f32() + i.to_f32() / 60.0 * blood_animate.base.PI
+                        let b = blood_animate.base.PI * half.to_f32() + (i + 1u64).to_f32() / 60.0 * blood_animate.base.PI
+                        let a = a + blood_animate.base.PI
+                        let b = b + blood_animate.base.PI
+                        blood_animate.base.line(mut c, x + std.f32.cos(a) * 104.0, y + std.f32.sin(a) * 24.0 - std.f32.cos(a) * 26.0, x + std.f32.cos(b) * 104.0, y + std.f32.sin(b) * 24.0 - std.f32.cos(b) * 26.0, 7.0, ui.Color.from_rgb(0xE9CFA6u32, 1.0).with_alpha(0.55))
+                    }
+                    if half == 0u64 {
+                        blood_animate.base.disc(mut c, x, y, 60.0, ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x1A0A14u32, 1.0), 0.55))
+                        for i in 0u64..26u64 { let k = i.to_f32() / 25.0
+                        blood_animate.base.disc(mut c, x - 20.0 * k, y - 20.0 * k, 60.0 - 28.0 * k, ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0xFFD9B0u32, 1.0), k * 0.5).with_alpha(0.1)) }
+                    }
+                }
+                let mx = 150.0 - lx * 88.0 + std.f32.sin(time * 0.2) * 9.0
+                let my = 172.0 - ly * 88.0
+                blood_animate.base.disc(mut c, mx, my, 22.0, ui.Color.from_rgb(0x343B4Cu32, 1.0))
+                for i in 0u64..12u64 { let k = i.to_f32() / 11.0
+                blood_animate.base.disc(mut c, mx - 7.0 * k, my - 7.0 * k, 22.0 - 10.0 * k, ui.Color.from_rgb(0xD6DEEEu32, 1.0).with_alpha(0.1)) }
+            }
+            v.canvas("wall", ui.Size { w: 460.0, h: 460.0 }) { mut c, _ =>
+                // Everything outside the glass, then the depth of the frame on the side you lean from.
+                blood_animate.base.ring(mut c, 230.0, 230.0, 262.0, 0.0, 1.0, 188.0, ui.Color.from_rgb(0x23262Eu32, 1.0))
+                for i in 0u64..14u64 { blood_animate.base.ring(mut c, 230.0 + lx * i.to_f32() * 1.5, 230.0 + ly * i.to_f32() * 1.5, 171.0 + i.to_f32() * 0.6, 0.0, 1.0, 4.0, ui.Color.mix_srgb(ui.Color.from_rgb(0x0C0D11u32, 1.0), ui.Color.from_rgb(0x565C6Bu32, 1.0), i.to_f32() / 14.0).with_alpha(0.8)) }
+                blood_animate.base.ring(mut c, 230.0 + lx * 21.0, 230.0 + ly * 21.0, 194.0, 0.0, 1.0, 26.0, ui.Color.from_rgb(0x3A3F4Bu32, 1.0))
+                blood_animate.base.ring(mut c, 230.0 + lx * 21.0, 230.0 + ly * 21.0, 205.0, 0.62, 1.12, 2.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.25))
+                for i in 0u64..12u64 { let a = i.to_f32() / 12.0 * blood_animate.base.TAU
+                let x = 230.0 + lx * 21.0 + std.f32.cos(a) * 194.0
+                let y = 230.0 + ly * 21.0 + std.f32.sin(a) * 194.0
+                blood_animate.base.disc(mut c, x, y, 6.0, ui.Color.from_rgb(0x20232Au32, 1.0))
+                blood_animate.base.disc(mut c, x - 0.8, y - 0.8, 4.6, ui.Color.from_rgb(0x7C8494u32, 1.0))
+                blood_animate.base.line(mut c, x - std.f32.cos(a) * 3.0, y - std.f32.sin(a) * 3.0, x + std.f32.cos(a) * 3.0, y + std.f32.sin(a) * 3.0, 1.3, ui.Color.from_rgb(0x2A2E37u32, 1.0)) }
+                c.cubic_bezier(blood_animate.base.pt(112.0, 176.0), blood_animate.base.pt(126.0, 124.0), blood_animate.base.pt(166.0, 98.0), blood_animate.base.pt(206.0, 92.0), blood_animate.base.pen(7.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.1)))
+            }
+        }
+        v.describe_image("Planets seen through a porthole")
+    }
+    blood_animate.base.follow(mut v, 460.0, 460.0, point)
+}

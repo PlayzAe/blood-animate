@@ -1,0 +1,57 @@
+// @title Trainer list
+// @about The old arcade trainer: a tall list you drive with the arrow keys and Enter. The banner behind the title never stops moving.
+// @live
+// @keys
+// @init i=5
+// @wide
+// @demo blood_animate.ui.trainer_list(mut v, "c", s.i, s.j, t, { i => Msg.Flip { i } }, { i => Msg.Sub { i } })
+namespace blood_animate.ui
+
+/// Arrow keys move `at`, Enter flips that row's bit in `flags`.
+pub fn trainer_list<Msg>(mut v: ui.View<Msg>, id: str, flags: u32, at: u32, t: blood_animate.theme.Tokens, flip: |u32| -> Msg, go: |u32| -> Msg) {
+    let rows = ["Endless lives", "Big heads", "Moon gravity", "Night lighting", "Show hitboxes", "Slow motion", "Every door open"]
+    let y = v.spring("${id}.y", at.to_f32() * 40.0, motion.SWIFT)
+    v.col(id, ui.Box { w: .Fixed { pt: 330.0 }, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x000000u32, 1.0).with_alpha(0.86)), radius: 4.0, clip_children: true }) }) { mut v =>
+        v.stack("head", ui.Box { w: .Fixed { pt: 330.0 }, h: .Fixed { pt: 92.0 } }) { mut v =>
+            v.canvas("b", ui.Size { w: 330.0, h: 92.0 }) { mut c, _ =>
+                let time = blood_animate.base.secs(c.t_ns)
+                blood_animate.base.rect(mut c, 0.0, 0.0, 330.0, 92.0, ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x000000u32, 1.0), 0.1), ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x000000u32, 1.0), 0.62))
+                for l in 0u64..9u64 { for i in 0u64..22u64 { let a = i.to_f32() * 15.0
+                blood_animate.base.line(mut c, a, banner_wave(l, time, a), a + 15.0, banner_wave(l, time, a + 15.0), 1.3, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.05 + l.to_f32() * 0.03)) } }
+            }
+            v.col("t", ui.Box { w: .Fixed { pt: 330.0 }, h: .Fixed { pt: 92.0 }, align: .Center, justify: .Center }) { mut v => blood_animate.base.text(mut v, "t", "TRAINER", 31.0, ui.FACE_BOLD, ui.Color.from_rgb(0xFFFFFFu32, 1.0)) }
+        }
+        v.row("sub", ui.Box { w: .Fill, h: .Fixed { pt: 30.0 }, align: .Center, justify: .SpaceBetween, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x000000u32, 1.0)), pad: ui.Insets.xy(13.0, 0.0) }) }) { mut v => blood_animate.base.text(mut v, "a", "PLAYER OPTIONS", 12.5, ui.FACE_SEMIBOLD, t.accent)
+        blood_animate.base.text(mut v, "b", "${at + 1u32} / 7", 12.5, ui.FACE_MONO, ui.Color.from_rgb(0xFFFFFFu32, 1.0)) }
+        v.stack("list", ui.Box { w: .Fixed { pt: 330.0 }, h: .Fixed { pt: 280.0 } }) { mut v =>
+            blood_animate.base.place(mut v, "sel", 0.0, y) { mut v => blood_animate.base.block(mut v, "s", 330.0, 40.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0.0) }
+            for i in 0u64..7u64 {
+                blood_animate.base.place(mut v, "r${i}", 0.0, i.to_f32() * 40.0) { mut v =>
+                    let near = ui.clamp01(1.0 - (y - i.to_f32() * 40.0).abs() / 24.0)
+                    let on = flags & (1u32 << i.to_u32()) != 0u32
+                    v.row("r", ui.Box { w: .Fixed { pt: 330.0 }, h: .Fixed { pt: 40.0 }, align: .Center, justify: .SpaceBetween, pad: ui.Insets.xy(13.0, 0.0) }) { mut v =>
+                        v.on_click(if i.to_u32() == at { flip(at) } else { go(i.to_u32()) })
+                        v.describe_click_label(rows[i])
+                        blood_animate.base.text(mut v, "t", rows[i], 15.5, ui.FACE_MEDIUM, ui.Color.mix_srgb(ui.Color.from_rgb(0xFFFFFFu32, 1.0), ui.Color.from_rgb(0x000000u32, 1.0), near))
+                        v.canvas("o", ui.Size { w: 22.0, h: 22.0 }) { mut c, _ => blood_animate.base.ring(mut c, 11.0, 11.0, 7.5, 0.0, 1.0, 2.0, ui.Color.mix_srgb(ui.Color.from_rgb(0xFFFFFFu32, 1.0), ui.Color.from_rgb(0x000000u32, 1.0), near))
+                        if on { blood_animate.base.disc(mut c, 11.0, 11.0, 4.6, t.accent) } }
+                    }
+                }
+            }
+        }
+        v.row("foot", ui.Box { w: .Fill, h: .Fixed { pt: 34.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x000000u32, 1.0)) }) }) { mut v => blood_animate.base.text(mut v, "t", "Arrow keys, then Enter", 12.5, ui.FACE_MEDIUM, ui.Color.from_rgb(0x8A90A2u32, 1.0)) }
+    }
+    v.on_input(|move ev: ui.InputEvent| -> ui.Reply<Msg> {
+        match ev.kind {
+            .Key { key, .. } => {
+                let code = blood_animate.base.key_code(key)
+                if code == 3u32 { .Send(go((at + 6u32) % 7u32)) } else if code == 4u32 { .Send(go((at + 1u32) % 7u32)) } else if code == 13u32 { .Send(flip(at)) } else { .Pass }
+            }
+            _ => .Pass
+        }
+    })
+}
+
+priv fn banner_wave(l: u64, time: f32, x: f32) -> f32 {
+    16.0 + l.to_f32() * 8.5 + std.f32.sin(x * 0.021 + time * 1.1 + l.to_f32() * 0.35) * 15.0
+}

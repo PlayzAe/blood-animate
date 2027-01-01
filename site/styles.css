@@ -87,8 +87,8 @@ kbd { font: 13px var(--mono); }
 .hero p { max-width: 33em; color: var(--ink2); font-size: 19px; text-wrap: pretty; }
 .hero .acts { justify-content: center; padding-top: 8px; } .hero .cmd { min-width: 340px; text-align: left; }
 .show { position: relative; margin: clamp(28px, 4vw, 56px) var(--side) 0; border-radius: 36px; background: #151515; padding-bottom: 72px; }
-.show .stage { height: clamp(420px, 56vh, 620px); border-radius: 36px; background: none; }
-.show .seg { position: absolute; z-index: 4; left: 50%; bottom: 18px; translate: -50% 0; max-width: calc(100% - 24px); overflow-x: auto; background: rgb(32 30 35 / 0.86); backdrop-filter: blur(14px); scrollbar-width: none; } .show .seg button { white-space: nowrap; }
+.show .stage { height: clamp(540px, 56vh, 640px); border-radius: 36px; background: none; }
+.show .seg { position: absolute; z-index: 4; left: 50%; bottom: 18px; translate: -50% 0; max-width: calc(100% - 24px); overflow-x: auto; background: rgb(32 30 35 / 0.86); backdrop-filter: blur(14px); scrollbar-width: none; } .show .seg button { flex: none; width: auto; white-space: nowrap; }
 .show .btn { position: absolute; z-index: 4; right: 18px; top: 18px; }
 .part { padding: clamp(64px, 8vw, 120px) var(--side) 0; display: grid; gap: 28px; }
 .part > header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 40px; } .part > header p { max-width: 36em; margin-top: 10px; color: var(--ink2); font-size: 17px; }

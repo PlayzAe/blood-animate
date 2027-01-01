@@ -1,0 +1,115 @@
+// @title Debug window
+// @about The classic blue look: headers that fold, a tree, sliders you drag and a live plot. Drag the title, fold it with the arrow.
+// @live
+// @wide
+// @init i=11
+// @init path=[0.4, 0.7, 0.3, 0.9, 0.2, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+// @demo blood_animate.ui.debug_window(mut v, "c", s.i, s.path, t, { i => Msg.Flip { i } }, { path => Msg.Path { path, held: 0u32 } })
+namespace blood_animate.ui
+
+/// `open` has a bit for each fold: 0 the window, 1 to 3 the headers, 4 and 5 the tree, 6 and 7 the ticks.
+pub fn debug_window<Msg>(mut v: ui.View<Msg>, id: str, open: u32, vals: [f32; 12], t: blood_animate.theme.Tokens, flip: |u32| -> Msg, set: |[f32; 12]| -> Msg) {
+    let blue = ui.Color.mix_srgb(ui.Color.from_rgb(0x294A7Au32, 1.0), t.accent, 0.35)
+    let heads = ["Values", "Scene", "Frame times"]
+    let tall: [f32; 3] = [120.0, if fold_open(open, 4u32) { if fold_open(open, 5u32) { 148.0 } else { 100.0 } } else { 52.0 }, 92.0]
+    let w0 = ui.clamp01(v.spring("${id}.w", if fold_open(open, 0u32) { 1.0 } else { 0.0 }, motion.REFLOW))
+    let k: [f32; 3] = [0.0; 3]
+    let full: f32 = 14.0
+    for i in 0u64..3u64 { k[i] = ui.clamp01(v.spring("${id}.k${i}", if fold_open(open, i.to_u32() + 1u32) { 1.0 } else { 0.0 }, motion.REFLOW))
+    full += 29.0 + tall[i] * k[i] }
+    v.stack(id, ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 420.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.from_rgb(0x1A1C20u32, 1.0)), radius: 20.0 }) }) { mut v =>
+        v.canvas("dots", ui.Size { w: 640.0, h: 420.0 }) { mut c, _ => for i in 0u64..240u64 { blood_animate.base.disc(mut c, (i % 20u64).to_f32() * 33.0 + 7.0, (i / 20u64).to_f32() * 36.0 + 12.0, 1.1, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.09)) } }
+        blood_animate.base.place(mut v, "win", 120.0 + vals[8], 16.0 + vals[9]) { mut v =>
+            v.col("w", ui.Box { w: .Fixed { pt: 400.0 }, h: .Fixed { pt: 27.0 + full * w0 }, style: v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x0F0F0Fu32, 1.0).with_alpha(0.94)), border: .Some(ui.Color.from_rgb(0x6E6E80u32, 1.0).with_alpha(0.5)), border_w: 1.0, radius: 4.0, clip_children: true }) }) { mut v =>
+                v.row("bar", ui.Box { w: .Fill, h: .Fixed { pt: 27.0 }, gap: 7.0, align: .Center, style: v.style(ui.Style { bg: .Some(blue), pad: ui.Insets.xy(7.0, 0.0) }) }) { mut v =>
+                    v.row("f", ui.Box { w: .Fixed { pt: 20.0 }, h: .Fixed { pt: 20.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(t.accent), radius: 99.0 }) }) { mut v => v.on_click(flip(0u32))
+                    v.describe_click_label("Fold the window")
+                    im_arrow(mut v, w0) }
+                    v.row("grab", ui.Box { w: .Fill, h: .Fill, align: .Center }) { mut v =>
+                        v.on_drag { ev =>
+                            let next = vals
+                            if ev.kind is .Start { next[10] = vals[8]
+                            next[11] = vals[9] } else if ev.kind is .Move { next[8] = std.f32.clamp(vals[10] + ev.dx, -116.0, 236.0)
+                            next[9] = std.f32.clamp(vals[11] + ev.dy, -12.0, 372.0) } else { return .None }
+                            .Some(set(next))
+                        }
+                        v.describe_label("Drag the window")
+                        blood_animate.base.text(mut v, "t", "Debug", 13.0, ui.FACE_MONO, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                    }
+                }
+                v.col("in", ui.Box { w: .Fill, gap: 4.0, pad: ui.Insets.all(8.0) }) { mut v =>
+                    for h in 0u64..3u64 {
+                        v.row("h${h}", ui.Box { w: .Fill, h: .Fixed { pt: 25.0 }, gap: 7.0, align: .Center, style: v.style(ui.Style { bg: .Some(t.accent.with_alpha(0.32)), hover_bg: .Some(t.accent.with_alpha(0.7)), radius: 2.0, pad: ui.Insets.xy(6.0, 0.0) }) }) { mut v =>
+                            v.on_click(flip(h.to_u32() + 1u32))
+                            v.describe_click_label(heads[h])
+                            im_arrow(mut v, k[h])
+                            blood_animate.base.text(mut v, "t", heads[h], 13.0, ui.FACE_MONO, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                        }
+                        if k[h] > 0.02 {
+                            v.col("b${h}", ui.Box { w: .Fill, h: .Fixed { pt: tall[h] * k[h] - 4.0 }, gap: 5.0, style: v.style(ui.Style { clip_children: true, pad: ui.Insets.xy(4.0, 4.0) }) }) { mut v =>
+                                if h == 0u64 {
+                                    for i in 0u64..4u64 {
+                                        v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 23.0 }, gap: 9.0, align: .Center }) { mut v =>
+                                            v.stack("s", ui.Box { w: .Fixed { pt: 244.0 }, h: .Fixed { pt: 23.0 }, style: v.style(ui.Style { bg: .Some(t.accent.with_alpha(0.2)), hover_bg: .Some(t.accent.with_alpha(0.32)), radius: 2.0 }) }) { mut v =>
+                                                v.on_drag { ev =>
+                                                if ev.kind is .Cancel || ev.rect.w < 20.0 { return .None }
+                                                let next = vals
+                                                next[i] = ui.clamp01((ev.x - ev.rect.x - 6.0) / (ev.rect.w - 6.0 * 2.0))
+                                                .Some(set(next))
+                                                }
+                                                v.describe_label(["speed", "height", "friction", "scale"][i])
+                                                blood_animate.base.place(mut v, "g", 2.0 + vals[i] * 228.0, 2.0) { mut v => blood_animate.base.block(mut v, "g", 12.0, 19.0, t.accent, 2.0) }
+                                                v.row("l", ui.Box { w: .Fixed { pt: 244.0 }, h: .Fixed { pt: 23.0 }, align: .Center, justify: .Center }) { mut v => blood_animate.base.text(mut v, "t", "0.${(vals[i] * 999.0).to_u64() + 1000u64}".replace("0.1", "0."), 12.5, ui.FACE_MONO, ui.Color.from_rgb(0xFFFFFFu32, 1.0)) }
+                                            }
+                                            blood_animate.base.text(mut v, "n", ["speed", "height", "friction", "scale"][i], 12.5, ui.FACE_MONO, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                                        }
+                                    }
+                                }
+                                if h == 1u64 {
+                                    let rows: [(str, f32, u32, bool); 6] = [("world", 0.0, 4u32, true), ("player", 20.0, 5u32, fold_open(open, 4u32)), ("camera", 40.0, 99u32, fold_open(open, 4u32) && fold_open(open, 5u32)), ("lantern", 40.0, 99u32, fold_open(open, 4u32) && fold_open(open, 5u32)), ("harbour", 20.0, 99u32, fold_open(open, 4u32)), ("sky", 0.0, 99u32, true)]
+                                    for (name, pad, bit, there) in rows {
+                                        if there {
+                                            v.row(name, ui.Box { w: .Fill, h: .Fixed { pt: 19.0 }, gap: 6.0, align: .Center, style: v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(t.accent.with_alpha(0.3)), pad: ui.Insets { left: pad + 4.0, top: 0.0, right: 0.0, bottom: 0.0 } }) }) { mut v =>
+                                                if bit < 99u32 { v.on_click(flip(bit))
+                                                v.describe_click_label(name)
+                                                im_arrow(mut v, if fold_open(open, bit) { 1.0 } else { 0.0 }) } else { v.row("dot", ui.Box { w: .Fixed { pt: 12.0 }, h: .Fixed { pt: 12.0 }, align: .Center, justify: .Center }) { mut v => blood_animate.base.block(mut v, "d", 4.0, 4.0, ui.Color.from_rgb(0xFFFFFFu32, 1.0), 4.0) } }
+                                                blood_animate.base.text(mut v, "t", name, 12.5, ui.FACE_MONO, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                                            }
+                                        }
+                                    }
+                                }
+                                if h == 2u64 {
+                                    v.canvas("plot", ui.Size { w: 374.0, h: 80.0 }) { mut c, _ =>
+                                        let time = blood_animate.base.secs(c.t_ns)
+                                        blood_animate.base.rect(mut c, 0.0, 0.0, 374.0, 80.0, ui.Color.from_rgb(0x24262Cu32, 1.0), ui.Color.from_rgb(0x24262Cu32, 1.0))
+                                        for i in 0u64..62u64 {
+                                            let q = std.f32.floor(time * 30.0) - (62u64 - i).to_f32()
+                                            let ms = 0.25 + 0.1 * std.f32.sin(q * 0.11) + 0.12 * blood_animate.base.hash(q) + (if blood_animate.base.hash(q * 1.9) > 0.95 { 0.4 } else { 0.0 }) * vals[0]
+                                            blood_animate.base.rect(mut c, i.to_f32() * 6.0 + 2.0, 78.0 - ms * 74.0, 5.0, ms * 74.0, if ms > 0.55 { t.bad } else { ui.Color.from_rgb(0xE6B330u32, 1.0) }, if ms > 0.55 { t.bad } else { ui.Color.from_rgb(0xE6B330u32, 1.0) })
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The small triangle that points right when folded and down when open.
+pub fn im_arrow<Msg>(mut v: ui.View<Msg>, open: f32) {
+    v.canvas("arrow", ui.Size { w: 12.0, h: 12.0 }) { mut c, _ =>
+        let a = open * blood_animate.base.PI * 0.5
+        c.tri_solid(arrow_tip(a, 0.0), arrow_tip(a, 2.0944), arrow_tip(a, 4.1888), ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0u32)
+    }
+}
+
+priv fn fold_open(open: u32, b: u32) -> bool {
+    open & (1u32 << b) != 0u32
+}
+
+priv fn arrow_tip(a: f32, q: f32) -> ui.canvas.Pt {
+    blood_animate.base.pt(6.0 + std.f32.cos(a + q) * 5.0, 6.0 + std.f32.sin(a + q) * 5.0)
+}

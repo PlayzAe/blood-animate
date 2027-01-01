@@ -5,7 +5,7 @@
 <h1 align="center">Blood Animate</h1>
 
 <p align="center">
-  <b>451 animated UI components, 3D scenes, and WGSL shaders for the <a href="https://blood-lang.org/">Blood</a> language.<br />
+  <b>490 animated UI components, 3D scenes, and WGSL shaders for the <a href="https://blood-lang.org/">Blood</a> language.<br />
   Every preview is real compiled Blood WebAssembly or WebGPU. Copy one file and it is yours.</b>
 </p>
 
@@ -14,7 +14,7 @@
   <a href="https://www.npmjs.com/package/blood-animate"><img src="https://img.shields.io/npm/v/blood-animate?style=flat-square&color=cb3837" alt="npm version" /></a>
   <a href="https://playzae.github.io/blood-animate/"><img src="https://img.shields.io/badge/live_site-GitHub_Pages-e5202b?style=flat-square" alt="Live site on GitHub Pages" /></a>
   <img src="https://img.shields.io/badge/blood-v0.0.28-111113?style=flat-square" alt="Blood v0.0.28" />
-  <img src="https://img.shields.io/badge/components-451-blue?style=flat-square" alt="451 components" />
+  <img src="https://img.shields.io/badge/components-490-blue?style=flat-square" alt="490 components" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="MIT license" /></a>
 </div>
 
@@ -43,7 +43,7 @@ Every component preview on the site is real **Blood `v0.0.28`** compiled to WebA
 
 - [Quick start (`npx`)](#quick-start-npx)
 - [Showcase](#showcase)
-- [What's inside (451 items)](#whats-inside-451-items)
+- [What's inside (490 items)](#whats-inside-490-items)
 - [How it works](#how-it-works)
 - [Using a component in Blood](#using-a-component-in-blood)
 - [AI agents (`llms.txt` & `SKILL.md`)](#ai-agents-llmstxt--skillmd)
@@ -59,7 +59,7 @@ No global install required — run directly from npm:
 ```sh
 npx blood-animate init              # copy theme + base helpers, once
 npx blood-animate add dock tabs     # copy any components + their deps
-npx blood-animate list chart        # search all 451 names
+npx blood-animate list chart        # search all 490 names
 ```
 
 Or run directly from GitHub:
@@ -80,7 +80,7 @@ blood pkg add motion
 | --- | --- |
 | `--out <dir>` | Target Blood project folder (defaults to current working directory) |
 | `--force` | Overwrite local files if you already modified them |
-| `list [word]` | Filter all 451 components and shaders by keyword |
+| `list [word]` | Filter all 490 components and shaders by keyword |
 
 ## Showcase
 
@@ -106,24 +106,24 @@ Real screenshots captured directly from the compiled Blood Wasm & WebGPU preview
 
 </details>
 
-## What's inside (451 items)
+## What's inside (490 items)
 
-All **451** components and shaders (plus `theme` and `base` foundations) are organized across **34 categories**:
+All **490** components and shaders (plus `theme` and `base` foundations) are organized across **35 categories**:
 
 | Category | Count | Category | Count | Category | Count |
 | --- | :---: | --- | :---: | --- | :---: |
 | `shaders` | 70 | `loaders` | 39 | `ai` | 36 |
-| `text` | 32 | `charts` | 29 | `3d` | 28 |
-| `buttons` | 20 | `navigation` | 14 | `toggles` | 10 |
-| `games` | 9 | `cards` | 9 | `overlays` | 9 |
-| `date-time` | 9 | `inputs` | 8 | `particles` | 8 |
-| `keyboards` | 8 | `billing` | 8 | `sliders` | 8 |
-| `light` | 7 | `glass` | 7 | `cursors` | 7 |
-| `media` | 7 | `editors` | 7 | `messages` | 6 |
-| `data` | 6 | `profiles` | 6 | `color` | 6 |
-| `menus` | 6 | `tasks` | 6 | `dashboards` | 6 |
-| `shopping` | 6 | `settings` | 5 | `parallax` | 5 |
-| `sign-in` | 4 | | | **Total** | **451** |
+| `text` | 32 | `charts` | 30 | `3d` | 28 |
+| `buttons` | 20 | `particles` | 16 | `navigation` | 15 |
+| `light` | 12 | `billing` | 10 | `date-time` | 10 |
+| `overlays` | 10 | `toggles` | 10 | `messages` | 9 |
+| `cards` | 9 | `games` | 9 | `inputs` | 9 |
+| `keyboards` | 9 | `glass` | 9 | `cursors` | 9 |
+| `sliders` | 8 | `editors` | 7 | `media` | 7 |
+| `imgui` | 7 | `parallax` | 7 | `dashboards` | 6 |
+| `profiles` | 6 | `shopping` | 6 | `sign-in` | 6 |
+| `tasks` | 6 | `color` | 6 | `data` | 6 |
+| `menus` | 6 | `settings` | 5 | **Total** | **490** |
 
 ## How it works
 
@@ -172,14 +172,14 @@ Blood Animate is indexed for coding agents out of the box:
 | `npm run dev` | Serves `site/` at `http://localhost:4180` and reloads on change |
 | `npm run build` | Reads component headers, writes `registry.json`, and compiles `site/surface.wasm` |
 | `npm run shots -- dock` | Captures `.webp` screenshots directly from compiled Wasm |
-| `npm test` | Packs the CLI, installs all 451 items into a fresh Blood project, and checks the site |
+| `npm test` | Packs the CLI, installs all 490 items into a fresh Blood project, and checks the site |
 | `node scripts/format.mjs` | Formats component source whitespace |
 
 Compiling `site/surface.wasm` requires LLVM (`clang` + `wasm-ld`). Set `BLOOD_CC` and `BLOOD_WASM_LD` if LLVM is not in `C:\Program Files\LLVM`.
 
 ## What's next (Road to 2,000)
 
-The **451 components and shaders** here today are just the base.
+The **490 components and shaders** here today are just the base.
 
 My goal is to grow Blood Animate to **2,000 unique animated UI components, 3D scenes, and WGSL shaders** — no filler, no duplicates, every single one compiled in real Blood and verified in the browser. Lots more categories, interactive patterns, and shaders are on the way, so stay patient, star the repo to follow along, or drop requests in [Issues](https://github.com/PlayzAe/blood-animate/issues) / Discord (`@playzae`).
 

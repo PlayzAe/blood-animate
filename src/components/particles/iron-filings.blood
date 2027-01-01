@@ -1,0 +1,44 @@
+// @title Iron filings
+// @about Two magnets under a sheet of filings. Move the pointer to drag one, press to flip it.
+// @live
+// @wide
+// @demo blood_animate.ui.iron_filings(mut v, "c", s.px, s.py, s.on, t, { x, y => Msg.Point { x, y } }, .Toggle)
+namespace blood_animate.ui
+
+pub fn iron_filings<Msg>(mut v: ui.View<Msg>, id: str, px: f32, py: f32, flipped: bool, t: blood_animate.theme.Tokens, point: |f32, f32| -> Msg, move flip: Msg) {
+    let mx = v.spring("${id}.x", px, motion.TRAIL) * 640.0
+    let my = v.spring("${id}.y", py, motion.TRAIL) * 400.0
+    let pole = v.spring("${id}.p", if flipped { -1.0 } else { 1.0 }, motion.MORPH)
+    v.stack(id, ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 400.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(t.ink_1), radius: 28.0 }) }) { mut v =>
+        v.on_click(move flip)
+        v.describe_click_label("Flip the magnet")
+        for part in 0u64..5u64 {
+            v.canvas("p${part}", ui.Size { w: 640.0, h: 400.0 }) { mut c, _ =>
+                for i in part * 204u64..part * 204u64 + 204u64 {
+                    let x = ((i % 40u64).to_f32() + 0.5) * 16.0 + (blood_animate.base.hash(i.to_f32()) - 0.5) * 9.0
+                    let y = ((i / 40u64).to_f32() + 0.5) * 15.6 + (blood_animate.base.hash(i.to_f32() * 2.7) - 0.5) * 9.0
+                    let ax = x - mx
+                    let ay = y - my
+                    let bx = x - 190.0
+                    let by = y - 200.0
+                    let da = ax * ax + ay * ay + 300.0
+                    let db = bx * bx + by * by + 300.0
+                    let fx = pole * ax / (da * std.f32.sqrt(da)) - bx / (db * std.f32.sqrt(db))
+                    let fy = pole * ay / (da * std.f32.sqrt(da)) - by / (db * std.f32.sqrt(db))
+                    let f = std.f32.sqrt(fx * fx + fy * fy) + 0.0000001
+                    let pull = ui.clamp01(std.f32.pow(f * 2600.0, 0.42))
+                    let long = 3.0 + 6.5 * pull
+                    blood_animate.base.line(mut c, x - fx / f * long, y - fy / f * long, x + fx / f * long, y + fy / f * long, 1.1 + 1.1 * pull, ui.Color.mix_srgb(t.paper_2, t.accent, pull).with_alpha(0.3 + 0.7 * pull))
+                }
+            }
+        }
+        v.canvas("m", ui.Size { w: 640.0, h: 400.0 }) { mut c, _ =>
+            blood_animate.base.disc(mut c, 190.0, 200.0, 17.0, t.ink_3)
+            blood_animate.base.line(mut c, 184.0, 200.0, 196.0, 200.0, 3.4, t.paper)
+            blood_animate.base.disc(mut c, mx, my, 17.0, ui.Color.mix_srgb(t.ink_3, t.accent, ui.clamp01(pole)))
+            blood_animate.base.line(mut c, mx - 6.0, my, mx + 6.0, my, 3.4, t.paper)
+            blood_animate.base.line(mut c, mx, my - 6.0 * ui.clamp01(pole), mx, my + 6.0 * ui.clamp01(pole), 3.4, t.paper.with_alpha(ui.clamp01(pole)))
+        }
+    }
+    blood_animate.base.follow(mut v, 640.0, 400.0, point)
+}

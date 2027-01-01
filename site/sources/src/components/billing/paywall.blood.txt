@@ -1,0 +1,39 @@
+// @title Paywall
+// @about The story fades into frost. Unlock it and the frost clears down the page.
+// @wide
+// @demo blood_animate.ui.paywall(mut v, "c", s.on, t, .Toggle)
+namespace blood_animate.ui
+
+pub fn paywall<Msg>(mut v: ui.View<Msg>, id: str, open: bool, t: blood_animate.theme.Tokens, move unlock: Msg) {
+    let lines = ["The harbour froze on a Tuesday. By noon the", "ferries had stopped and people were walking", "to work across the water, slowly at first, then", "in groups, then with sledges and dogs. Nobody", "had planned for it. The bakery on the far side", "sold out before nine. Children found the best", "place to slide. Somebody lit a lamp at the end", "of the pier and left it burning for the walk", "home, and every night after that there was a", "different person standing there to light it."]
+    let soft = motion.Token { enter: motion.Spring { duration: 1.4, bounce: 0.0 }, exit: motion.Spring { duration: 0.8, bounce: 0.0 } }
+    let k = ui.clamp01(v.spring("${id}.k", if open { 1.0 } else { 0.0 }, soft))
+    v.stack(id, ui.Box { w: .Fixed { pt: 420.0 }, h: .Fixed { pt: 440.0 }, style: v.style(ui.Style { clip_children: true, ..blood_animate.base.card(t, 26.0, 0.0) }) }) { mut v =>
+        blood_animate.base.place(mut v, "text", 28.0, 26.0) { mut v =>
+            v.col("c", ui.Box { w: .Fixed { pt: 364.0 }, gap: 8.0 }) { mut v =>
+                blood_animate.base.text(mut v, "h", "The winter of the lamp", 25.0, ui.FACE_BOLD, t.paper)
+                v.spacer("s", .Fixed { pt: 1.0 }, .Fixed { pt: 4.0 })
+                for i in 0u64..10u64 { let show = if i < 3u64 { 1.0 } else { ui.clamp01(k * 2.2 - (i - 3u64).to_f32() * 0.16) }
+                blood_animate.base.text(mut v, "l${i}", lines[i], 16.0, ui.FACE_REGULAR, ui.Color.mix_srgb(t.ink_1, t.paper, 0.1 + 0.76 * show)) }
+            }
+        }
+        if k < 0.98 {
+            blood_animate.base.place(mut v, "frost", 0.0, 170.0 + 290.0 * k) { mut v =>
+                v.stack("f", ui.Box { w: .Fixed { pt: 420.0 }, h: .Fixed { pt: 270.0 }, style: v.style(ui.Style { overlay: true, frost: 0.5, bg: .Some(t.ink_1.with_alpha(0.55)) }) }) { mut v =>
+                    v.col("c", ui.Box { w: .Fixed { pt: 420.0 }, h: .Fixed { pt: 270.0 }, gap: 10.0, align: .Center, justify: .Center, style: v.style(ui.Style { opacity: 1.0 - k }) }) { mut v =>
+                        v.row("i", ui.Box { w: .Fixed { pt: 50.0 }, h: .Fixed { pt: 50.0 }, align: .Center, justify: .Center, style: v.style(blood_animate.base.fill(t.accent, 99.0)) }) { mut v => blood_animate.base.icon(mut v, "i", "lock", 22.0, t.accent_ink) }
+                        blood_animate.base.text(mut v, "t", "Keep reading", 21.0, ui.FACE_BOLD, t.paper)
+                        blood_animate.base.text(mut v, "s", "Seven more minutes, and everything else", 14.5, ui.FACE_REGULAR, t.paper_2)
+                        v.row("b", ui.Box { w: .Fixed { pt: 210.0 }, h: .Fixed { pt: 48.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { hover_bg: .Some(t.accent), ..blood_animate.base.fill(t.paper, 99.0) }) }) { mut v => v.on_click(move unlock)
+                        v.describe_click_label("Unlock")
+                        blood_animate.base.text(mut v, "t", "Unlock for $3", 15.5, ui.FACE_SEMIBOLD, t.ink_0) }
+                    }
+                }
+            }
+        } else {
+            blood_animate.base.place(mut v, "lock", 360.0, 380.0) { mut v => v.row("b", ui.Box { w: .Fixed { pt: 40.0 }, h: .Fixed { pt: 40.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { hover_bg: .Some(t.ink_3), ..blood_animate.base.fill(t.ink_2, 99.0) }) }) { mut v => v.on_click(move unlock)
+            v.describe_click_label("Lock again")
+            blood_animate.base.icon(mut v, "i", "lock", 16.0, t.paper_2) } }
+        }
+    }
+}

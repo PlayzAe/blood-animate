@@ -1,0 +1,93 @@
+// @title App dock
+// @about A desktop dock of app icons. They swell under the pointer, hop when opened and the clock is right.
+// @live
+// @wide
+// @init px=0.35
+// @init py=0.5
+// @init i=5
+// @demo blood_animate.ui.app_dock(mut v, "c", s.px, s.py, s.i, s.since, s.j, t, { x, y => Msg.Point { x, y } }, { i => Msg.Flip { i } }, { i => Msg.Sub { i } }, { ns => Msg.Since { ns } })
+namespace blood_animate.ui
+
+/// `running` has a bit for each open app. `last` was pressed at `since`, on the view's clock.
+pub fn app_dock<Msg>(mut v: ui.View<Msg>, id: str, px: f32, py: f32, running: u32, since: u64, last: u32, t: blood_animate.theme.Tokens, point: |f32, f32| -> Msg, launch: |u32| -> Msg, mark: |u32| -> Msg, stamp: |u64| -> Msg) {
+    let names = ["Files", "Mail", "Browser", "Music", "Photos", "Calendar", "Clock", "Notes", "Terminal", "Bin"]
+    let near = v.spring("${id}.n", if py > 0.02 && py < 0.98 { 1.0 } else { 0.0 }, motion.REFLOW)
+    let mx = v.spring("${id}.x", px, motion.SWIFT) * 720.0
+    let age = if since > 0u64 && v.now_ns > since { blood_animate.base.secs(v.now_ns - since) } else { 9.0 }
+    let size: [f32; 10] = [56.0; 10]
+    let wide: f32 = 20.0
+    for i in 0u64..10u64 { let d = (mx - (91.0 + i.to_f32() * 59.5)) / 92.0
+    size[i] = 50.0 + 34.0 * std.f32.exp(0.0 - d * d) * near
+    wide += size[i] + 9.0 }
+    v.stack(id, ui.Box { w: .Fixed { pt: 720.0 }, h: .Fixed { pt: 200.0 } }) { mut v =>
+        blood_animate.base.place(mut v, "shelf", (720.0 - wide) * 0.5, 122.0) { mut v => blood_animate.base.block(mut v, "s", wide, 72.0, t.paper.with_alpha(0.1), 24.0) }
+        let x = (720.0 - wide) * 0.5 + 14.5
+        for i in 0u64..10u64 {
+            let s = size[i]
+            let hop = if i.to_u32() == last && age < 1.3 { std.f32.sin(age * 7.25).abs() * 34.0 * std.f32.exp(0.0 - age * 1.7) } else { 0.0 }
+            let over = near > 0.5 && (mx - x - s * 0.5).abs() < s * 0.5 + 4.5
+            blood_animate.base.place(mut v, "a${i}", x, 182.0 - s - hop) { mut v =>
+                v.canvas("i", ui.Size { w: s, h: s }) { mut c, _ =>
+                    let q = s / 64.0
+                    let top = [ui.Color.from_rgb(0x5BB8FFu32, 1.0), ui.Color.from_rgb(0x59C2FFu32, 1.0), ui.Color.from_rgb(0xFFFFFFu32, 1.0), ui.Color.from_rgb(0xFF6A88u32, 1.0), ui.Color.from_rgb(0xFFFFFFu32, 1.0), ui.Color.from_rgb(0xFFFFFFu32, 1.0), ui.Color.from_rgb(0x2A2A30u32, 1.0), ui.Color.from_rgb(0xFFE07Au32, 1.0), ui.Color.from_rgb(0x3A3A42u32, 1.0), ui.Color.from_rgb(0xE8ECF2u32, 1.0)][i]
+                    let low = [ui.Color.from_rgb(0x1E7BEAu32, 1.0), ui.Color.from_rgb(0x1F6BF0u32, 1.0), ui.Color.from_rgb(0xD9E6F5u32, 1.0), ui.Color.from_rgb(0xE8234Fu32, 1.0), ui.Color.from_rgb(0xEDEDF2u32, 1.0), ui.Color.from_rgb(0xF0F0F3u32, 1.0), ui.Color.from_rgb(0x111114u32, 1.0), ui.Color.from_rgb(0xFFC02Eu32, 1.0), ui.Color.from_rgb(0x121216u32, 1.0), ui.Color.from_rgb(0xB7BFCCu32, 1.0)][i]
+                    // A rounded square from a fat stroke: two passes give it the lit top edge.
+                    for k in 0u64..9u64 { let y = 15.0 + k.to_f32() * 4.25
+                    blood_animate.base.line(mut c, 15.0 * q, y * q, 49.0 * q, y * q, 30.0 * q, ui.Color.mix_srgb(top, low, k.to_f32() / 8.0)) }
+                    if i == 0u64 { blood_animate.base.line(mut c, 16.0 * q, 24.0 * q, 27.0 * q, 24.0 * q, 7.0 * q, ui.Color.from_rgb(0xCFE8FFu32, 1.0))
+                    for k in 0u64..5u64 { blood_animate.base.line(mut c, 17.0 * q, (30.0 + k.to_f32() * 4.0) * q, 47.0 * q, (30.0 + k.to_f32() * 4.0) * q, 8.0 * q, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.95)) } }
+                    if i == 1u64 { for k in 0u64..5u64 { blood_animate.base.line(mut c, 17.0 * q, (24.0 + k.to_f32() * 4.0) * q, 47.0 * q, (24.0 + k.to_f32() * 4.0) * q, 7.0 * q, ui.Color.from_rgb(0xFFFFFFu32, 1.0)) }
+                    blood_animate.base.line(mut c, 16.0 * q, 23.0 * q, 32.0 * q, 34.0 * q, 2.4 * q, ui.Color.from_rgb(0x2B74EEu32, 1.0))
+                    blood_animate.base.line(mut c, 48.0 * q, 23.0 * q, 32.0 * q, 34.0 * q, 2.4 * q, ui.Color.from_rgb(0x2B74EEu32, 1.0)) }
+                    if i == 2u64 {
+                        blood_animate.base.disc(mut c, 32.0 * q, 32.0 * q, 22.0 * q, ui.Color.from_rgb(0x2C8CF4u32, 1.0))
+                        let a = (mx - x) * 0.012
+                        for k in 0u64..8u64 { let f = k.to_f32() * 2.0
+                        blood_animate.base.line(mut c, 32.0 * q, 32.0 * q, (32.0 + std.f32.cos(a) * (f + 2.0)) * q, (32.0 + std.f32.sin(a) * (f + 2.0)) * q, (8.0 - k.to_f32()) * q, ui.Color.from_rgb(0xFF4B3Eu32, 1.0)) }
+                        for k in 0u64..8u64 { let f = k.to_f32() * 2.0
+                        blood_animate.base.line(mut c, (32.0 - std.f32.cos(a) * 2.0) * q, (32.0 - std.f32.sin(a) * 2.0) * q, (32.0 - std.f32.cos(a) * (f + 2.0)) * q, (32.0 - std.f32.sin(a) * (f + 2.0)) * q, (8.0 - k.to_f32()) * q, ui.Color.from_rgb(0xFFFFFFu32, 1.0)) }
+                    }
+                    if i == 3u64 { blood_animate.base.disc(mut c, 25.0 * q, 43.0 * q, 5.6 * q, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                    blood_animate.base.disc(mut c, 43.0 * q, 39.0 * q, 5.6 * q, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                    blood_animate.base.line(mut c, 29.0 * q, 43.0 * q, 29.0 * q, 21.0 * q, 3.4 * q, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                    blood_animate.base.line(mut c, 47.0 * q, 39.0 * q, 47.0 * q, 17.0 * q, 3.4 * q, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                    blood_animate.base.line(mut c, 29.0 * q, 21.0 * q, 47.0 * q, 17.0 * q, 5.4 * q, ui.Color.from_rgb(0xFFFFFFu32, 1.0)) }
+                    if i == 4u64 { for k in 0u64..8u64 { let a = k.to_f32() / 8.0 * blood_animate.base.TAU
+                    blood_animate.base.line(mut c, (32.0 + std.f32.cos(a) * 9.0) * q, (32.0 + std.f32.sin(a) * 9.0) * q, (32.0 + std.f32.cos(a) * 15.0) * q, (32.0 + std.f32.sin(a) * 15.0) * q, 11.0 * q, blood_animate.base.hue(k.to_f32() / 8.0, 0.9, 0.58).with_alpha(0.78)) } }
+                    if i == 5u64 { blood_animate.base.line(mut c, 15.0 * q, 13.0 * q, 49.0 * q, 13.0 * q, 15.0 * q, ui.Color.from_rgb(0xF0423Au32, 1.0))
+                    blood_animate.base.engrave(mut c, "14", blood_animate.base.Plane { flat: true }, 21.0 * q, 27.0 * q, 21.0 * q, blood_animate.base.pen(3.4 * q, ui.Color.from_rgb(0x25252Bu32, 1.0))) }
+                    if i == 6u64 {
+                        let now = blood_animate.base.secs(c.t_ns)
+                        blood_animate.base.disc(mut c, 32.0 * q, 32.0 * q, 23.0 * q, ui.Color.from_rgb(0xFFFFFFu32, 1.0))
+                        for k in 0u64..12u64 { let a = k.to_f32() / 12.0 * blood_animate.base.TAU
+                        blood_animate.base.disc(mut c, (32.0 + std.f32.cos(a) * 19.0) * q, (32.0 + std.f32.sin(a) * 19.0) * q, 1.1 * q, ui.Color.from_rgb(0x55555Eu32, 1.0)) }
+                        let h = -1.1 + now / 43200.0 * blood_animate.base.TAU
+                        let m = 0.5 + now / 3600.0 * blood_animate.base.TAU
+                        let z = now / 60.0 * blood_animate.base.TAU
+                        blood_animate.base.line(mut c, 32.0 * q, 32.0 * q, (32.0 + std.f32.cos(h) * 10.0) * q, (32.0 + std.f32.sin(h) * 10.0) * q, 3.2 * q, ui.Color.from_rgb(0x16161Au32, 1.0))
+                        blood_animate.base.line(mut c, 32.0 * q, 32.0 * q, (32.0 + std.f32.cos(m) * 15.0) * q, (32.0 + std.f32.sin(m) * 15.0) * q, 2.4 * q, ui.Color.from_rgb(0x16161Au32, 1.0))
+                        blood_animate.base.line(mut c, 32.0 * q, 32.0 * q, (32.0 + std.f32.cos(z) * 17.0) * q, (32.0 + std.f32.sin(z) * 17.0) * q, 1.1 * q, ui.Color.from_rgb(0xFF7A1Au32, 1.0))
+                    }
+                    if i == 7u64 { blood_animate.base.line(mut c, 15.0 * q, 12.0 * q, 49.0 * q, 12.0 * q, 12.0 * q, ui.Color.from_rgb(0xF4A11Au32, 1.0))
+                    for k in 0u64..4u64 { blood_animate.base.line(mut c, 16.0 * q, (27.0 + k.to_f32() * 7.5) * q, (if k == 3u64 { 34.0 } else { 48.0 }) * q, (27.0 + k.to_f32() * 7.5) * q, 2.2 * q, ui.Color.from_rgb(0xB98714u32, 1.0)) } }
+                    if i == 8u64 { blood_animate.base.line(mut c, 15.0 * q, 19.0 * q, 24.0 * q, 27.0 * q, 3.6 * q, ui.Color.from_rgb(0x7CF29Au32, 1.0))
+                    blood_animate.base.line(mut c, 24.0 * q, 27.0 * q, 15.0 * q, 35.0 * q, 3.6 * q, ui.Color.from_rgb(0x7CF29Au32, 1.0))
+                    if blood_animate.base.phase(c.t_ns, 1.1) < 0.55 { blood_animate.base.line(mut c, 29.0 * q, 36.0 * q, 40.0 * q, 36.0 * q, 3.6 * q, ui.Color.from_rgb(0xFFFFFFu32, 1.0)) } }
+                    if i == 9u64 { blood_animate.base.line(mut c, 22.0 * q, 24.0 * q, 25.0 * q, 48.0 * q, 2.6 * q, ui.Color.from_rgb(0x6B7482u32, 1.0))
+                    blood_animate.base.line(mut c, 42.0 * q, 24.0 * q, 39.0 * q, 48.0 * q, 2.6 * q, ui.Color.from_rgb(0x6B7482u32, 1.0))
+                    blood_animate.base.line(mut c, 25.0 * q, 49.0 * q, 39.0 * q, 49.0 * q, 2.6 * q, ui.Color.from_rgb(0x6B7482u32, 1.0))
+                    blood_animate.base.line(mut c, 29.0 * q, 27.0 * q, 30.0 * q, 44.0 * q, 2.0 * q, ui.Color.from_rgb(0x6B7482u32, 1.0))
+                    blood_animate.base.line(mut c, 35.0 * q, 27.0 * q, 34.0 * q, 44.0 * q, 2.0 * q, ui.Color.from_rgb(0x6B7482u32, 1.0))
+                    blood_animate.base.line(mut c, 18.0 * q, 20.0 * q, 46.0 * q, (if over { 13.0 } else { 20.0 }) * q, 3.0 * q, ui.Color.from_rgb(0x6B7482u32, 1.0)) }
+                }
+                v.on_drag { ev => match ev.kind { .Start => .Some(mark(i.to_u32())), .End => .Some(stamp(v.now_ns)), _ => .None } }
+                v.on_click(launch(i.to_u32()))
+                v.describe_click_label(names[i])
+            }
+            if running & (1u32 << i.to_u32()) != 0u32 { blood_animate.base.place(mut v, "d${i}", x + s * 0.5 - 2.0, 187.0) { mut v => blood_animate.base.block(mut v, "d", 4.0, 4.0, t.paper, 4.0) } }
+            if over { blood_animate.base.place(mut v, "n${i}", x + s * 0.5 - 50.0, 128.0 - s) { mut v => v.row("r", ui.Box { w: .Fixed { pt: 100.0 }, align: .Center, justify: .Center }) { mut v => v.row("b", ui.Box { w: .Hug, h: .Fixed { pt: 30.0 }, align: .Center, justify: .Center, style: v.style(ui.Style { pad: ui.Insets.xy(12.0, 0.0), ..blood_animate.base.fill(t.ink_3, 10.0) }) }) { mut v => blood_animate.base.text(mut v, "t", names[i], 13.5, ui.FACE_MEDIUM, t.paper) } } } }
+            x += s + 9.0
+        }
+    }
+    blood_animate.base.follow(mut v, 720.0, 200.0, point)
+}

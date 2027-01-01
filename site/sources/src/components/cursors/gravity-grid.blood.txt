@@ -1,0 +1,62 @@
+// @title Gravity
+// @about The pointer has mass. The grid sinks under it and a moon falls into orbit.
+// @live
+// @wide
+// @demo blood_animate.ui.gravity_grid(mut v, "c", s.px, s.py, t) { x, y => Msg.Point { x, y } }
+namespace blood_animate.ui
+
+pub fn gravity_grid<Msg>(mut v: ui.View<Msg>, id: str, px: f32, py: f32, t: blood_animate.theme.Tokens, point: |f32, f32| -> Msg) {
+    let mx = v.spring("${id}.x", px, motion.TRAIL) * 640.0
+    let my = v.spring("${id}.y", py, motion.TRAIL) * 400.0
+    v.stack(id, ui.Box { w: .Fixed { pt: 640.0 }, h: .Fixed { pt: 400.0 }, style: v.style(ui.Style { clip_children: true, bg: .Some(ui.Color.from_rgb(0x07080Du32, 1.0)), radius: 28.0 }) }) { mut v =>
+        for part in 0u64..6u64 {
+            v.canvas("g${part}", ui.Size { w: 640.0, h: 400.0 }) { mut c, _ =>
+                for n in 0u64..7u64 {
+                    let line = (n + part * 7u64).to_f32()
+                    // Twenty-five lines run down the sheet and seventeen across it.
+                    let down = line < 25.0
+                    let was = blood_animate.base.pt(0.0, 0.0)
+                    for j in 0u64..33u64 {
+                        let q = j.to_f32() / 32.0
+                        let now = if down { sink(mx, my, line * 26.7, q * 400.0) } else { sink(mx, my, q * 640.0, (line - 25.0) * 25.0) }
+                        if j > 0u64 {
+                            let dx = now.x - mx
+                            let dy = now.y - my - 50.0
+                            let hot = std.f32.exp(0.0 - (dx * dx + dy * dy) / 9000.0)
+                            blood_animate.base.line(mut c, was.x, was.y, now.x, now.y, 1.0 + hot, ui.Color.mix_srgb(ui.Color.from_rgb(0x323A55u32, 1.0), t.accent, hot))
+                        }
+                        was = now
+                    }
+                }
+            }
+        }
+        v.canvas("b", ui.Size { w: 640.0, h: 400.0 }) { mut c, _ =>
+            let time = blood_animate.base.secs(c.t_ns)
+            let y = my + 34.0
+            let a = time * 1.5
+            let far = std.f32.sin(a) < 0.0
+            for pass in 0u64..2u64 {
+                if far == (pass == 0u64) {
+                    for k in 0u64..26u64 { let b = a - k.to_f32() * 0.07
+                    blood_animate.base.disc(mut c, mx + std.f32.cos(b) * 82.0, y + std.f32.sin(b) * 25.0, 5.5 - k.to_f32() * 0.17, ui.Color.from_rgb(0xDDE4F5u32, 1.0).with_alpha(if k == 0u64 { 1.0 } else { 0.2 - k.to_f32() * 0.007 })) }
+                }
+                if pass == 0u64 {
+                    for k in 0u64..14u64 { blood_animate.base.disc(mut c, mx, y, 22.0 + k.to_f32() * 4.0, t.accent.with_alpha(0.03)) }
+                    for k in 0u64..22u64 { let q = k.to_f32() / 21.0
+                    blood_animate.base.disc(mut c, mx - 7.0 * q, y - 8.0 * q, 21.0 - 15.0 * q, ui.Color.mix_srgb(ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0x000000u32, 1.0), 0.5), ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0xFFFFFFu32, 1.0), 0.6), q)) }
+                }
+            }
+        }
+        v.describe_image("A grid bending under a heavy ball")
+    }
+    blood_animate.base.follow(mut v, 640.0, 400.0, point)
+}
+
+priv fn sink(mx: f32, my: f32, x: f32, y: f32) -> ui.canvas.Pt {
+    // A sheet seen from above and in front: depth becomes a shift down and a pull inward.
+    let sy = 40.0 + y * 0.84
+    let dx = x - mx
+    let dy = (sy - my) * 1.5
+    let deep = 76.0 / (1.0 + (dx * dx + dy * dy) / 5200.0)
+    blood_animate.base.pt(x - dx * deep * 0.0042, sy + deep)
+}

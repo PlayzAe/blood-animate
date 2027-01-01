@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const at = (...p) => path.join(root, ...p);
 const brand = JSON.parse(fs.readFileSync(at("brand.config.json"), "utf8"));
-const CATEGORIES = ["ai", "billing", "dashboards", "date-time", "editors", "media", "messages", "profiles", "settings", "shopping", "sign-in", "tasks", "buttons", "cards", "charts", "color", "data", "games", "inputs", "keyboards", "loaders", "menus", "navigation", "overlays", "sliders", "toggles", "3d", "glass", "light", "parallax", "particles", "cursors", "text", "shaders"];
+const CATEGORIES = ["ai", "billing", "dashboards", "date-time", "editors", "media", "messages", "profiles", "settings", "shopping", "sign-in", "tasks", "buttons", "cards", "charts", "color", "data", "games", "imgui", "inputs", "keyboards", "loaders", "menus", "navigation", "overlays", "sliders", "toggles", "3d", "glass", "light", "parallax", "particles", "cursors", "text", "shaders"];
 
 function header(src, file) {
   const meta = { demo: [] };
@@ -131,6 +131,15 @@ fs.writeFileSync(at("registry.json"), json);
 fs.writeFileSync(at("site/registry.json"), json);
 
 const list = CATEGORIES.map((c) => [c, items.filter((i) => i.category === c)]).filter(([, l]) => l.length);
+// Keep the numbers in the README true: every copy of the old total, and the table of sections.
+const readme = fs.readFileSync(at("README.md"), "utf8"), old = readme.match(/\*\*Total\*\* \| \*\*(\d+)\*\*/)?.[1];
+if (old) {
+  const sizes = list.map(([c, l]) => [`\`${c}\``, l.length]).sort((a, b) => b[1] - a[1]), total = sizes.reduce((n, [, k]) => n + k, 0);
+  const cells = [...sizes, ...Array((5 - (sizes.length % 3)) % 3).fill(["", ""]), ["**Total**", `**${total}**`]];
+  const rows = Array.from({ length: cells.length / 3 }, (_, r) => `| ${cells.slice(r * 3, r * 3 + 3).flat().join(" | ")} |`).join("\r\n");
+  fs.writeFileSync(at("README.md"), readme.replace(/(\| --- \| :---: \|[^\n]*\n)(\|[^\n]*\n)+/, (_, head) => `${head}${rows}\r\n`)
+    .replace(new RegExp(`\\b${old}\\b`, "g"), total).replace(/\*\*\d+ categories\*\*/, `**${sizes.length} categories**`));
+}
 fs.writeFileSync(at("llms.txt"), `# ${brand.displayName}
 
 > ${brand.tagline} Every item is one source file you copy into your project.

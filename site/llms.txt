@@ -57,6 +57,8 @@
 - `credit-card`: A solid card you can turn in space. Drag to look round it, click to flip it. (`src/components/billing/credit-card.blood`)
 - `invoice-list`: Rows slide in with their status. (`src/components/billing/invoice-list.blood`)
 - `payment-method`: Choose how to pay; the chosen card lifts and fills. (`src/components/billing/payment-method.blood`)
+- `paywall`: The story fades into frost. Unlock it and the frost clears down the page. (`src/components/billing/paywall.blood`)
+- `plan-slider`: Drag to your team size. The price rolls, the right plan steps forward and you see the saving. (`src/components/billing/plan-slider.blood`)
 - `pricing-toggle`: Prices roll to the new amount when you change the period. (`src/components/billing/pricing-toggle.blood`)
 - `receipt`: Paper feeds out line by line, then tears along a zigzag. (`src/components/billing/receipt.blood`)
 - `transfer`: Coins hop from one account to the other. (`src/components/billing/transfer.blood`)
@@ -75,6 +77,7 @@
 - `analog-clock`: Sweeping hands on a proper face. (`src/components/date-time/analog-clock.blood`)
 - `calendar`: A month whose marker glides to the day you choose. (`src/components/date-time/calendar.blood`)
 - `countdown`: Days, hours, minutes and seconds, each in its own ring. (`src/components/date-time/countdown.blood`)
+- `date-range`: Press the first day, then the last. The band stretches between them, round corners and all. (`src/components/date-time/date-range.blood`)
 - `day-schedule`: Meetings on a timeline with a line for right now. (`src/components/date-time/day-schedule.blood`)
 - `flip-clock`: Split cards that fold down as each second changes. (`src/components/date-time/flip-clock.blood`)
 - `stopwatch`: A hand that sweeps, with laps underneath. Press to stop and start. (`src/components/date-time/stopwatch.blood`)
@@ -102,10 +105,13 @@
 
 ## messages
 - `activity-feed`: New events push in from the top. (`src/components/messages/activity-feed.blood`)
+- `alert-morph`: One alert that becomes the next: the icon redraws itself and the colour pours in from it. (`src/components/messages/alert-morph.blood`)
 - `comment-thread`: Replies unfold under a comment. (`src/components/messages/comment-thread.blood`)
 - `inbox`: Mail that slides in, with unread marks that fade when read. (`src/components/messages/inbox.blood`)
+- `invite-envelope`: Press the envelope. The flap lifts, the wax splits and the card slides out. (`src/components/messages/invite-envelope.blood`)
 - `live-reactions`: Press a reaction and it floats up the screen. (`src/components/messages/live-reactions.blood`)
 - `notification-bell`: It swings and the badge bounces when something arrives. (`src/components/messages/notification-bell.blood`)
+- `notification-pile`: A pile that fans open when pressed. Press one to send it away and the rest close the gap. (`src/components/messages/notification-pile.blood`)
 - `voice-call`: Tiles glow round whoever is speaking. (`src/components/messages/voice-call.blood`)
 
 ## profiles
@@ -135,6 +141,8 @@
 - `fingerprint`: Ridges light up as a scan line passes. (`src/components/sign-in/fingerprint.blood`)
 - `login-form`: A form whose button becomes a spinner, then a tick. (`src/components/sign-in/login-form.blood`)
 - `onboarding-slides`: Three pages that swipe with their own drawings. (`src/components/sign-in/onboarding-slides.blood`)
+- `password-reset`: Send the link and the form folds into a paper plane. The resend button counts itself back in. (`src/components/sign-in/password-reset.blood`)
+- `sign-up-form`: One question at a time. Each answer folds up above the next one and can be reopened. (`src/components/sign-in/sign-up-form.blood`)
 - `verify-check`: A shield fills and a tick lands. (`src/components/sign-in/verify-check.blood`)
 
 ## tasks
@@ -204,6 +212,7 @@
 - `radial-gauge`: A speed dial with ticks and a springy needle. (`src/components/charts/radial-gauge.blood`)
 - `sankey`: Streams that split and join between stages. (`src/components/charts/sankey.blood`)
 - `scatter-plot`: Points in two groups with a trend line. (`src/components/charts/scatter-plot.blood`)
+- `sorting-dots`: Ninety people as dots. Ask a different question and they walk to their new groups. (`src/components/charts/sorting-dots.blood`)
 - `sparklines`: Tiny trends draw in beside their numbers. (`src/components/charts/sparklines.blood`)
 - `stacked-bars`: Three series in each column with rounded ends. (`src/components/charts/stacked-bars.blood`)
 - `treemap`: Area shows share, nested and labelled. (`src/components/charts/treemap.blood`)
@@ -236,7 +245,17 @@
 - `snake`: A snake looping round the grid after its apple. (`src/components/games/snake.blood`)
 - `tic-tac-toe`: Marks draw themselves as you take turns. (`src/components/games/tic-tac-toe.blood`)
 
+## imgui
+- `debug-console`: A log you can filter by level, with a command line under it. Try help, spawn or clear. (`src/components/imgui/debug-console.blood`)
+- `debug-window`: The classic blue look: headers that fold, a tree, sliders you drag and a live plot. Drag the title, fold it with the arrow. (`src/components/imgui/debug-window.blood`)
+- `frame-profiler`: A flame chart of one frame after another. Run the pointer over it to read a span, press to freeze. (`src/components/imgui/frame-profiler.blood`)
+- `key-overlay`: Streamer keys and a movement trace. Type W, A, S, D or Space and watch the dot answer. (`src/components/imgui/key-overlay.blood`)
+- `mod-menu`: A full ImGui style menu for your own game. The dummy beside it wears whatever you switch on: skeleton, chams, box, glow. Drag it round. (`src/components/imgui/mod-menu.blood`)
+- `trainer-list`: The old arcade trainer: a tall list you drive with the arrow keys and Enter. The banner behind the title never stops moving. (`src/components/imgui/trainer-list.blood`)
+- `transform-gizmo`: The handles from a level editor. Pull an arrow to slide the crate along that axis, or drag empty space to look around. (`src/components/imgui/transform-gizmo.blood`)
+
 ## inputs
+- `combobox`: Type to narrow the list. Matches light up inside each row and the list closes round what is left. (`src/components/inputs/combobox.blood`)
 - `comment-box`: Write, format with the toolbar and post. Comments rise into the thread above. (`src/components/inputs/comment-box.blood`)
 - `file-drop`: A dashed target that comes alive when you point at it. (`src/components/inputs/file-drop.blood`)
 - `otp-code`: Click and type six digits. Each one lands with a bounce, and the row turns green when it is right. (`src/components/inputs/otp-code.blood`)
@@ -252,6 +271,7 @@
 - `full-keyboard`: Mac, Windows and gaming layouts. Type on your own keyboard or press the keys. (`src/components/keyboards/full-keyboard.blood`)
 - `game-controller`: Sticks, buttons and a pad you can press. (`src/components/keyboards/game-controller.blood`)
 - `key-cap`: One heavy Escape key. Press it here or press the real one. (`src/components/keyboards/key-cap.blood`)
+- `light-keyboard`: A gaming board in real 3D with eight light shows. Keys rise with the light. Type on your own keyboard, press a key, or drag beside them to turn it. (`src/components/keyboards/light-keyboard.blood`)
 - `number-pad`: A phone keypad that fills a six-digit code. (`src/components/keyboards/number-pad.blood`)
 - `piano`: Two octaves you can play. White and black keys dip as you press. (`src/components/keyboards/piano.blood`)
 - `shortcut-sheet`: A cheat sheet of commands and their keys. (`src/components/keyboards/shortcut-sheet.blood`)
@@ -306,6 +326,7 @@
 - `select`: A closed field that opens into its options. (`src/components/menus/select.blood`)
 
 ## navigation
+- `app-dock`: A desktop dock of app icons. They swell under the pointer, hop when opened and the clock is right. (`src/components/navigation/app-dock.blood`)
 - `app-grid`: A grid that bursts out from its button. (`src/components/navigation/app-grid.blood`)
 - `bottom-bar`: A mobile tab bar whose active tab opens out to show its label. (`src/components/navigation/bottom-bar.blood`)
 - `breadcrumb`: A path of links with the current page last. (`src/components/navigation/breadcrumb.blood`)
@@ -331,6 +352,7 @@
 - `toast-stack`: New messages push older ones back into a pile. (`src/components/overlays/toast-stack.blood`)
 - `tooltip`: A label that rises from the thing you point at. (`src/components/overlays/tooltip.blood`)
 - `tour-step`: A spotlight on one control and a note about it. (`src/components/overlays/tour-step.blood`)
+- `type-to-delete`: The button arms itself letter by letter as you type the name. One wrong letter and it lets go. (`src/components/overlays/type-to-delete.blood`)
 
 ## sliders
 - `before-after`: Drag the divider to compare two versions. (`src/components/sliders/before-after.blood`)
@@ -388,34 +410,51 @@
 - `glass-ask`: How can I help you today? A pane of glass with light running along its edge. (`src/components/glass/glass-ask.blood`)
 - `glass-dock`: A frosted dock over moving water. Icons swell under the pointer and hop when pressed. (`src/components/glass/glass-dock.blood`)
 - `glass-folder`: Papers tuck into a frosted pocket. Point at it and they peek out. Press it and they fan. (`src/components/glass/glass-folder.blood`)
+- `glass-keypad`: A lock screen that fills its dots as you press, shakes at a wrong code and opens at 2580. (`src/components/glass/glass-keypad.blood`)
 - `glass-lens`: Drag a real lens over the page. Whatever is under it is drawn again, larger. (`src/components/glass/glass-lens.blood`)
 - `glass-notes`: Notes pile up like panes on a window. Press the pile to spread it, press a note to send it off. (`src/components/glass/glass-notes.blood`)
 - `glass-player`: Now playing, on a pane over the cover's own colours. Drag the line to scrub. (`src/components/glass/glass-player.blood`)
 - `liquid-switch`: A bead of glass that stretches as it crosses and squashes when it lands. (`src/components/glass/liquid-switch.blood`)
+- `shatter-pane`: Press the pane. It breaks from exactly where you hit it, then puts itself back together. (`src/components/glass/shatter-pane.blood`)
 
 ## light
 - `candle`: A flame that leans away from the pointer. Click to blow it out, click again to light it. (`src/components/light/candle.blood`)
+- `disco-floor`: Light-up tiles in perspective. They remember where the pointer walked. (`src/components/light/disco-floor.blood`)
+- `eclipse`: Drag the moon over the sun and the corona comes out. (`src/components/light/eclipse.blood`)
 - `flashlight`: The words are there, but only where your beam lands. (`src/components/light/flashlight.blood`)
+- `laser-harp`: Eight strings of light. Break one with the pointer and it rings. (`src/components/light/laser-harp.blood`)
 - `laser-mirrors`: Turn the mirrors to walk the beam to the lamp. It really bounces. (`src/components/light/laser-mirrors.blood`)
+- `lighthouse`: The beam sweeps the bay on its own. Move the pointer and you hold the lamp. (`src/components/light/lighthouse.blood`)
 - `mirror-ball`: Hundreds of little mirrors and the spots they throw round the room. Drag it to spin. (`src/components/light/mirror-ball.blood`)
 - `pendant-lamp`: Pull the lamp about and let go. It swings, and the light on the wall swings with it. Click to switch it. (`src/components/light/pendant-lamp.blood`)
 - `prism`: White light goes in, seven colours come out. Move to swing the beam. (`src/components/light/prism.blood`)
 - `shadow-letters`: Standing letters lit from where you point. Their shadows stretch across the floor. (`src/components/light/shadow-letters.blood`)
+- `thunderhead`: Press the cloud. The bolt finds its own way to the ground, never the same way twice. (`src/components/light/thunderhead.blood`)
 
 ## parallax
 - `depth-type`: A word built from thirty sheets. Lean to either side and look round it. (`src/components/parallax/depth-type.blood`)
 - `layered-hills`: Seven ridges, a moon and birds, each sliding at its own speed. (`src/components/parallax/layered-hills.blood`)
+- `night-drive`: Steer with the pointer. The road, the pylons and the city all pass at their own speed. (`src/components/parallax/night-drive.blood`)
 - `paper-theatre`: Cut-out frames, one behind another, with a boat between them. Look past the edges. (`src/components/parallax/paper-theatre.blood`)
 - `scroll-dive`: Scroll to sink from the surface to the sea floor. Near things pass quickly, far things drift. (`src/components/parallax/scroll-dive.blood`)
+- `ship-window`: Lean, and you see round the edge of the porthole. Planets sit at their own distances. (`src/components/parallax/ship-window.blood`)
 - `view-room`: A room drawn from where you stand. Move, and the walls, the table and the window all shift in true perspective. (`src/components/parallax/view-room.blood`)
 
 ## particles
 - `constellation`: Drifting stars that join up when they come close, and reach for the pointer. (`src/components/particles/constellation.blood`)
+- `dandelion`: Press to blow. The seeds lift off, drift away and grow back. (`src/components/particles/dandelion.blood`)
+- `dot-sea`: A field of dots rolling like open water. The pointer drops a stone in it. (`src/components/particles/dot-sea.blood`)
 - `embers`: Sparks lift off a bed of coals and bend round the pointer. Press to stoke it. (`src/components/particles/embers.blood`)
+- `firefly-jar`: Press the lid and they leave. Press again and they come home. (`src/components/particles/firefly-jar.blood`)
+- `fireworks`: Press anywhere in the sky to send one up. Four can burn at once. (`src/components/particles/fireworks.blood`)
+- `ink-drop`: Press to let a drop of ink fall and curl through the water. (`src/components/particles/ink-drop.blood`)
+- `iron-filings`: Two magnets under a sheet of filings. Move the pointer to drag one, press to flip it. (`src/components/particles/iron-filings.blood`)
+- `jellyfish`: Two thousand dots that pulse, trail and swim after your pointer. (`src/components/particles/jellyfish.blood`)
 - `particle-shapes`: Seven hundred dots that become a ball, a cube, a heart, a ring or a drop. Move through them, press to send a pulse. (`src/components/particles/particle-shapes.blood`)
 - `particle-word`: A word made of dots. Sweep through it and it scatters, then closes up again. (`src/components/particles/particle-word.blood`)
 - `sand-timer`: Every grain falls. Press to turn it over. (`src/components/particles/sand-timer.blood`)
 - `snow-globe`: Drag to shake it. The snow flies up and takes its time coming down. (`src/components/particles/snow-globe.blood`)
+- `umbrella-rain`: It is pouring. The pointer holds the umbrella, and the rain breaks on it. (`src/components/particles/umbrella-rain.blood`)
 - `vortex`: A thousand specks circling a drain. The pointer is the drain. Press to blow it all outward. (`src/components/particles/vortex.blood`)
 - `wisp`: A hood with nobody in it, made of fine dust. The light on it follows your pointer, and so do the eyes. Press to send a ripple through it. (`src/components/particles/wisp.blood`)
 
@@ -424,7 +463,9 @@
 - `custom-pointer`: A labelled pointer, like a teammate on a shared page. (`src/components/cursors/custom-pointer.blood`)
 - `dot-push`: Dots move aside as the pointer passes through. (`src/components/cursors/dot-push.blood`)
 - `eyes`: A crowd of eyes that never look away. (`src/components/cursors/eyes.blood`)
+- `gravity-grid`: The pointer has mass. The grid sinks under it and a moon falls into orbit. (`src/components/cursors/gravity-grid.blood`)
 - `magnet-lines`: A field of needles that all turn to face the pointer. (`src/components/cursors/magnet-lines.blood`)
+- `silk-cursor`: A ribbon of silk tied to the pointer. It twists as it turns and settles in folds. (`src/components/cursors/silk-cursor.blood`)
 - `spotlight-cursor`: A pool of light follows the pointer across hidden words. (`src/components/cursors/spotlight-cursor.blood`)
 - `tilt-tiles`: Nine tiles lean away from the pointer. (`src/components/cursors/tilt-tiles.blood`)
 

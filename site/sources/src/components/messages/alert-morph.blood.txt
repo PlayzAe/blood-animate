@@ -1,0 +1,49 @@
+// @title Alerts
+// @about One alert that becomes the next: the icon redraws itself and the colour pours in from it.
+// @live
+// @demo blood_animate.ui.alert_morph(mut v, "c", s.i, s.since, t, { i => Msg.Pick { i } }, { ns => Msg.Since { ns } })
+namespace blood_animate.ui
+
+/// `kind` is 0 note, 1 saved, 2 careful, 3 failed.
+pub fn alert_morph<Msg>(mut v: ui.View<Msg>, id: str, kind: u32, since: u64, t: blood_animate.theme.Tokens, pick: |u32| -> Msg, stamp: |u64| -> Msg) {
+    let inks = [t.accent, t.good, t.warn, t.bad]
+    let i = (kind % 4u32).to_u64()
+    let k: [f32; 4] = [0.0; 4]
+    let ink = ui.Color.from_rgb(0x000000u32, 1.0)
+    for n in 0u64..4u64 { k[n] = ui.clamp01(v.spring("${id}.${n}", if n == i { 1.0 } else { 0.0 }, motion.MORPH)) }
+    let total: f32 = 0.0001
+    for n in 0u64..4u64 { total += k[n]
+    ink = ui.Color.mix_srgb(ink, inks[n], k[n] / total) }
+    v.col(id, ui.Box { w: .Fixed { pt: 440.0 }, gap: 18.0, align: .Center }) { mut v =>
+        v.row("a", ui.Box { w: .Fill, h: .Fixed { pt: 92.0 }, gap: 16.0, align: .Center, style: v.style(ui.Style { border: .Some(ink.with_alpha(0.5)), border_w: 1.5, pad: ui.Insets.xy(18.0, 0.0), clip_children: true, ..blood_animate.base.fill(ui.Color.mix_srgb(t.ink_1, ink, 0.13), 22.0) }) }) { mut v =>
+            v.canvas("i", ui.Size { w: 52.0, h: 52.0 }) { mut c, _ =>
+                let pulse = blood_animate.base.phase(c.t_ns, 2.2)
+                blood_animate.base.ring(mut c, 26.0, 26.0, 18.0 + 8.0 * pulse, 0.0, 1.0, 1.5, ink.with_alpha(0.5 * (1.0 - pulse)))
+                // Three strokes that are an i, a tick, a ! and a cross.
+                let a: [[f32; 4]; 4] = [[26.0, 25.0, 26.0, 35.0], [18.0, 26.5, 24.0, 32.5], [26.0, 16.5, 26.0, 28.0], [19.0, 19.0, 33.0, 33.0]]
+                let b: [[f32; 4]; 4] = [[26.0, 17.0, 26.0, 17.2], [24.0, 32.5, 35.0, 20.5], [26.0, 35.0, 26.0, 35.2], [33.0, 19.0, 19.0, 33.0]]
+                let p: [f32; 8] = [0.0; 8]
+                for n in 0u64..4u64 { for q in 0u64..4u64 { p[q] += a[n][q] * k[n] / total
+                p[q + 4u64] += b[n][q] * k[n] / total } }
+                blood_animate.base.disc(mut c, 26.0, 26.0, 19.0, ink)
+                let on = ui.Color.mix_srgb(ui.Color.from_rgb(0xFFFFFFu32, 1.0), ui.Color.from_rgb(0x1C1003u32, 1.0), k[2] / total)
+                blood_animate.base.line(mut c, p[0], p[1], p[2], p[3], 4.0, on)
+                blood_animate.base.line(mut c, p[4], p[5], p[6], p[7], 4.0, on)
+            }
+            v.col("t", ui.Box { w: .Fill, gap: 3.0 }) { mut v =>
+                blood_animate.base.text(mut v, "h", ["A new version is ready", "Everything is saved", "You are nearly out of space", "That did not send"][i], 17.0, ui.FACE_SEMIBOLD, t.paper)
+                blood_animate.base.text(mut v, "b", ["Restart when it suits you", "Last copy made just now", "Two gigabytes left on this plan", "Check the connection and try again"][i], 14.5, ui.FACE_REGULAR, t.paper_2)
+            }
+        }
+        v.row("p", ui.Box { w: .Hug, gap: 8.0 }) { mut v =>
+            for n in 0u64..4u64 {
+                v.row_ix(n, ui.Box { w: .Hug, h: .Fixed { pt: 38.0 }, gap: 8.0, align: .Center, style: v.style(ui.Style { hover_bg: .Some(t.ink_3), pad: ui.Insets.xy(14.0, 0.0), ..blood_animate.base.fill(if n == i { t.ink_3 } else { t.ink_2 }, 99.0) }) }) { mut v =>
+                    v.on_click(pick(n.to_u32()))
+                    v.describe_click_label(["Note", "Saved", "Careful", "Failed"][n])
+                    blood_animate.base.block(mut v, "d", 9.0, 9.0, inks[n], 9.0)
+                    blood_animate.base.text(mut v, "t", ["Note", "Saved", "Careful", "Failed"][n], 14.0, ui.FACE_MEDIUM, if n == i { t.paper } else { t.paper_2 })
+                }
+            }
+        }
+    }
+}

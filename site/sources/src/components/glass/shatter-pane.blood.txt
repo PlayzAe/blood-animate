@@ -1,0 +1,76 @@
+// @title Shatter
+// @about Press the pane. It breaks from exactly where you hit it, then puts itself back together.
+// @live
+// @wide
+// @demo blood_animate.ui.shatter_pane(mut v, "c", s.path, t) { path => Msg.Path { path, held: 0u32 } }
+namespace blood_animate.ui
+
+/// `hit` is where the pane was struck and the second it happened: x, y, time. The rest is unused.
+pub fn shatter_pane<Msg>(mut v: ui.View<Msg>, id: str, hit: [f32; 12], t: blood_animate.theme.Tokens, strike: |[f32; 12]| -> Msg) {
+    let time = blood_animate.base.secs(v.now_ns)
+    let age = if hit[2] > 0.0 && time >= hit[2] { time - hit[2] } else { 99.0 }
+    let hx = if age < 90.0 { hit[0] } else { 280.0 }
+    let hy = if age < 90.0 { hit[1] } else { 180.0 }
+    // Out fast, a held breath, then back along the same path.
+    let out = if age < 1.5 { 1.0 - std.f32.exp(0.0 - age * 2.4) } else { 0.973 * (1.0 - blood_animate.base.ease(2.3, 3.6, age)) }
+    let drop = if age < 2.3 { age } else { 2.3 * (1.0 - blood_animate.base.ease(2.3, 3.6, age)) }
+    let whole = age > 3.6
+    v.stack(id, ui.Box { w: .Fixed { pt: 560.0 }, h: .Fixed { pt: 360.0 }, style: v.style(ui.Style { clip_children: true, radius: 28.0 }) }) { mut v =>
+        v.canvas("w", ui.Size { w: 560.0, h: 360.0 }) { mut c, _ => blood_animate.base.water(mut c, 560.0, 360.0, time * 0.7, ui.Color.mix_srgb(t.accent, ui.Color.from_rgb(0xFFB27Au32, 1.0), 0.3), ui.Color.from_rgb(0x1A0B22u32, 1.0)) }
+        for part in 0u64..2u64 {
+            v.canvas("s${part}", ui.Size { w: 560.0, h: 360.0 }) { mut c, _ =>
+                for i in part * 60u64..part * 60u64 + 60u64 {
+                    // Shards lie in a web: twenty spokes, six rings that widen away from the blow.
+                    let spoke = (i % 20u64).to_f32()
+                    let ring = (i / 20u64).to_f32()
+                    let r0 = 9.0 + 320.0 * std.f32.pow(ring / 6.0, 1.7)
+                    let r1 = 9.0 + 320.0 * std.f32.pow((ring + 1.0) / 6.0, 1.7)
+                    let a0 = (spoke + 0.6 * blood_animate.base.hash(spoke * 3.3)) / 20.0 * blood_animate.base.TAU
+                    let a1 = (spoke + 1.0 + (if spoke > 18.5 { 0.6 * blood_animate.base.hash(0.0) } else { 0.6 * blood_animate.base.hash((spoke + 1.0) * 3.3) })) / 20.0 * blood_animate.base.TAU
+                    let am = (a0 + a1) * 0.5
+                    let r = blood_animate.base.hash(i.to_f32() * 2.1)
+                    let far = out * (40.0 + 130.0 * r) * (1.2 - ring * 0.12)
+                    let ox = std.f32.cos(am) * far
+                    let oy = std.f32.sin(am) * far * 0.8 + drop * drop * (40.0 + 60.0 * r)
+                    let spin = out * (r - 0.5) * 5.0
+                    let flat = 1.0 - 0.75 * std.f32.sin(out * blood_animate.base.PI * (0.5 + r)).abs()
+                    let mx = hx + std.f32.cos(am) * (r0 + r1) * 0.5
+                    let my = hy + std.f32.sin(am) * (r0 + r1) * 0.5
+                    let cs = std.f32.cos(spin)
+                    let sn = std.f32.sin(spin)
+                    let p: [ui.canvas.Pt; 4] = [blood_animate.base.pt(0.0, 0.0); 4]
+                    for k in 0u64..4u64 {
+                        let a = if k == 0u64 || k == 3u64 { a0 } else { a1 }
+                        let d = if k < 2u64 { r0 } else { r1 }
+                        // Before it breaks, a shard is cut off at the edge of the pane.
+                        let gx = std.f32.clamp(hx + std.f32.cos(a) * d, 90.0, 470.0) - std.f32.clamp(mx, 90.0, 470.0)
+                        let gy = std.f32.clamp(hy + std.f32.sin(a) * d, 60.0, 300.0) - std.f32.clamp(my, 60.0, 300.0)
+                        p[k] = blood_animate.base.pt(std.f32.clamp(mx, 90.0, 470.0) + (gx * cs - gy * sn) * flat + ox, std.f32.clamp(my, 60.0, 300.0) + gx * sn + gy * cs + oy)
+                    }
+                    let glint = ui.clamp01(0.5 + 0.5 * std.f32.sin(spin * 3.0 + i.to_f32()))
+                    blood_animate.base.quad(mut c, p[0], p[1], p[2], p[3], ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.16 + (if whole { 0.0 } else { 0.34 * glint * out })))
+                    if !whole { for k in 0u64..4u64 { blood_animate.base.line(mut c, p[k].x, p[k].y, p[(k + 1u64) % 4u64].x, p[(k + 1u64) % 4u64].y, 0.9, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.5)) } }
+                }
+            }
+        }
+        v.canvas("e", ui.Size { w: 560.0, h: 360.0 }) { mut c, _ =>
+            if whole { for i in 0u64..80u64 { let p = blood_animate.base.rim(380.0, 240.0, 2.0, i.to_f32() / 80.0)
+            let q = blood_animate.base.rim(380.0, 240.0, 2.0, (i + 1u64).to_f32() / 80.0)
+            blood_animate.base.line(mut c, p.x + 90.0, p.y + 60.0, q.x + 90.0, q.y + 60.0, 1.4, ui.Color.from_rgb(0xFFFFFFu32, 1.0).with_alpha(0.55)) } }
+        }
+        if whole { blood_animate.base.place(mut v, "t", 0.0, 166.0) { mut v => v.row("r", ui.Box { w: .Fill, align: .Center, justify: .Center }) { mut v => blood_animate.base.text(mut v, "t", "Press the glass", 19.0, ui.FACE_SEMIBOLD, ui.Color.from_rgb(0xFFFFFFu32, 1.0)) } } }
+        v.on_input(|move ev: ui.InputEvent| -> ui.Reply<Msg> {
+            match ev.kind {
+                .Down { .. } => {
+                    let all = hit
+                    all[0] = std.f32.clamp(ev.x, 100.0, 460.0)
+                    all[1] = std.f32.clamp(ev.y, 70.0, 290.0)
+                    all[2] = time
+                    .Send(strike(all))
+                }
+                _ => .Pass
+            }
+        })
+        v.describe_image("A pane of glass. Press to break it.")
+    }
+}
